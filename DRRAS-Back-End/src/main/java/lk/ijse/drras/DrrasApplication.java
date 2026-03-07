@@ -1,4 +1,4 @@
-package com.org.drras;
+package lk.ijse.drras;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
