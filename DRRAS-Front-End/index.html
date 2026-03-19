@@ -2,9 +2,123 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Disaster-Response-Resource-Allocation-System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Response & Resource Allocation</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./css/homepage.css">
 </head>
 <body>
+<!-- HEADER: Logo & Navigation -->
+<header>
+    <div class="logo">
+        <i class="fas fa-shield-hood"></i>
+        <span>Respo•Net</span>
+    </div>
+    <nav>
+        <ul>
+            <li><a href="#" class="active">Dashboard</a></li>
+            <li><a href="#">Resources</a></li>
+            <li><a href="#">Donations</a></li>
+            <li><a href="#">Analytics</a></li>
+            <li><a href="#">Admin</a></li>
+        </ul>
+    </nav>
+    <div class="user-icon">
+        <i class="fas fa-circle-user"></i>
+    </div>
+</header>
 
+<!-- ALERT BAR: Active Disaster Warnings -->
+<div class="alert-bar">
+    <i class="fas fa-triangle-exclamation"></i>
+    <span><strong>Active Disaster Warnings:</strong> Cyclone REMAL — Sundarbans | Flood — Assam | Earthquake (4.5) — Manipur | Landslide alert — Nilgiris</span>
+</div>
+
+<!-- MAIN DASHBOARD (3 columns) -->
+<main class="dashboard">
+    <!-- LEFT COLUMN: Weather API Data + Disaster Statistics -->
+    <div class="left-col">
+        <div class="card weather-card">
+            <h3><i class="fas fa-cloud-sun-rain"></i> Weather API Data</h3>
+            <div id="weather-content" class="weather-content">
+                    Loading weather data...
+                <!-- JS will populate -->
+            </div>
+        </div>
+        <div class="card stats-card">
+            <h3><i class="fas fa-chart-pie"></i> Disaster Statistics</h3>
+            <div id="stats-content" class="stats-content">
+                <!-- JS will populate -->
+            </div>
+        </div>
+    </div>
+
+    <!-- CENTER COLUMN: Live Google Map + Victim Requests + Disaster Locations -->
+    <div class="center-col">
+        <div class="card map-card">
+            <h3><i class="fas fa-map-location-dot"></i> Live Google Map</h3>
+            <div class="map-placeholder" id="map-placeholder">
+                <i class="fas fa-map"></i>
+                <span>satellite · active zones</span>
+                <div class="map-marker-demo">
+                    <span class="marker high"><i class="fa-solid fa-circle"></i> cyclone</span>
+                    <span class="marker medium"><i class="fa-solid fa-circle"></i> flood</span>
+                    <span class="marker low"><i class="fa-solid fa-circle"></i> quake</span>
+                </div>
+            </div>
+        </div>
+        <div class="center-row">
+            <div class="card victim-card">
+                <h3><i class="fas fa-people-arrows"></i> Victim Requests</h3>
+                <ul id="victim-list" class="item-list">
+                    <!-- JS will populate -->
+                </ul>
+            </div>
+            <div class="card location-card">
+                <h3><i class="fas fa-location-dot"></i> Disaster Locations</h3>
+                <ul id="disaster-locations-list" class="item-list">
+                    <!-- JS will populate -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Recent Alerts + Rescue Updates -->
+    <div class="right-col">
+        <div class="card alerts-card">
+            <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+            <ul id="alerts-list" class="item-list">
+                <!-- JS will populate -->
+            </ul>
+        </div>
+        <div class="card rescue-card">
+            <h3><i class="fas fa-truck-medical"></i> Rescue Updates</h3>
+            <ul id="rescues-list" class="item-list">
+                <!-- JS will populate -->
+            </ul>
+        </div>
+    </div>
+</main>
+
+<!-- BOTTOM QUICK ACTIONS -->
+<div class="quick-actions">
+    <button class="action-btn" id="reportDisaster"><i class="fas fa-exclamation-triangle"></i> Report Disaster</button>
+    <button class="action-btn" id="requestHelp"><i class="fas fa-hand"></i> Request Help</button>
+    <button class="action-btn" id="findShelter"><i class="fas fa-house-chimney"></i> Find Shelter</button>
+    <button class="action-btn" id="donate"><i class="fas fa-hand-holding-heart"></i> Donate</button>
+    <button class="action-btn" id="emergencyGuide"><i class="fas fa-book"></i> Emergency Guide</button>
+</div>
+
+<footer>
+    ⚡ real‑time dashboard · disaster response resource allocation · simulation mode
+</footer>
+
+<!-- JavaScript -->
+<script src="./js/homepage.js"></script>
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDiP7Rr7Tf245w6OoZFyMcJBYfOr1dsM0Q&callback=initMap" async defer></script>
 </body>
 </html>
