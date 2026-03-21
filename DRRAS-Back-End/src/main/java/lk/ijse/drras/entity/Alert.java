@@ -1,0 +1,25 @@
+package lk.ijse.drras.entity;
+
+import jakarta.persistence.*;
+import lk.ijse.drras.enums.AlertSeverity;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+public class Alert extends BaseEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String title;
+    private String message;
+
+    @Enumerated(EnumType.STRING)
+    private AlertSeverity severity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private DisasterEvent disasterEvent;
+}
