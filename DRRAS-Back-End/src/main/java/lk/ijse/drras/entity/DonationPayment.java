@@ -11,8 +11,7 @@ import lombok.Setter;
 public class DonationPayment extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private Double amount;
 

@@ -1,12 +1,7 @@
 package lk.ijse.drras.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.persistence.*;
+import lombok.*;
 
 import java.time.LocalDate;
 
@@ -21,8 +16,10 @@ public class NationalRegistry extends BaseEntity {
     @Column(length = 12)
     private String nic;
 
+    @Column(nullable = false)
     private String fullName;
 
+    @Column(nullable = false)
     private LocalDate dateOfBirth;
 
     private String gender;
@@ -32,5 +29,4 @@ public class NationalRegistry extends BaseEntity {
     private String district;
 
     private String phone;
-
 }

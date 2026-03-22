@@ -12,8 +12,7 @@ import lombok.Setter;
 public class RescueUpdate extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String updateMessage;
 
@@ -25,5 +24,5 @@ public class RescueUpdate extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
-    private Rescue rescue;
+    private RescueMission rescueMission;
 }

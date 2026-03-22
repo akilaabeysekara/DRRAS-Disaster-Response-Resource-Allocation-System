@@ -1,10 +1,11 @@
 package lk.ijse.drras.entity;
 
-
 import jakarta.persistence.*;
 import lk.ijse.drras.enums.ResourceType;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.List;
 
 @Entity
 @Getter
@@ -12,17 +13,24 @@ import lombok.Setter;
 public class Resource extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String resourceName;
 
     @Enumerated(EnumType.STRING)
     private ResourceType resourceType;
 
-    private Integer availableQuantity;
     private String unit;
+
+    @Version
+    private Long version;   // optimistic locking column
 
     @ManyToOne(fetch = FetchType.LAZY)
     private ReliefCenter reliefCenter;
+
+    @OneToMany(mappedBy = "resource", fetch = FetchType.LAZY)
+    private List<ResourceAllocation> allocations;
+
+    @OneToMany(mappedBy = "resource", fetch = FetchType.LAZY)
+    private List<Inventory> inventories;
 }

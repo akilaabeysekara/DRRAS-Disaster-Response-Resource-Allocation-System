@@ -5,14 +5,15 @@ import lk.ijse.drras.enums.AlertSeverity;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @Setter
 public class Alert extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String title;
     private String message;
@@ -22,4 +23,9 @@ public class Alert extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     private DisasterEvent disasterEvent;
+
+    @Column(nullable = false)
+    private Boolean active;
+
+    private LocalDateTime expiresAt;
 }

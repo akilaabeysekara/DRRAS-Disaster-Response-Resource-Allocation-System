@@ -1,9 +1,7 @@
 package lk.ijse.drras.entity;
 
-
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
-import lk.ijse.drras.enums.IdType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -15,22 +13,22 @@ import java.util.List;
 public class Recipient extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String fullName;
+    private String id;
     private String phoneNumber;
     private String address;
 
-    @Enumerated(EnumType.STRING)
-    private IdType idType;
-
-    private String idNumber;
+    @Column(nullable = false, unique = true)
     private String qrCodeId;
 
+    // Link to verified citizen registry
+    @ManyToOne(fetch = FetchType.LAZY)
+    private NationalRegistry citizen;
+
+    // Optional system account
     @OneToOne(fetch = FetchType.LAZY)
     private User user;
 
+    // Requests created by this recipient
     @OneToMany(mappedBy = "recipient", fetch = FetchType.LAZY)
     @JsonManagedReference
     private List<VictimRequest> requests;

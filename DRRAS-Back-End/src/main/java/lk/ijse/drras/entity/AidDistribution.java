@@ -10,11 +10,12 @@ import lombok.Setter;
 public class AidDistribution extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
-    private Integer quantityDistributed;
-    private String distributionLocation;
+    private Integer packageCount;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private GeoLocation location;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Recipient recipient;
@@ -23,7 +24,7 @@ public class AidDistribution extends BaseEntity {
     private AidPackage aidPackage;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private Responder responder;
+    private RescueTeam rescueTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private ReliefCenter reliefCenter;

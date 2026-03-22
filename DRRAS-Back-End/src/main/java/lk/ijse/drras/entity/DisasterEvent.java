@@ -1,10 +1,12 @@
 package lk.ijse.drras.entity;
 
 import jakarta.persistence.*;
+import lk.ijse.drras.enums.EmergencyType;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Getter
@@ -12,10 +14,11 @@ import java.time.LocalDateTime;
 public class DisasterEvent extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
-    private String disasterType;
+    @Enumerated(EnumType.STRING)
+    private EmergencyType disasterType;
+
     private String description;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -23,4 +26,11 @@ public class DisasterEvent extends BaseEntity {
 
     private LocalDateTime startTime;
     private LocalDateTime endTime;
+
+    // Risk assessments generated for this disaster
+    @OneToMany(mappedBy = "disasterEvent", fetch = FetchType.LAZY)
+    private List<RiskAssessment> riskAssessments;
+
+    @Column(nullable = false)
+    private Boolean active;
 }

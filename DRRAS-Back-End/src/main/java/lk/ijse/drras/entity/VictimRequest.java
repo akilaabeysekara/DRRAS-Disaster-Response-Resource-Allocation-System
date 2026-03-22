@@ -2,9 +2,7 @@ package lk.ijse.drras.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-import lk.ijse.drras.enums.EmergencyType;
-import lk.ijse.drras.enums.PriorityLevel;
-import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,8 +12,7 @@ import lombok.Setter;
 public class VictimRequest extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     @Enumerated(EnumType.STRING)
     private EmergencyType emergencyType;
@@ -37,11 +34,12 @@ public class VictimRequest extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JsonBackReference
-    private Responder responder;
+    private RescueTeam rescueTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private DisasterEvent disasterEvent;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private GeoLocation location;
+
 }

@@ -6,5 +6,6 @@ public enum EmergencyType {
     EARTHQUAKE,
     FIRE,
     STORM,
+    TSUNAMI,
     OTHER
 }

@@ -13,8 +13,7 @@ import java.util.List;
 public class AidPackage extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String packageName;
     private String description;

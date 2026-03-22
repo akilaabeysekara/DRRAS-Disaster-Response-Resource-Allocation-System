@@ -10,18 +10,22 @@ import lombok.Setter;
 public class Volunteer extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String fullName;
-    private String phone;
-    private String email;
-    private String skills;
 
-    private Boolean approved;
+    private String phone;
+
+    private String email;
+
+    @Column(columnDefinition = "TEXT")
+    private String experience;
+
+    @Column(nullable = false)
+    private Boolean approved = false;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private Responder responder;
+    private RescueTeam rescueTeam;
 
     @OneToOne(fetch = FetchType.LAZY)
     private User user;

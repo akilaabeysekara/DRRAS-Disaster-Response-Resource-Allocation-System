@@ -12,30 +12,32 @@ import java.util.List;
 @Entity
 @Getter
 @Setter
-public class Rescue extends BaseEntity {
+public class RescueMission extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    private String rescueTeamName;
+    private String id;
 
     @Enumerated(EnumType.STRING)
     private RescueStatus status;
 
     private String vehicleUsed;
+
     private String notes;
 
     private LocalDateTime startedAt;
+
     private LocalDateTime completedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    private Responder responder;
+    private RescueTeam rescueTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private VictimRequest victimRequest;
 
-    @OneToMany(mappedBy = "rescue", fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
+    private GeoLocation location;
+
+    @OneToMany(mappedBy = "rescueMission", fetch = FetchType.LAZY)
     @JsonManagedReference
     private List<RescueUpdate> updates;
 }

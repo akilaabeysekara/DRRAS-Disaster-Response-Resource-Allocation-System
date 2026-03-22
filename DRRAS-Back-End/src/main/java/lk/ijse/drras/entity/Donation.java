@@ -13,20 +13,23 @@ import java.util.List;
 public class Donation extends BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     @Enumerated(EnumType.STRING)
     private DonationType donationType;
 
     private String description;
+
+    @Column(nullable = true)
     private Integer quantity;
+
+    @Column(nullable = true)
     private String unit;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Donor donor;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
     private Resource resource;
 
     @OneToMany(mappedBy = "donation", fetch = FetchType.LAZY)

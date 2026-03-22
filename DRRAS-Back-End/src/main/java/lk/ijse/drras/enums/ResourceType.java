@@ -5,6 +5,7 @@ public enum ResourceType {
     WATER,
     MEDICINE,
     CLOTHES,
+    SHELTER_SUPPLIES,
     HYGIENE_KIT,
     OTHER
 }
