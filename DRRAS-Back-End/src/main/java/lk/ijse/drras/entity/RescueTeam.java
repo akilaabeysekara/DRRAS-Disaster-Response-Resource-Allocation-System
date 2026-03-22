@@ -2,6 +2,15 @@ package lk.ijse.drras.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+//import jakarta.persistence.Entity;
+//import jakarta.persistence.GeneratedValue;
+//import jakarta.persistence.GenerationType;
+//import jakarta.persistence.EnumType;
+//import jakarta.persistence.Enumerated;
+//import jakarta.persistence.Id;
+//import jakarta.persistence.OneToMany;
+//import jakarta.persistence.OneToOne;
+//import jakarta.persistence.FetchType;
 import lk.ijse.drras.enums.ResponderType;
 import lombok.Getter;
 import lombok.Setter;
