@@ -14,14 +14,14 @@ public class Recipient extends BaseEntity {
 
     @Id
     private String id;
-    private String phoneNumber;
-    private String address;
+    private String currentAddress;
 
     @Column(nullable = false, unique = true)
     private String qrCodeId;
 
     // Link to verified citizen registry
-    @ManyToOne(fetch = FetchType.LAZY)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(unique = true)
     private NationalRegistry citizen;
 
     // Optional system account

@@ -2,7 +2,7 @@ package lk.ijse.drras.enums;
 
 public enum UserRole {
     ADMIN,
-    RESPONDER,
+    TEAM_LEAD,
     DONOR,
     CITIZEN,
     VOLUNTEER

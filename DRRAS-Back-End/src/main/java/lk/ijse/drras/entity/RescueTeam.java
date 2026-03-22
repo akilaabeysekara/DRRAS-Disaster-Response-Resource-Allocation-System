@@ -11,7 +11,7 @@ import jakarta.persistence.*;
 //import jakarta.persistence.OneToMany;
 //import jakarta.persistence.OneToOne;
 //import jakarta.persistence.FetchType;
-import lk.ijse.drras.enums.ResponderType;
+import lk.ijse.drras.enums.TeamType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -32,7 +32,7 @@ public class RescueTeam extends BaseEntity {
     private String phoneNumber;
 
     @Enumerated(EnumType.STRING)
-    private ResponderType responderType;
+    private TeamType teamType;
 
     @OneToOne(fetch = FetchType.LAZY)
     private User user;

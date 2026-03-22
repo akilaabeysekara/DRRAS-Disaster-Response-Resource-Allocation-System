@@ -9,6 +9,11 @@ import lombok.Setter;
 @Entity
 @Getter
 @Setter
+@Table(
+        indexes = {
+                @Index(name = "idx_request_status", columnList = "status")
+        }
+)
 public class VictimRequest extends BaseEntity {
 
     @Id

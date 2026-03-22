@@ -25,9 +25,6 @@ public class Resource extends BaseEntity {
     @Version
     private Long version;   // optimistic locking column
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private ReliefCenter reliefCenter;
-
     @OneToMany(mappedBy = "resource", fetch = FetchType.LAZY)
     private List<ResourceAllocation> allocations;
 

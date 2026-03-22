@@ -13,7 +13,11 @@ import lombok.Setter;
                 // composite unique constraint to
                 // prevent duplicate inventory entries for same resource and relief center
                 columnNames = {"reliefCenter_id","resource_id"}
-        )
+        ),
+        indexes = {
+                @Index(name = "idx_inventory_resource", columnList = "resource_id"),
+                @Index(name = "idx_inventory_center", columnList = "reliefCenter_id")
+        }
 )
 
 public class Inventory extends BaseEntity {
