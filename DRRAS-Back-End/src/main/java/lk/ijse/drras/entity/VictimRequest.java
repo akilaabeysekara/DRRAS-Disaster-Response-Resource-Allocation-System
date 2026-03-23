@@ -1,50 +1,61 @@
-package lk.ijse.drras.entity;
+    package lk.ijse.drras.entity;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-import jakarta.persistence.*;
-import lk.ijse.drras.enums.*;
-import lombok.Getter;
-import lombok.Setter;
+    import com.fasterxml.jackson.annotation.JsonBackReference;
+    import jakarta.persistence.*;
+    import lk.ijse.drras.enums.*;
+    import lombok.Getter;
+    import lombok.Setter;
 
-@Entity
-@Getter
-@Setter
-@Table(
-        indexes = {
-                @Index(name = "idx_request_status", columnList = "status")
-        }
-)
-public class VictimRequest extends BaseEntity {
+    import java.util.List;
 
-    @Id
-    private String id;
+    @Entity
+    @Getter
+    @Setter
+    @Table(
+            indexes = {
+                    @Index(name = "idx_request_status", columnList = "status")
+            }
+    )
+    public class VictimRequest extends BaseEntity {
 
-    @Enumerated(EnumType.STRING)
-    private EmergencyType emergencyType;
+        @Id
+        private String id;
 
-    private String description;
-    private Integer numberOfPeople;
+        @Enumerated(EnumType.STRING)
+        private EmergencyType emergencyType;
 
-    @Enumerated(EnumType.STRING)
-    private RequestStatus status;
+        private String description;
+        private Integer numberOfPeople;
 
-    @Enumerated(EnumType.STRING)
-    private PriorityLevel priorityLevel;
+        @Enumerated(EnumType.STRING)
+        private VictimCondition victimCondition;
 
-    private Double severityScore;
+        @Enumerated(EnumType.STRING)
+        private RequestStatus status;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
-    private Recipient recipient;
+        @Enumerated(EnumType.STRING)
+        private PriorityLevel priorityLevel;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JsonBackReference
-    private RescueTeam rescueTeam;
+        private Double severityScore;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private DisasterEvent disasterEvent;
+        @ManyToOne(fetch = FetchType.LAZY)
+        @JsonBackReference
+        private Recipient recipient;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    private GeoLocation location;
+        @ManyToOne(fetch = FetchType.LAZY)
+        @JsonBackReference
+        private RescueTeam rescueTeam;
 
-}
+        @ManyToOne(fetch = FetchType.LAZY)
+        private DisasterEvent disasterEvent;
+
+        @ManyToOne(fetch = FetchType.LAZY)
+        private GeoLocation location;
+
+        @ManyToOne(fetch = FetchType.LAZY)
+        private DisasterZone disasterZone;
+
+        @OneToMany(mappedBy = "victimRequest", fetch = FetchType.LAZY)
+        private List<MissionVictim> missions;
+
+    }

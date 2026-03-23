@@ -48,4 +48,7 @@ public class RescueTeam extends BaseEntity {
     @OneToMany(mappedBy = "rescueTeam", fetch = FetchType.LAZY)
     @JsonIgnore
     private List<RescueTeamMember> teamMembers;
+
+    @OneToMany(mappedBy = "assignedTeam", fetch = FetchType.LAZY)
+    private List<OperationTask> tasks;
 }

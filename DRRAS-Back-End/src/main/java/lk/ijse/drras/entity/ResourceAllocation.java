@@ -15,6 +15,14 @@ public class ResourceAllocation extends BaseEntity {
     @Id
     private String id;
 
+    // Resource request that triggered the allocation
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ResourceRequest resourceRequest;
+
+    // Operation task associated
+    @ManyToOne(fetch = FetchType.LAZY)
+    private OperationTask operationTask;
+
     // Risk assessment that triggered the allocation
     @ManyToOne(fetch = FetchType.LAZY)
     private RiskAssessment riskAssessment;
@@ -30,6 +38,10 @@ public class ResourceAllocation extends BaseEntity {
     // Relief center destination
     @ManyToOne(fetch = FetchType.LAZY)
     private ReliefCenter reliefCenter;
+
+    // Supply route destination
+    @ManyToOne(fetch = FetchType.LAZY)
+    private SupplyRoute supplyRoute;
 
     // Quantity allocated
     private Integer allocatedQuantity;

@@ -1,14 +1,15 @@
 package lk.ijse.drras.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 @Entity
 @Getter
 @Setter
+@Table(indexes = {
+        @Index(name="idx_geo_district", columnList="district")
+})
 public class GeoLocation extends BaseEntity {
 
     @Id

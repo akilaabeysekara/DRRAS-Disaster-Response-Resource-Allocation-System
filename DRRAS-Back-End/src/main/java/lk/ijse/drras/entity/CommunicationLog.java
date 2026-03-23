@@ -1,0 +1,36 @@
+package lk.ijse.drras.entity;
+
+import jakarta.persistence.*;
+import lk.ijse.drras.enums.CommunicationChannel;
+import lk.ijse.drras.enums.CommunicationPriority;
+import lombok.Getter;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+public class CommunicationLog extends BaseEntity {
+
+    @Id
+    private String id;
+
+    private String message;
+
+    @Enumerated(EnumType.STRING)
+    private CommunicationChannel channel; // RADIO, SMS, APP
+
+    @Enumerated(EnumType.STRING)
+    private CommunicationPriority priority; // LOW, NORMAL, URGENT
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private RescueTeam senderTeam;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private IncidentCommand incidentCommand;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private OperationTask operationTask;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    private RescueMission rescueMission;
+}

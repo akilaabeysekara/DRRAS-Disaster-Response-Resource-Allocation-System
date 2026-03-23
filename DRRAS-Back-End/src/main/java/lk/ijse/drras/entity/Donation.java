@@ -20,17 +20,11 @@ public class Donation extends BaseEntity {
 
     private String description;
 
-    @Column(nullable = true)
-    private Integer quantity;
-
-    @Column(nullable = true)
-    private String unit;
-
     @ManyToOne(fetch = FetchType.LAZY)
     private Donor donor;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    private Resource resource;
+    @OneToMany(mappedBy = "donation", fetch = FetchType.LAZY)
+    private List<DonationItem> items;
 
     @OneToMany(mappedBy = "donation", fetch = FetchType.LAZY)
     private List<DonationPayment> payments;

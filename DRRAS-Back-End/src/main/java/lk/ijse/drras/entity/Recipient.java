@@ -32,4 +32,7 @@ public class Recipient extends BaseEntity {
     @OneToMany(mappedBy = "recipient", fetch = FetchType.LAZY)
     @JsonManagedReference
     private List<VictimRequest> requests;
+
+    @OneToMany(mappedBy = "recipient", fetch = FetchType.LAZY)
+    private List<VictimRescueRecord> rescueRecords;
 }

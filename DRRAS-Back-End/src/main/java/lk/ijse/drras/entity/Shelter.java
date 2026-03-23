@@ -26,6 +26,9 @@ public class Shelter extends BaseEntity {
     private Boolean active;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    private EvacuationPlan evacuationPlan;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     private GeoLocation location;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -33,4 +36,7 @@ public class Shelter extends BaseEntity {
 
     @OneToMany(mappedBy = "shelter", fetch = FetchType.LAZY)
     private List<ShelterResident> residents;
+
+    @OneToMany(mappedBy = "shelter", fetch = FetchType.LAZY)
+    private List<VictimRescueRecord> rescueRecords;
 }

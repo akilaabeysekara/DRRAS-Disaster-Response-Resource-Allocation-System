@@ -5,6 +5,8 @@ import lk.ijse.drras.enums.UserRole;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.util.List;
+
 @Entity
 @Getter
 @Setter
@@ -27,4 +29,7 @@ public class User extends BaseEntity {
 
     @Column(nullable = false)
     private Boolean active;
+
+    @OneToMany(mappedBy = "performedBy", fetch = FetchType.LAZY)
+    private List<AuditLog> auditLogs;
 }
