@@ -1,6 +1,7 @@
 package lk.ijse.drras.entity;
 
 import jakarta.persistence.*;
+import lk.ijse.drras.enums.CurrencyType;
 import lk.ijse.drras.enums.PaymentMethod;
 import lombok.Getter;
 import lombok.Setter;
@@ -13,7 +14,18 @@ public class DonationPayment extends BaseEntity {
     @Id
     private String id;
 
-    private Double amount;
+    // amount donor actually paid
+    private Double originalAmount;
+
+    // donor currency
+    @Enumerated(EnumType.STRING)
+    private CurrencyType currency;
+
+    // exchange rate used (USD->LKR)
+    private Double exchangeRate;
+
+    // converted value stored in system
+    private Double amountLkr;
 
     @Enumerated(EnumType.STRING)
     private PaymentMethod paymentMethod;
