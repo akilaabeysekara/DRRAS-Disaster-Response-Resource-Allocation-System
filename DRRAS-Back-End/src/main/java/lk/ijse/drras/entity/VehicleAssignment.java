@@ -21,9 +21,11 @@ public class VehicleAssignment extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private RescueVehicle vehicle;
 
-    private LocalDateTime assignedAt;
-
     private LocalDateTime releasedAt;
+    private LocalDateTime assignedAt;
+    private LocalDateTime returnedAt;
+
+
 
     @Enumerated(EnumType.STRING)
     private VehicleAssignmentStatus assignmentStatus; // ACTIVE, COMPLETED

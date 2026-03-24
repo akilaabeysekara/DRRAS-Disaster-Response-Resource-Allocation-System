@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class ShelterResident extends BaseEntity {
 
     @Id
-    private String id; // SR00001
+    private String id;
 
     private LocalDateTime checkInTime;
 

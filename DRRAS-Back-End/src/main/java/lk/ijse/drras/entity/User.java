@@ -32,4 +32,7 @@ public class User extends BaseEntity {
 
     @OneToMany(mappedBy = "performedBy", fetch = FetchType.LAZY)
     private List<AuditLog> auditLogs;
+
+    @OneToMany(mappedBy = "issuedBy", fetch = FetchType.LAZY)
+    private List<Alert> issuedAlerts;
 }

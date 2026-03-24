@@ -22,9 +22,9 @@ public class VictimRescueRecord extends BaseEntity {
     private Recipient recipient;
 
     @Enumerated(EnumType.STRING)
-    private VictimCondition condition; // INJURED, STABLE, CRITICAL
+    private VictimCondition rescuedCondition; // INJURED, STABLE, CRITICAL
 
-    private Boolean evacuatedToShelter;
+    private Boolean evacuated;
 
     private LocalDateTime rescuedAt;
 

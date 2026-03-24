@@ -12,7 +12,7 @@ import java.util.List;
 public class IncidentCommand extends BaseEntity {
 
     @Id
-    private String id; // ICM00001
+    private String id;
 
     private String commandName;
 

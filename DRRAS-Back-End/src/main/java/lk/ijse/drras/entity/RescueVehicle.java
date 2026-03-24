@@ -1,6 +1,7 @@
 package lk.ijse.drras.entity;
 
 import jakarta.persistence.*;
+import lk.ijse.drras.enums.VehicleType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,15 +13,17 @@ import java.util.List;
 public class RescueVehicle extends BaseEntity {
 
     @Id
-    private String id; // VEH00001
+    private String id;
 
-    private String vehicleNumber;
+    @Enumerated(EnumType.STRING)
+    private VehicleType vehicleType;
 
-    private String vehicleType;
+    private String registrationNumber;
 
     private Integer capacity;
 
     private Boolean active;
+    private Boolean available;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private RescueTeam rescueTeam;

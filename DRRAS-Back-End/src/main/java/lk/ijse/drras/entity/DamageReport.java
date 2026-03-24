@@ -1,6 +1,7 @@
 package lk.ijse.drras.entity;
 
 import jakarta.persistence.*;
+import lk.ijse.drras.enums.DamageType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,15 +11,16 @@ import lombok.Setter;
 public class DamageReport extends BaseEntity {
 
     @Id
-    private String id; // DMG00001
+    private String id;
 
-    private String damageType; // building, road, bridge
+    @Enumerated(EnumType.STRING)
+    private DamageType damageType;
 
     private String description;
 
     private Integer affectedStructures;
 
-    private Double estimatedCost;
+    private Double estimatedCostLkr;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private DisasterEvent disasterEvent;

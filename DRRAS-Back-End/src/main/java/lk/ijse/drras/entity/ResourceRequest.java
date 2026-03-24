@@ -12,7 +12,7 @@ import java.util.List;
 public class ResourceRequest extends BaseEntity {
 
     @Id
-    private String id; // RRQ00001
+    private String id;
 
     private Integer requestedQuantity;
 

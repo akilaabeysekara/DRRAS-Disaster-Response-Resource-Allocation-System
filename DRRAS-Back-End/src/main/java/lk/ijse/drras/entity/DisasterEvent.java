@@ -44,6 +44,9 @@ public class DisasterEvent extends BaseEntity {
     @OneToMany(mappedBy = "disasterEvent", fetch = FetchType.LAZY)
     private List<DisasterReport> reports;
 
+    @OneToMany(mappedBy = "disasterEvent", fetch = FetchType.LAZY)
+    private List<Alert> alerts;
+
     @Column(nullable = false)
     private Boolean active;
 }

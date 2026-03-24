@@ -13,7 +13,7 @@ import java.util.List;
 public class OperationTask extends BaseEntity {
 
     @Id
-    private String id; // TSK00001
+    private String id;
 
     private String taskName;
 

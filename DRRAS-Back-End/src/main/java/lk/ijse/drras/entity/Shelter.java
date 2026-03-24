@@ -12,7 +12,7 @@ import java.util.List;
 public class Shelter extends BaseEntity {
 
     @Id
-    private String id; // SH00001
+    private String id;
 
     private String shelterName;
 

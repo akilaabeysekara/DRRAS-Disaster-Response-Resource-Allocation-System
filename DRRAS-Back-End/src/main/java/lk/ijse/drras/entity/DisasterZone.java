@@ -12,7 +12,7 @@ import java.util.List;
 public class DisasterZone extends BaseEntity {
 
     @Id
-    private String id; // DZN00001
+    private String id;
 
     private String zoneName;
 

@@ -17,7 +17,7 @@ public class AuditLog extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private AuditEntityType entityType; // e.g. VictimRequest
 
-    private String entityId;   // VR00012
+    private String entityId;
 
     @Enumerated(EnumType.STRING)
     private AuditAction action;    // CREATE, UPDATE, DELETE, ALLOCATE

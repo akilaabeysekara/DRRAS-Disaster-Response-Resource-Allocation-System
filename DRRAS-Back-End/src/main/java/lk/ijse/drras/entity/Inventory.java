@@ -23,7 +23,7 @@ import lombok.Setter;
 public class Inventory extends BaseEntity {
 
     @Id
-    private String id; // INV00001
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private ReliefCenter reliefCenter;

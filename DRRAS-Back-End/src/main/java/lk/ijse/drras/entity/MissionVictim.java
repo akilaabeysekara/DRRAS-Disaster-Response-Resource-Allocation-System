@@ -1,9 +1,7 @@
 package lk.ijse.drras.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
+import lk.ijse.drras.enums.RescuedVictimCondition;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,7 +11,7 @@ import lombok.Setter;
 public class MissionVictim extends BaseEntity {
 
     @Id
-    private String id; // MV00001
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private RescueMission rescueMission;
@@ -21,7 +19,8 @@ public class MissionVictim extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private VictimRequest victimRequest;
 
-    private String rescueStatus;
+    @Enumerated(EnumType.STRING)
+    private RescuedVictimCondition rescueStatus;
 
     private String notes;
 }

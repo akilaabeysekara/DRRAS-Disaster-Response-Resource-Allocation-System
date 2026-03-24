@@ -12,7 +12,7 @@ import java.util.List;
 public class EvacuationPlan extends BaseEntity {
 
     @Id
-    private String id; // EVP00001
+    private String id;
 
     private String planName;
 

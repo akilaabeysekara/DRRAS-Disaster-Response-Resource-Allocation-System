@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 public class InventoryTransaction extends BaseEntity {
 
     @Id
-    private String id; // ITX00001
+    private String id;
 
     // Inventory record affected
     @ManyToOne(fetch = FetchType.LAZY)

@@ -13,7 +13,7 @@ import java.util.List;
 public class SupplyRoute extends BaseEntity {
 
     @Id
-    private String id; // SRT00001
+    private String id;
 
     private String routeName;
 
