@@ -1,4 +1,4 @@
-package lk.ijse.drras.dto;
+package lk.ijse.drras.dto.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

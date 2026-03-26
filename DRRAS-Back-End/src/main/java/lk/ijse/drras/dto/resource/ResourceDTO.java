@@ -1,0 +1,4 @@
+package lk.ijse.drras.dto.resource;
+
+public class ResourceDTO {
+}
