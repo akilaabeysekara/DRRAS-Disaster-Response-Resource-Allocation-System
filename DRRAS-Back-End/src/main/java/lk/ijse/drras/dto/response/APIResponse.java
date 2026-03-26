@@ -1,11 +1,14 @@
 package lk.ijse.drras.dto.response;
-import lombok.AllArgsConstructor;
-import lombok.Data;
 
-@Data
+import lombok.*;
+
+@Getter
+@Setter
+@NoArgsConstructor
 @AllArgsConstructor
-public class APIResponse {
-    private int code;
+public class APIResponse<T> {
+
+    private int status;
     private String message;
-    private Object data;
+    private T data;
 }

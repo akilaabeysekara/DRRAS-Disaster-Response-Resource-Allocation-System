@@ -18,8 +18,10 @@ import lombok.Setter;
 public class UserDTO {
 
     @NotBlank(message = "User ID is required")
-    @Pattern(regexp = "^USR\\d{5}$",
-            message = "User ID must be in format USR00001")
+    @Pattern(
+            regexp = "^USR\\d{5}$",
+            message = "User ID must be in format USR00001"
+    )
     private String id;
 
     @NotBlank(message = "Username is required")
@@ -34,13 +36,15 @@ public class UserDTO {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 8, max = 255,
-            message = "Password must be between 8 and 255 characters")
+    @Size(
+            min = 8,
+            max = 255,
+            message = "Password must be between 8 and 255 characters"
+    )
     private String password;
 
     @NotNull(message = "User role is required")
     private UserRole role;
 
-    @NotNull(message = "Active status is required")
     private Boolean active;
 }
