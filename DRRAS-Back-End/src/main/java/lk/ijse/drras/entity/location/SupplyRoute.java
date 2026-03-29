@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.rescue.RescueVehicle;
 import lk.ijse.drras.entity.resource.ResourceAllocation;
-import lk.ijse.drras.enums.rescue.TransportType;
+import lk.ijse.drras.enums.resource.TransportType;
 import lombok.Getter;
 import lombok.Setter;
 

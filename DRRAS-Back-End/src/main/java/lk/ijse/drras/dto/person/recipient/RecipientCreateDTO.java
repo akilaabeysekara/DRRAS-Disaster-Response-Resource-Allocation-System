@@ -18,10 +18,6 @@ public class RecipientCreateDTO {
     @Size(min = 5, max = 255, message = "Address must be between 5 and 255 characters")
     private String currentAddress;
 
-    @NotBlank(message = "QR Code ID is required")
-    @Size(min = 5, max = 50, message = "QR Code ID must be between 5 and 50 characters")
-    private String qrCodeId;
-
     // relationships
     private String citizenId;   // NationalRegistry ID
 

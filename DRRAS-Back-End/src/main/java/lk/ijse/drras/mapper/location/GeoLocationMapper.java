@@ -22,7 +22,6 @@ public class GeoLocationMapper {
 
         GeoLocation entity = new GeoLocation();
 
-        entity.setId(dto.getId());
         entity.setLatitude(dto.getLatitude());
         entity.setLongitude(dto.getLongitude());
         entity.setAddress(dto.getAddress());

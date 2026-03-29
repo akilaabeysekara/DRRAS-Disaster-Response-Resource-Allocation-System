@@ -11,7 +11,6 @@ public class RecipientResponseDTO {
 
     private String id;
     private String currentAddress;
-    private String qrCodeId;
 
     private String citizenId;
     private String userId;

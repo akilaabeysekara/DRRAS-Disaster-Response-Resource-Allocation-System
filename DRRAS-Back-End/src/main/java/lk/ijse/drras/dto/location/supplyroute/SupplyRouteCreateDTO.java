@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import lk.ijse.drras.enums.rescue.TransportType;
+import lk.ijse.drras.enums.resource.TransportType;
 import lombok.Getter;
 import lombok.Setter;
 

@@ -8,10 +8,6 @@ import lombok.Setter;
 @Setter
 public class GeoLocationCreateDTO {
 
-    @NotBlank(message = "Location ID is required")
-    @Size(max = 50)
-    private String id;
-
     @NotNull(message = "Latitude is required")
     @DecimalMin(value = "-90.0", message = "Latitude must be >= -90")
     @DecimalMax(value = "90.0", message = "Latitude must be <= 90")

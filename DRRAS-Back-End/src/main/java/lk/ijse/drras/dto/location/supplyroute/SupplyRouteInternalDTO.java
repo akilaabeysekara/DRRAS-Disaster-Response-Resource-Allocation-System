@@ -1,6 +1,6 @@
 package lk.ijse.drras.dto.location.supplyroute;
 
-import lk.ijse.drras.enums.rescue.TransportType;
+import lk.ijse.drras.enums.resource.TransportType;
 import lombok.Getter;
 import lombok.Setter;
 

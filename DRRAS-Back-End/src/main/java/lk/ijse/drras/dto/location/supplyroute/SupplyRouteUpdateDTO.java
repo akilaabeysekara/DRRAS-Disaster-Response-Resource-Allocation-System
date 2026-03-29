@@ -2,7 +2,7 @@ package lk.ijse.drras.dto.location.supplyroute;
 
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Positive;
-import lk.ijse.drras.enums.rescue.TransportType;
+import lk.ijse.drras.enums.resource.TransportType;
 import lombok.Getter;
 import lombok.Setter;
 

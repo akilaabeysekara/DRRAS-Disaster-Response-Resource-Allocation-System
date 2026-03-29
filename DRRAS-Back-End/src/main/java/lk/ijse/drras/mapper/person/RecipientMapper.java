@@ -23,7 +23,6 @@ public class RecipientMapper {
 
         recipient.setId(dto.getId());
         recipient.setCurrentAddress(dto.getCurrentAddress());
-        recipient.setQrCodeId(dto.getQrCodeId());
 
         if (dto.getCitizenId() != null) {
             NationalRegistry citizen = new NationalRegistry();
@@ -49,7 +48,6 @@ public class RecipientMapper {
 
         dto.setId(recipient.getId());
         dto.setCurrentAddress(recipient.getCurrentAddress());
-        dto.setQrCodeId(recipient.getQrCodeId());
 
         if (recipient.getCitizen() != null) {
             dto.setCitizenId(recipient.getCitizen().getNic());
@@ -86,7 +84,6 @@ public class RecipientMapper {
 
         dto.setId(recipient.getId());
         dto.setCurrentAddress(recipient.getCurrentAddress());
-        dto.setQrCodeId(recipient.getQrCodeId());
 
         if (recipient.getCitizen() != null) {
             dto.setCitizenId(recipient.getCitizen().getNic());
@@ -109,9 +106,6 @@ public class RecipientMapper {
             recipient.setCurrentAddress(dto.getCurrentAddress());
         }
 
-        if (dto.getQrCodeId() != null) {
-            recipient.setQrCodeId(dto.getQrCodeId());
-        }
 
         if (dto.getCitizenId() != null) {
             NationalRegistry citizen = new NationalRegistry();
