@@ -15,7 +15,7 @@ import lk.ijse.drras.entity.operation.OperationTask;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.entity.person.Volunteer;
-import lk.ijse.drras.enums.TeamType;
+import lk.ijse.drras.enums.rescue.TeamType;
 import lombok.Getter;
 import lombok.Setter;
 

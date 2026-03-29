@@ -1,15 +1,16 @@
 package lk.ijse.drras.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import lk.ijse.drras.dto.user.request.UserRequestDTO;
-import lk.ijse.drras.dto.user.request.UserUpdateDTO;
-import lk.ijse.drras.dto.user.response.UserResponseDTO;
+import lk.ijse.drras.dto.user.UserCreateDTO;
+import lk.ijse.drras.dto.user.UserUpdateDTO;
+import lk.ijse.drras.dto.user.UserResponseDTO;
 import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.exception.CustomException;
-import lk.ijse.drras.mapper.UserMapper;
+import lk.ijse.drras.mapper.user.UserMapper;
 import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.service.UserService;
 import lk.ijse.drras.util.IdGenerator;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +24,12 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final UserMapper mapper;
     private final IdGenerator idGenerator;
+    private final PasswordEncoder passwordEncoder;
+
 
 
     @Override
-    public UserResponseDTO createUser(UserRequestDTO dto) {
+    public UserResponseDTO createUser(UserCreateDTO dto) {
 
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new CustomException("Email already exists");
@@ -35,6 +38,7 @@ public class UserServiceImpl implements UserService {
         User user = mapper.toEntity(dto);
 
         user.setId(idGenerator.generate("users", "USR"));
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
         user.setActive(true);
 
         User savedUser = userRepository.save(user);

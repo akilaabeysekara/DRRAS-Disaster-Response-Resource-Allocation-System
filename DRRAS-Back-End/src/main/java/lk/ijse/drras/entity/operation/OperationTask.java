@@ -5,7 +5,7 @@ import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.disaster.DisasterZone;
 import lk.ijse.drras.entity.location.GeoLocation;
 import lk.ijse.drras.entity.rescue.RescueTeam;
-import lk.ijse.drras.enums.OperationTaskStatus;
+import lk.ijse.drras.enums.operation.OperationTaskStatus;
 import lombok.Getter;
 import lombok.Setter;
 

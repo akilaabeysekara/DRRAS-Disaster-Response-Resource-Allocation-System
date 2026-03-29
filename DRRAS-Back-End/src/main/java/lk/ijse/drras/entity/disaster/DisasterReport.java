@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.disaster;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.user.User;
-import lk.ijse.drras.enums.DisasterReportType;
+import lk.ijse.drras.enums.disaster.DisasterReportType;
 import lombok.Getter;
 import lombok.Setter;
 

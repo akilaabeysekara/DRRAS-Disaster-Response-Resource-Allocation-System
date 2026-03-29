@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.location.GeoLocation;
 import lk.ijse.drras.entity.operation.OperationTask;
-import lk.ijse.drras.enums.RescueStatus;
+import lk.ijse.drras.enums.rescue.RescueStatus;
 import lombok.Getter;
 import lombok.Setter;
 

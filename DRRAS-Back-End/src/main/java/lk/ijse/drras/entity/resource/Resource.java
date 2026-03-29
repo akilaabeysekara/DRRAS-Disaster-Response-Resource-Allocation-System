@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.resource;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.inventory.Inventory;
 import lk.ijse.drras.entity.base.BaseEntity;
-import lk.ijse.drras.enums.ResourceType;
+import lk.ijse.drras.enums.resource.ResourceType;
 import lombok.Getter;
 import lombok.Setter;
 

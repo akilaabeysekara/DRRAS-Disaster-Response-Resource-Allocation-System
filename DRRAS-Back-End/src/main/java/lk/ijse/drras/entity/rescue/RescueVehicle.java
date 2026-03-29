@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.rescue;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.location.GeoLocation;
-import lk.ijse.drras.enums.VehicleType;
+import lk.ijse.drras.enums.rescue.VehicleType;
 import lombok.Getter;
 import lombok.Setter;
 

@@ -2,8 +2,8 @@ package lk.ijse.drras.entity.aid;
 
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
-import lk.ijse.drras.enums.CurrencyType;
-import lk.ijse.drras.enums.PaymentMethod;
+import lk.ijse.drras.enums.aid.CurrencyType;
+import lk.ijse.drras.enums.aid.PaymentMethod;
 import lombok.Getter;
 import lombok.Setter;
 

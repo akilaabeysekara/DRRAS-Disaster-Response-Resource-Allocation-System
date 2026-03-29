@@ -7,7 +7,7 @@ import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.disaster.RiskAssessment;
 import lk.ijse.drras.entity.operation.OperationTask;
 import lk.ijse.drras.entity.rescue.RescueTeam;
-import lk.ijse.drras.enums.AllocationStatus;
+import lk.ijse.drras.enums.resource.AllocationStatus;
 import lombok.Getter;
 import lombok.Setter;
 

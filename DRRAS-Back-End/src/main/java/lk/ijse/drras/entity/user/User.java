@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.user;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.disaster.Alert;
-import lk.ijse.drras.enums.UserRole;
+import lk.ijse.drras.enums.user.UserRole;
 import lombok.Getter;
 import lombok.Setter;
 

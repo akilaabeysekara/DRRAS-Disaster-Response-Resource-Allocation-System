@@ -2,7 +2,7 @@ package lk.ijse.drras.entity.rescue;
 
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
-import lk.ijse.drras.enums.RescuedVictimCondition;
+import lk.ijse.drras.enums.rescue.RescuedVictimCondition;
 import lombok.Getter;
 import lombok.Setter;
 

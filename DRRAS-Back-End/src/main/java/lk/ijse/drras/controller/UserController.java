@@ -3,9 +3,9 @@ package lk.ijse.drras.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lk.ijse.drras.dto.response.APIResponse;
-import lk.ijse.drras.dto.user.request.UserRequestDTO;
-import lk.ijse.drras.dto.user.request.UserUpdateDTO;
-import lk.ijse.drras.dto.user.response.UserResponseDTO;
+import lk.ijse.drras.dto.user.UserCreateDTO;
+import lk.ijse.drras.dto.user.UserUpdateDTO;
+import lk.ijse.drras.dto.user.UserResponseDTO;
 import lk.ijse.drras.service.UserService;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,6 +13,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
+@CrossOrigin
 @RequiredArgsConstructor
 public class UserController {
 
@@ -21,7 +22,7 @@ public class UserController {
     // CREATE USER
     @PostMapping
     public APIResponse<UserResponseDTO> createUser(
-            @Valid @RequestBody UserRequestDTO dto) {
+            @Valid @RequestBody UserCreateDTO dto) {
 
         UserResponseDTO user = userService.createUser(dto);
 

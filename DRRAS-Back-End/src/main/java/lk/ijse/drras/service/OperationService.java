@@ -1,9 +1,18 @@
-//public interface OperationService {
-//
-//    IncidentCommandResponseDTO createCommand(IncidentCommandRequestDTO dto);
-//
-//    OperationTaskResponseDTO createTask(OperationTaskRequestDTO dto);
-//
-//    List<OperationTaskResponseDTO> getTasks();
-//
-//}
+package lk.ijse.drras.service;
+
+import lk.ijse.drras.dto.operation.incidentcommand.IncidentCommandCreateDTO;
+import lk.ijse.drras.dto.operation.incidentcommand.IncidentCommandResponseDTO;
+import lk.ijse.drras.dto.operation.operationtask.OperationTaskCreateDTO;
+import lk.ijse.drras.dto.operation.operationtask.OperationTaskResponseDTO;
+
+import java.util.List;
+
+public interface OperationService {
+
+    IncidentCommandResponseDTO createCommand(IncidentCommandCreateDTO dto);
+
+    OperationTaskResponseDTO createTask(OperationTaskCreateDTO dto);
+
+    List<OperationTaskResponseDTO> getTasks();
+
+}

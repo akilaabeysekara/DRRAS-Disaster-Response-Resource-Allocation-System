@@ -16,7 +16,6 @@ public class Donor extends BaseEntity {
 
     @Id
     private String id;
-
     private String name;
     private String email;
     private String phone;

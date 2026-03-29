@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.location.GeoLocation;
-import lk.ijse.drras.enums.RescueUpdateType;
+import lk.ijse.drras.enums.rescue.RescueUpdateType;
 import lombok.Getter;
 import lombok.Setter;
 

@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.rescue.RescueVehicle;
 import lk.ijse.drras.entity.resource.ResourceAllocation;
+import lk.ijse.drras.enums.rescue.TransportType;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -22,7 +23,8 @@ public class SupplyRoute extends BaseEntity {
 
     private Double distanceKm;
 
-    private String transportType; // truck, boat, helicopter
+    @Enumerated(EnumType.STRING)
+    private TransportType transportType;
 
     private LocalDateTime departureTime;
 

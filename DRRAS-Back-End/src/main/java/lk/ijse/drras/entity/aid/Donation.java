@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.aid;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.person.Donor;
-import lk.ijse.drras.enums.DonationType;
+import lk.ijse.drras.enums.aid.DonationType;
 import lombok.Getter;
 import lombok.Setter;
 

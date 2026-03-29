@@ -2,7 +2,7 @@ package lk.ijse.drras.entity.inventory;
 
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
-import lk.ijse.drras.enums.InventoryTransactionType;
+import lk.ijse.drras.enums.inventory.InventoryTransactionType;
 import lombok.Getter;
 import lombok.Setter;
 

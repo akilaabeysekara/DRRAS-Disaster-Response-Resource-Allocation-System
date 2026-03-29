@@ -7,7 +7,10 @@
     import lk.ijse.drras.entity.disaster.DisasterZone;
     import lk.ijse.drras.entity.location.GeoLocation;
     import lk.ijse.drras.entity.person.Recipient;
-    import lk.ijse.drras.enums.*;
+    import lk.ijse.drras.enums.disaster.EmergencyType;
+    import lk.ijse.drras.enums.disaster.PriorityLevel;
+    import lk.ijse.drras.enums.rescue.RequestStatus;
+    import lk.ijse.drras.enums.rescue.VictimCondition;
     import lombok.Getter;
     import lombok.Setter;
 

@@ -1,14 +1,14 @@
 package lk.ijse.drras.service;
 
-import lk.ijse.drras.dto.user.request.UserRequestDTO;
-import lk.ijse.drras.dto.user.request.UserUpdateDTO;
-import lk.ijse.drras.dto.user.response.UserResponseDTO;
+import lk.ijse.drras.dto.user.UserCreateDTO;
+import lk.ijse.drras.dto.user.UserUpdateDTO;
+import lk.ijse.drras.dto.user.UserResponseDTO;
 
 import java.util.List;
 
 public interface UserService {
 
-    UserResponseDTO createUser(UserRequestDTO dto);
+    UserResponseDTO createUser(UserCreateDTO dto);
 
     UserResponseDTO updateUser(String id, UserUpdateDTO dto);
 

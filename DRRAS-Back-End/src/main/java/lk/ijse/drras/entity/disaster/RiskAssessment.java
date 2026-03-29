@@ -3,7 +3,7 @@ package lk.ijse.drras.entity.disaster;
 import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.location.GeoLocation;
-import lk.ijse.drras.enums.RiskLevel;
+import lk.ijse.drras.enums.disaster.RiskLevel;
 import lombok.Getter;
 import lombok.Setter;
 

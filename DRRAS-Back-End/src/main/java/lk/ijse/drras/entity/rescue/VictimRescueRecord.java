@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.shelter.Shelter;
 import lk.ijse.drras.entity.person.Recipient;
-import lk.ijse.drras.enums.VictimCondition;
+import lk.ijse.drras.enums.rescue.VictimCondition;
 import lombok.Getter;
 import lombok.Setter;
 

@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lk.ijse.drras.entity.base.BaseEntity;
 import lk.ijse.drras.entity.rescue.RescueMission;
 import lk.ijse.drras.entity.rescue.RescueTeam;
-import lk.ijse.drras.enums.CommunicationChannel;
-import lk.ijse.drras.enums.CommunicationPriority;
+import lk.ijse.drras.enums.operation.CommunicationChannel;
+import lk.ijse.drras.enums.operation.CommunicationPriority;
 import lombok.Getter;
 import lombok.Setter;
 

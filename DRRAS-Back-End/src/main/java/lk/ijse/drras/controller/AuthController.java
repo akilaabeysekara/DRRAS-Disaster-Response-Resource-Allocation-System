@@ -1,8 +1,9 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.auth.LoginRequestDTO;
+import lk.ijse.drras.dto.auth.LoginResponseDTO;
 import lombok.RequiredArgsConstructor;
-import lk.ijse.drras.dto.auth.*;
 import lk.ijse.drras.dto.response.APIResponse;
 import lk.ijse.drras.service.AuthService;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
+@CrossOrigin
 @RequiredArgsConstructor
 public class AuthController {
 
