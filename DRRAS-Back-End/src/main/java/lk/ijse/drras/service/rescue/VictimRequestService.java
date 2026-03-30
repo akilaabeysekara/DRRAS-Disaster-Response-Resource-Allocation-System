@@ -1,29 +1,24 @@
 package lk.ijse.drras.service.rescue;
 
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestCreateDTO;
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestUpdateDTO;
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestResponseDTO;
+import lk.ijse.drras.dto.rescue.victimrequest.*;
 
 import java.util.List;
 
 public interface VictimRequestService {
 
-    VictimRequestResponseDTO createRequest(VictimRequestCreateDTO dto);
+    //Create new request
+    VictimRequestResponseDTO create(VictimRequestCreateDTO dto);
 
-    VictimRequestResponseDTO updateRequest(String id, VictimRequestUpdateDTO dto);
+    //Update request
+    VictimRequestResponseDTO update(String id, VictimRequestUpdateDTO dto);
 
-    VictimRequestResponseDTO getRequestById(String id);
+    //Get request by id
+    VictimRequestResponseDTO getById(String id);
 
-    List<VictimRequestResponseDTO> getAllRequests();
+    //Get all requests
+    List<VictimRequestResponseDTO> getAll();
 
-    List<VictimRequestResponseDTO> getPendingRequests();
-
-    List<VictimRequestResponseDTO> getRequestsByDisaster(String disasterId);
-
-    List<VictimRequestResponseDTO> getRequestsByTeam(String teamId);
-
-    List<VictimRequestResponseDTO> getPriorityQueue();
-
-    void deleteRequest(String id);
+    //Delete request
+    void delete(String id);
 
 }

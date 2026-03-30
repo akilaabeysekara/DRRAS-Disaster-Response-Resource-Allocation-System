@@ -1,17 +1,15 @@
 package lk.ijse.drras.service.rescue.impl;
 
-import lk.ijse.drras.service.rescue.VictimRequestService;
-import lombok.RequiredArgsConstructor;
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestCreateDTO;
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestUpdateDTO;
-import lk.ijse.drras.dto.rescue.victimrequest.VictimRequestResponseDTO;
+import lk.ijse.drras.dto.rescue.victimrequest.*;
 import lk.ijse.drras.entity.rescue.VictimRequest;
+import lk.ijse.drras.enums.disaster.PriorityLevel;
 import lk.ijse.drras.enums.rescue.RequestStatus;
 import lk.ijse.drras.mapper.rescue.VictimRequestMapper;
 import lk.ijse.drras.repository.rescue.VictimRequestRepository;
-import lk.ijse.drras.service.scoring.impl.SeverityScoringServiceImpl;
+import lk.ijse.drras.service.rescue.VictimRequestService;
+import lk.ijse.drras.service.scoring.SeverityScoringService;
 import lk.ijse.drras.util.IdGenerator;
-
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,136 +21,100 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final VictimRequestRepository repository;
     private final VictimRequestMapper mapper;
     private final IdGenerator idGenerator;
-    private final SeverityScoringServiceImpl scoringService;
+    private final SeverityScoringService severityScoringService;
 
-    // CREATE REQUEST
+
     @Override
-    public VictimRequestResponseDTO createRequest(VictimRequestCreateDTO dto) {
+    public VictimRequestResponseDTO create(VictimRequestCreateDTO dto) {
 
-        VictimRequest request = mapper.toEntity(dto);
+        //Convert DTO to entity
+        VictimRequest entity = mapper.toEntity(dto);
 
-        // generate ID using universal generator
-        request.setId(
-                idGenerator.generate("victim_request", "VRQ")
-        );
+        //Generate ID
+        entity.setId(idGenerator.generate("victim_request", "VRQ"));
 
-        double score = scoringService.calculateSeverity(
+        //Default status
+        entity.setStatus(RequestStatus.PENDING);
+
+        //Calculate severity score
+        double score = severityScoringService.calculateSeverity(
                 dto.getEmergencyType(),
                 dto.getVictimCondition(),
                 dto.getNumberOfPeople()
         );
 
-        request.setSeverityScore(score);
+        entity.setSeverityScore(score);
 
-        request.setPriorityLevel(
-                scoringService.calculatePriority(score)
+        //Calculate priority
+        PriorityLevel priority =
+                severityScoringService.calculatePriority(score);
+
+        entity.setPriorityLevel(priority);
+
+        //Save entity
+        repository.save(entity);
+
+        return mapper.toResponseDTO(entity);
+    }
+
+
+    @Override
+    public VictimRequestResponseDTO update(String id, VictimRequestUpdateDTO dto) {
+
+        //Find request
+        VictimRequest entity = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("VictimRequest not found"));
+
+        //Update fields
+        mapper.updateEntity(dto, entity);
+
+        //Recalculate severity if required
+        double score = severityScoringService.calculateSeverity(
+                entity.getEmergencyType(),
+                entity.getVictimCondition(),
+                entity.getNumberOfPeople()
         );
 
-        request.setStatus(RequestStatus.PENDING);
-
-        repository.save(request);
-
-        return mapper.toResponseDTO(request);
-    }
-
-
-    // UPDATE REQUEST
-    @Override
-    public VictimRequestResponseDTO updateRequest(String id, VictimRequestUpdateDTO dto) {
-
-        VictimRequest request = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Victim request not found"));
-
-        mapper.updateEntity(dto, request);
-
-        // recalculate severity if data changed
-        double score = scoringService.calculateSeverity(
-                request.getEmergencyType(),
-                request.getVictimCondition(),
-                request.getNumberOfPeople()
+        entity.setSeverityScore(score);
+        entity.setPriorityLevel(
+                severityScoringService.calculatePriority(score)
         );
 
-        request.setSeverityScore(score);
-        request.setPriorityLevel(scoringService.calculatePriority(score));
+        repository.save(entity);
 
-        repository.save(request);
-
-        return mapper.toResponseDTO(request);
+        return mapper.toResponseDTO(entity);
     }
 
 
-    // GET ONE
     @Override
-    public VictimRequestResponseDTO getRequestById(String id) {
+    public VictimRequestResponseDTO getById(String id) {
 
-        VictimRequest request = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Victim request not found"));
+        //Find request
+        VictimRequest entity = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("VictimRequest not found"));
 
-        return mapper.toResponseDTO(request);
+        return mapper.toResponseDTO(entity);
     }
 
 
-    // GET ALL
     @Override
-    public List<VictimRequestResponseDTO> getAllRequests() {
+    public List<VictimRequestResponseDTO> getAll() {
 
-        return mapper.toResponseDTOList(repository.findAll());
+        //Fetch all requests
+        List<VictimRequest> list = repository.findAll();
+
+        return mapper.toResponseDTOList(list);
     }
 
 
-    // PENDING REQUESTS
     @Override
-    public List<VictimRequestResponseDTO> getPendingRequests() {
+    public void delete(String id) {
 
-        List<VictimRequest> requests =
-                repository.findByStatus(RequestStatus.PENDING);
-
-        return mapper.toResponseDTOList(requests);
-    }
-
-
-    // REQUESTS BY DISASTER
-    @Override
-    public List<VictimRequestResponseDTO> getRequestsByDisaster(String disasterId) {
-
-        List<VictimRequest> requests =
-                repository.findByDisasterEvent_Id(disasterId);
-
-        return mapper.toResponseDTOList(requests);
-    }
-
-
-    // REQUESTS BY TEAM
-    @Override
-    public List<VictimRequestResponseDTO> getRequestsByTeam(String teamId) {
-
-        List<VictimRequest> requests =
-                repository.findByRescueTeam_Id(teamId);
-
-        return mapper.toResponseDTOList(requests);
-    }
-
-
-    // PRIORITY QUEUE
-    @Override
-    public List<VictimRequestResponseDTO> getPriorityQueue() {
-
-        List<VictimRequest> requests =
-                repository.findAllByOrderByPriorityLevelDescSeverityScoreDesc();
-
-        return mapper.toResponseDTOList(requests);
-    }
-
-
-    // DELETE
-    @Override
-    public void deleteRequest(String id) {
-
+        //Check existence
         if (!repository.existsById(id)) {
-            throw new RuntimeException("Victim request not found");
+            throw new RuntimeException("VictimRequest not found");
         }
 
         repository.deleteById(id);
     }
-
 }

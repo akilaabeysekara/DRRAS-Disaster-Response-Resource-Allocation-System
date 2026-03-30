@@ -2,6 +2,9 @@
 
     import com.fasterxml.jackson.annotation.JsonBackReference;
     import jakarta.persistence.*;
+    import jakarta.validation.constraints.NotBlank;
+    import jakarta.validation.constraints.Pattern;
+    import jakarta.validation.constraints.Size;
     import lk.ijse.drras.entity.base.BaseEntity;
     import lk.ijse.drras.entity.disaster.DisasterEvent;
     import lk.ijse.drras.entity.disaster.DisasterZone;
@@ -37,6 +40,11 @@
         @Enumerated(EnumType.STRING)
         private VictimCondition victimCondition;
 
+
+        private String contactName;
+        private String contactNumber;
+
+
         @Enumerated(EnumType.STRING)
         private RequestStatus status;
 
@@ -45,6 +53,8 @@
 
         private Double severityScore;
 
+
+// relationships
         @ManyToOne(fetch = FetchType.LAZY)
         @JsonBackReference
         private Recipient recipient;
@@ -54,7 +64,6 @@
         private RescueTeam rescueTeam;
 
         @ManyToOne(fetch = FetchType.LAZY)
-        @JoinColumn(nullable = false)
         private DisasterEvent disasterEvent;
 
         @ManyToOne(fetch = FetchType.LAZY)

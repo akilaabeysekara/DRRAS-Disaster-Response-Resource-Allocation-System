@@ -25,6 +25,9 @@ public class VictimRequestUpdateDTO {
 
     private VictimCondition victimCondition;
 
+    private String contactName;
+    private String contactNumber;
+
     private RequestStatus status;
 
     private PriorityLevel priorityLevel;

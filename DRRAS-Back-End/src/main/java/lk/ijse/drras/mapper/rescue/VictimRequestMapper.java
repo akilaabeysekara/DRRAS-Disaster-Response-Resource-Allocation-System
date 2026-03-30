@@ -30,6 +30,8 @@ public class VictimRequestMapper {
         entity.setDescription(dto.getDescription());
         entity.setNumberOfPeople(dto.getNumberOfPeople());
         entity.setVictimCondition(dto.getVictimCondition());
+        entity.setContactName(dto.getContactName());
+        entity.setContactNumber(dto.getContactNumber());
 
         if (dto.getRecipientId() != null) {
             Recipient recipient = new Recipient();

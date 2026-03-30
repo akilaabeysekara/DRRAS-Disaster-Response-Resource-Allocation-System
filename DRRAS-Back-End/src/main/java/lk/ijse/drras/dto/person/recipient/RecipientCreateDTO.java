@@ -21,5 +21,6 @@ public class RecipientCreateDTO {
     // relationships
     private String citizenId;   // NationalRegistry ID
 
-    private String userId;      // optional system account
+    private String userId;
+
 }

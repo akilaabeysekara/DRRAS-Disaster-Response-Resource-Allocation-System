@@ -34,7 +34,7 @@ public class ReliefCenterServiceImpl implements ReliefCenterService {
         ReliefCenter entity = reliefCenterMapper.toEntity(dto, location);
 
         //Generate id
-        entity.setId(idGenerator.generate("relief_center","RC"));
+        entity.setId(idGenerator.generate("relief_center","RFC"));
 
         //Save entity
         ReliefCenter saved = reliefCenterRepository.save(entity);

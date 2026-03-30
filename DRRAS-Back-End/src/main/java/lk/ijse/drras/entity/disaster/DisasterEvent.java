@@ -16,7 +16,7 @@ import java.util.List;
 @Setter
 @Table(
         indexes = {
-                @Index(name = "idx_disaster_active", columnList = "active")
+                @Index(name = "idx_disaster_active", columnList = "is_active")
         }
 )
 public class DisasterEvent extends BaseEntity {

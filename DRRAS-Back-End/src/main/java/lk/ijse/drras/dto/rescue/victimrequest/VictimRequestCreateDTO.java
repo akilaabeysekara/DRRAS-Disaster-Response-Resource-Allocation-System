@@ -30,16 +30,22 @@ public class VictimRequestCreateDTO {
         @NotNull(message = "Victim condition is required")
         private VictimCondition victimCondition;
 
+        @NotBlank(message = "Contact name is required")
+        @Size(min = 2, max = 100, message = "Contact name must be between 2 and 100 characters")
+        private String contactName;
+
+        @NotBlank(message = "Contact number is required")
+        @Pattern(
+                regexp = "^(070|071|072|074|075|076|077|078|091)[0-9]{7}$",
+                message = "Include valid Sri Lankan phone number"
+        )
+        private String contactNumber;
+
         // Optional – emergency reports may come from anyone
         private String recipientId;
-
         private String rescueTeamId;
-
-        @NotBlank(message = "Disaster event ID is required")
         private String disasterEventId;
-
         private String geoLocationId;
-
         private String disasterZoneId;
 
         private LocalDateTime createdAt;

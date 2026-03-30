@@ -39,7 +39,7 @@ public class RecipientServiceImpl implements RecipientService {
 
         //Generate ID if needed
         if (recipient.getId() == null || recipient.getId().isBlank()) {
-            recipient.setId(idGenerator.generate("recipient", "REC"));
+            recipient.setId(idGenerator.generate("recipient", "RCP"));
         }
 
         recipient.setCitizen(citizen);
