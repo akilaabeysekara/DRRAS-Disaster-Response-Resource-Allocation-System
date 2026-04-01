@@ -1,0 +1,115 @@
+package lk.ijse.drras.controller;
+
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.DisasterZoneDTO;
+import lk.ijse.drras.service.DisasterZoneService;
+import lk.ijse.drras.util.APIResponse;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/disaster-zones")
+@CrossOrigin
+@RequiredArgsConstructor
+public class DisasterZoneController {
+
+    private final DisasterZoneService disasterZoneService;
+
+    //Create disaster zone
+    @PostMapping
+    public ResponseEntity<APIResponse<DisasterZoneDTO>> createDisasterZone(@Valid @RequestBody DisasterZoneDTO dto) {
+
+        DisasterZoneDTO createdDisasterZone = disasterZoneService.createDisasterZone(dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Disaster zone created successfully",
+                        createdDisasterZone
+                )
+        );
+    }
+
+    //Update disaster zone
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<DisasterZoneDTO>> updateDisasterZone(
+            @PathVariable String id,
+            @Valid @RequestBody DisasterZoneDTO dto) {
+
+        DisasterZoneDTO updatedDisasterZone = disasterZoneService.updateDisasterZone(id, dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Disaster zone updated successfully",
+                        updatedDisasterZone
+                )
+        );
+    }
+
+    //Get disaster zone by id
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<DisasterZoneDTO>> getDisasterZoneById(@PathVariable String id) {
+
+        DisasterZoneDTO disasterZone = disasterZoneService.getDisasterZoneById(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Disaster zone retrieved successfully",
+                        disasterZone
+                )
+        );
+    }
+
+    //Get all disaster zones
+    @GetMapping
+    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getAllDisasterZones() {
+
+        List<DisasterZoneDTO> disasterZones = disasterZoneService.getAllDisasterZones();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Disaster zones retrieved successfully",
+                        disasterZones
+                )
+        );
+    }
+
+    //Get active disaster zones
+    @GetMapping("/active")
+    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getActiveDisasterZones() {
+
+        List<DisasterZoneDTO> activeDisasterZones = disasterZoneService.getActiveDisasterZones();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Active disaster zones retrieved successfully",
+                        activeDisasterZones
+                )
+        );
+    }
+
+    //Delete disaster zone
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deleteDisasterZone(@PathVariable String id) {
+
+        disasterZoneService.deleteDisasterZone(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Disaster zone deleted successfully",
+                        null
+                )
+        );
+    }
+}

@@ -1,0 +1,100 @@
+package lk.ijse.drras.controller;
+
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.GeoLocationDTO;
+import lk.ijse.drras.service.GeoLocationService;
+import lk.ijse.drras.util.APIResponse;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/geo-locations")
+@CrossOrigin
+@RequiredArgsConstructor
+public class GeoLocationController {
+
+    private final GeoLocationService geoLocationService;
+
+    //Create geo location
+    @PostMapping
+    public ResponseEntity<APIResponse<GeoLocationDTO>> createGeoLocation(@Valid @RequestBody GeoLocationDTO dto) {
+
+        GeoLocationDTO createdGeoLocation = geoLocationService.createGeoLocation(dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Geo location created successfully",
+                        createdGeoLocation
+                )
+        );
+    }
+
+    //Update geo location
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<GeoLocationDTO>> updateGeoLocation(
+            @PathVariable String id,
+            @Valid @RequestBody GeoLocationDTO dto) {
+
+        GeoLocationDTO updatedGeoLocation = geoLocationService.updateGeoLocation(id, dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Geo location updated successfully",
+                        updatedGeoLocation
+                )
+        );
+    }
+
+    //Get geo location by id
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<GeoLocationDTO>> getGeoLocationById(@PathVariable String id) {
+
+        GeoLocationDTO geoLocation = geoLocationService.getGeoLocationById(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Geo location retrieved successfully",
+                        geoLocation
+                )
+        );
+    }
+
+    //Get all geo locations
+    @GetMapping
+    public ResponseEntity<APIResponse<List<GeoLocationDTO>>> getAllGeoLocations() {
+
+        List<GeoLocationDTO> geoLocations = geoLocationService.getAllGeoLocations();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Geo locations retrieved successfully",
+                        geoLocations
+                )
+        );
+    }
+
+    //Delete geo location
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deleteGeoLocation(@PathVariable String id) {
+
+        geoLocationService.deleteGeoLocation(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Geo location deleted successfully",
+                        null
+                )
+        );
+    }
+}

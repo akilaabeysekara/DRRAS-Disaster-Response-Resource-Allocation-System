@@ -1,0 +1,100 @@
+package lk.ijse.drras.controller;
+
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.service.VictimRequestService;
+import lk.ijse.drras.util.APIResponse;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/victim-requests")
+@CrossOrigin
+@RequiredArgsConstructor
+public class VictimRequestController {
+
+    private final VictimRequestService victimRequestService;
+
+    //Create victim request
+    @PostMapping
+    public ResponseEntity<APIResponse<VictimRequestDTO>> createVictimRequest(@Valid @RequestBody VictimRequestDTO dto) {
+
+        VictimRequestDTO createdVictimRequest = victimRequestService.createVictimRequest(dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Victim request created successfully",
+                        createdVictimRequest
+                )
+        );
+    }
+
+    //Update victim request
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<VictimRequestDTO>> updateVictimRequest(
+            @PathVariable String id,
+            @Valid @RequestBody VictimRequestDTO dto) {
+
+        VictimRequestDTO updatedVictimRequest = victimRequestService.updateVictimRequest(id, dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Victim request updated successfully",
+                        updatedVictimRequest
+                )
+        );
+    }
+
+    //Get victim request by id
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<VictimRequestDTO>> getVictimRequestById(@PathVariable String id) {
+
+        VictimRequestDTO victimRequest = victimRequestService.getVictimRequestById(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Victim request retrieved successfully",
+                        victimRequest
+                )
+        );
+    }
+
+    //Get all victim requests
+    @GetMapping
+    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getAllVictimRequests() {
+
+        List<VictimRequestDTO> victimRequests = victimRequestService.getAllVictimRequests();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Victim requests retrieved successfully",
+                        victimRequests
+                )
+        );
+    }
+
+    //Delete victim request
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deleteVictimRequest(@PathVariable String id) {
+
+        victimRequestService.deleteVictimRequest(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Victim request deleted successfully",
+                        null
+                )
+        );
+    }
+}
