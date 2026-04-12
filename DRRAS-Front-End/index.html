@@ -3,108 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Disaster Response & Resource Allocation</title>
+    <title>Disaster Response | DRRAS.Net</title>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/homepage.css">
+
+    <link rel="stylesheet" href= ./css/homepage.css>
 </head>
 <body>
-<!-- HEADER: Logo & Navigation -->
+
 <header>
-    <div class="logo">
-        <i class="fas fa-shield-hood"></i>
-        <span>Respo•Net</span>
-    </div>
+    <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
     <nav>
         <ul>
-            <li><a href="#" class="active">Dashboard</a></li>
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
             <li><a href="#">Resources</a></li>
-            <li><a href="#">Donations</a></li>
+            <li><a href="./pages/donation.html">Donations</a></li>
             <li><a href="#">Analytics</a></li>
             <li><a href="#">Admin</a></li>
         </ul>
     </nav>
-    <div class="user-icon">
-        <i class="fas fa-circle-user"></i>
-    </div>
+    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
 </header>
 
-<!-- ALERT BAR: Active Disaster Warnings -->
 <div class="alert-bar">
     <i class="fas fa-triangle-exclamation"></i>
-    <span><strong>Active Disaster Warnings:</strong> Flood Warning - Rathnapura District | Heavy rainfall expected, residents advised to evacuate low-lying areas</span>
+    <span><strong>Active Disaster Warnings:</strong> Flood Warning - Kalutara Flood Belt | Heavy rainfall expected, residents advised to evacuate low-lying areas</span>
 </div>
 
-<!-- MAIN DASHBOARD (3 columns) -->
 <main class="dashboard">
-    <!-- LEFT COLUMN: Weather API Data + Disaster Statistics -->
+    <!-- LEFT COLUMN -->
     <div class="left-col">
         <div class="card weather-card">
-            <h3><i class="fas fa-cloud-sun-rain"></i> Weather API Data</h3>
-            <div id="weather-content" class="weather-content">
-                    Loading weather data...
-                <!-- JS will populate -->
-            </div>
+            <h3><i class="fas fa-cloud-sun-rain"></i> Weather Data (Live)</h3>
+            <div id="weather-content" class="weather-content">Loading weather...</div>
         </div>
-        <div class="card stats-card">
-            <h3><i class="fas fa-chart-pie"></i> Disaster Statistics</h3>
-            <div id="stats-content" class="stats-content">
-                <!-- JS will populate -->
-            </div>
+        <div class="card location-card">
+            <h3><i class="fas fa-location-dot"></i> Disaster Locations</h3>
+            <ul id="disaster-locations-list" class="item-list"></ul>
         </div>
     </div>
 
-    <!-- CENTER COLUMN: Live Google Map + Victim Requests + Disaster Locations -->
+    <!-- CENTER: MAP -->
     <div class="center-col">
         <div class="card map-card">
-            <h3><i class="fas fa-map-location-dot"></i> Live Google Map</h3>
+            <h3><i class="fas fa-map-location-dot"></i> Live Situation Map</h3>
             <div class="map-placeholder" id="map-placeholder">
-                <i class="fas fa-map"></i>
-                <span>satellite · active zones</span>
+                <i class="fas fa-map-marked-alt" style="font-size: 2.5rem; color:#60a5fa;"></i>
+                <span style="margin-top: 8px;">📍 High-risk zones active</span>
                 <div class="map-marker-demo">
-                    <span class="marker high"><i class="fa-solid fa-circle"></i> cyclone</span>
-                    <span class="marker medium"><i class="fa-solid fa-circle"></i> flood</span>
-                    <span class="marker low"><i class="fa-solid fa-circle"></i> quake</span>
+                    <span class="marker high"><i class="fa-solid fa-circle"></i> Cyclone risk</span>
+                    <span class="marker medium"><i class="fa-solid fa-circle"></i> Flooding</span>
+                    <span class="marker low"><i class="fa-solid fa-circle"></i> Tremor</span>
                 </div>
-            </div>
-        </div>
-        <div class="center-row">
-            <div class="card victim-card">
-                <h3><i class="fas fa-people-arrows"></i> Victim Requests</h3>
-                <ul id="victim-list" class="item-list">
-                    <!-- JS will populate -->
-                </ul>
-            </div>
-            <div class="card location-card">
-                <h3><i class="fas fa-location-dot"></i> Disaster Locations</h3>
-                <ul id="disaster-locations-list" class="item-list">
-                    <!-- JS will populate -->
-                </ul>
+                <div class="map-note"><i class="fas fa-satellite"></i> Satellite overlay: active disaster clusters</div>
             </div>
         </div>
     </div>
 
-    <!-- RIGHT COLUMN: Recent Alerts + Rescue Updates -->
+    <!-- RIGHT COLUMN: Alerts + Rescue Updates -->
     <div class="right-col">
         <div class="card alerts-card">
             <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
-            <ul id="alerts-list" class="item-list">
-                <!-- JS will populate -->
-            </ul>
+            <ul id="alerts-list" class="item-list"></ul>
         </div>
-        <div class="card rescue-card">
-            <h3><i class="fas fa-truck-medical"></i> Rescue Updates</h3>
-            <ul id="rescues-list" class="item-list">
-                <!-- JS will populate -->
-            </ul>
+        <div class="card updates-card">
+            <h3><i class="fas fa-people-arrows"></i> Rescue Updates</h3>
+            <ul id="rescue-updates-list" class="item-list"></ul>
         </div>
     </div>
 </main>
 
-<!-- BOTTOM QUICK ACTIONS -->
 <div class="quick-actions">
     <button class="action-btn" id="reportDisaster"><i class="fas fa-exclamation-triangle"></i> Report Disaster</button>
     <button class="action-btn" id="requestHelp"><i class="fas fa-hand"></i> Request Help</button>
@@ -112,13 +83,33 @@
     <button class="action-btn" id="donate"><i class="fas fa-hand-holding-heart"></i> Donate</button>
     <button class="action-btn" id="emergencyGuide"><i class="fas fa-book"></i> Emergency Guide</button>
 </div>
+<footer>⚡ real‑time dashboard · disaster response & resource allocation · all systems operational</footer>
 
-<footer>
-    ⚡ real‑time dashboard · disaster response resource allocation system · all systems operational
-</footer>
+<!-- CHAT POPUP: BOT ONLY - FULLY SCROLLABLE -->
+<div class="chat-popup-overlay">
+    <div id="chatWindow" class="chat-window hidden">
+        <div class="chat-header">
+            <h4><i class="fas fa-robot"></i> DRRAS Assistant (Bot)</h4>
+            <button id="closeChatBtn" class="close-chat"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="bot-chat-container">
+            <div class="chat-col-header">
+                <i class="fas fa-comment-dots" style="color:#60a5fa;"></i>
+                <span>Disaster Response AI · 24/7 Support</span>
+            </div>
+            <div id="botMessagesArea" class="messages-area"></div>
+            <div class="chat-input-row">
+                <input type="text" id="chatInput" class="chat-input" placeholder="Ask about shelters, floods, medical aid..." maxlength="500">
+                <button id="sendChatBtn" class="chat-send-btn"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+    <button id="openChatBtn" class="chat-toggle-btn"><i class="fas fa-comments"></i></button>
+</div>
 
-<!-- JavaScript -->
-<script src="./js/homepage.js"></script>
+<script src="./js/datamodel.js" ></script>
+<script src="./js/homepage.js" ></script>
 <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDiP7Rr7Tf245w6OoZFyMcJBYfOr1dsM0Q&callback=initMap" async defer></script>
+
 </body>
 </html>
