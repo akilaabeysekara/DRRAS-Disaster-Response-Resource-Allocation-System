@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Victim Request | DRRAS.Net</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #0b1120;
+            color: #e2e8f0;
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-top: 4rem;
+            padding-bottom: 5rem;
+        }
+
+        /* ---- header (fixed) ---- */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1100;
+            background: #0f172ad9;
+            backdrop-filter: blur(12px);
+            padding: 0.6rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid #2d3a5e;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #f1f5f9;
+        }
+        .logo i { color: #3b82f6; font-size: 1.8rem; }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+        nav ul li a {
+            text-decoration: none;
+            font-weight: 500;
+            color: #9ca3af;
+            transition: 0.2s;
+            padding: 0.4rem 0;
+            border-bottom: 2px solid transparent;
+        }
+        nav ul li a.active, nav ul li a:hover {
+            color: white;
+            border-bottom-color: #3b82f6;
+        }
+        .user-icon { font-size: 2rem; color: #9ca3af; cursor: default; }
+
+        /* alert bar */
+        .alert-bar {
+            background: #7f1a1acc;
+            backdrop-filter: blur(8px);
+            color: #fecaca;
+            z-index: 1090;
+            padding: 0.7rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-weight: 500;
+            border-bottom: 1px solid #b91c1c;
+            font-size: 0.9rem;
+            position: fixed;
+            top: 4rem;
+            left: 0;
+            right: 0;
+        }
+        .alert-bar i { font-size: 1.2rem; color: #fbbf24; }
+
+        /* main container */
+        .main-container {
+            padding: 7rem 2rem 2rem 2rem;
+            flex: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* page header */
+        .page-header {
+            margin-bottom: 2rem;
+        }
+        .page-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .page-header p {
+            color: #94a3b8;
+            margin-top: 0.5rem;
+        }
+
+        /* two column layout */
+        .request-layout {
+            display: grid;
+            grid-template-columns: 1fr 0.9fr;
+            gap: 2rem;
+        }
+
+        /* form card */
+        .form-card {
+            background: #0f172ae0;
+            backdrop-filter: blur(4px);
+            border-radius: 1.5rem;
+            padding: 1.8rem;
+            border: 1px solid #1e2a44;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+        }
+        .form-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border-bottom: 1px solid #2d3a5e;
+            padding-bottom: 0.8rem;
+        }
+        .form-title i {
+            color: #f97316;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+        }
+        .form-group label .required {
+            color: #f87171;
+            margin-left: 0.2rem;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            color: #f1f5f9;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.2);
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .priority-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .submit-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border: none;
+            width: 100%;
+            padding: 0.9rem;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-top: 1rem;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px #3b82f680;
+        }
+
+        /* info card */
+        .info-card {
+            background: #0f172ae0;
+            backdrop-filter: blur(4px);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid #1e2a44;
+        }
+        .info-section {
+            margin-bottom: 1.5rem;
+        }
+        .info-section h3 {
+            font-size: 1rem;
+            margin-bottom: 0.8rem;
+            color: #a0b3d9;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .info-list {
+            list-style: none;
+        }
+        .info-list li {
+            padding: 0.6rem 0;
+            border-bottom: 1px solid #1e2a3e;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            font-size: 0.85rem;
+        }
+        .info-list li i {
+            width: 1.5rem;
+            color: #60a5fa;
+        }
+        .emergency-number {
+            background: #7f1d1d30;
+            border: 1px solid #b91c1c;
+            border-radius: 1rem;
+            padding: 1rem;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        .emergency-number .number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f87171;
+        }
+
+        /* recent requests table */
+        .recent-requests {
+            margin-top: 2rem;
+            background: #0f172ae0;
+            backdrop-filter: blur(4px);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid #1e2a44;
+        }
+        .recent-requests h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .requests-table {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+        th, td {
+            padding: 0.75rem 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #1e2a3e;
+        }
+        th {
+            color: #94a3b8;
+            font-weight: 500;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .status-pending { background: #b45309; color: #fed7aa; }
+        .status-approved { background: #15803d; color: #bbf7d0; }
+        .status-rescued { background: #1d4ed8; color: #bfdbfe; }
+
+        /* quick actions (same as dashboard) */
+        .quick-actions {
+            background: #0f172ae0;
+            backdrop-filter: blur(12px);
+            padding: 0.9rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            border-top: 1px solid #2d3a5e;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1050;
+        }
+        .action-btn {
+            background: #1e293b;
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .action-btn i { color: #60a5fa; }
+        .action-btn:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px #3b82f680;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            padding: 0.6rem;
+            background: transparent;
+            margin-bottom: 3.2rem;
+        }
+
+        @media (max-width: 900px) {
+            .request-layout {
+                grid-template-columns: 1fr;
+            }
+            .main-container {
+                padding: 7rem 1rem 2rem 1rem;
+            }
+        }
+        .toast-msg {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 0.8rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            z-index: 1200;
+            animation: fadeOut 3s forwards;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateY(0); }
+            70% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-20px); visibility: hidden; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
+    <nav>
+        <ul>
+            <li><a href="#">Dashboard</a></li>
+            <li><a href="#" class="active">Victim Request</a></li>
+            <li><a href="#">Resources</a></li>
+            <li><a href="#">Donations</a></li>
+            <li><a href="#">Analytics</a></li>
+        </ul>
+    </nav>
+    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
+</header>
+
+<div class="alert-bar">
+    <i class="fas fa-triangle-exclamation"></i>
+    <span><strong>Active Disaster Warnings:</strong> Flood Warning - Kalutara Flood Belt | Heavy rainfall expected, residents advised to evacuate low-lying areas</span>
+</div>
+
+<main class="main-container">
+    <div class="page-header">
+        <h1><i class="fas fa-hand-holding-heart"></i> Victim Assistance Request</h1>
+        <p>Submit your emergency request for immediate response & resource allocation</p>
+    </div>
+
+    <div class="request-layout">
+        <!-- Request Form -->
+        <div class="form-card">
+            <div class="form-title">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Emergency Request Form</span>
+            </div>
+            <form id="victimRequestForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Emergency Type <span class="required">*</span></label>
+                        <select id="emergencyType" required>
+                            <option value="">Select emergency</option>
+                            <option value="FLOOD">🌊 Flood</option>
+                            <option value="EARTHQUAKE">🏔️ Earthquake</option>
+                            <option value="CYCLONE">🌀 Cyclone</option>
+                            <option value="LANDSLIDE">⛰️ Landslide</option>
+                            <option value="FIRE">🔥 Fire</option>
+                            <option value="OTHER">⚠️ Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Assistance Type <span class="required">*</span></label>
+                        <select id="assistanceType" required>
+                            <option value="">Select assistance</option>
+                            <option value="RESCUE">🚁 Rescue / Evacuation</option>
+                            <option value="MEDICAL">🩺 Medical Aid</option>
+                            <option value="FOOD_WATER">🍞 Food & Water</option>
+                            <option value="SHELTER">🏠 Shelter</option>
+                            <option value="CLOTHING">👕 Clothing / Blankets</option>
+                            <option value="TRANSPORT">🚗 Transport</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Description <span class="required">*</span></label>
+                    <textarea id="description" placeholder="Describe your situation, location details, specific needs..." required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Number of People <span class="required">*</span></label>
+                        <input type="number" id="numberOfPeople" min="1" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Victim Condition <span class="required">*</span></label>
+                        <select id="condition" required>
+                            <option value="">Select condition</option>
+                            <option value="STABLE">✅ Stable / Minor injuries</option>
+                            <option value="INJURED">🩸 Injured (requires medical)</option>
+                            <option value="CRITICAL">🚨 Critical / Life-threatening</option>
+                            <option value="DISPLACED">🏃 Displaced / Homeless</option>
+                            <option value="TRAPPED">⚠️ Trapped / Stranded</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Contact Name <span class="required">*</span></label>
+                        <input type="text" id="contactName" placeholder="Full name" maxlength="50" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Phone <span class="required">*</span></label>
+                        <input type="tel" id="contactPhone" placeholder="+94771234567" pattern="^\+?[0-9]{10}$" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Priority Level <span class="required">*</span></label>
+                        <select id="priorityLevel" required>
+                            <option value="">Select priority</option>
+                            <option value="CRITICAL">🔴 CRITICAL - Immediate danger</option>
+                            <option value="HIGH">🟠 HIGH - Urgent assistance</option>
+                            <option value="MEDIUM">🟡 MEDIUM - Needs attention</option>
+                            <option value="LOW">🟢 LOW - Non-urgent</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Disaster Event ID</label>
+                        <input type="text" id="disasterEventId" placeholder="e.g., DIS-FLOOD-2026-01" value="DIS-FLOOD-KLT-01">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Location ID / Address <span class="required">*</span></label>
+                    <input type="text" id="locationId" placeholder="e.g., Kalutara North, 3rd lane, near bridge" required>
+                </div>
+
+                <button type="submit" class="submit-btn"><i class="fas fa-paper-plane"></i> Submit Emergency Request</button>
+            </form>
+        </div>
+
+        <!-- Right Side Info -->
+        <div class="info-card">
+            <div class="info-section">
+                <h3><i class="fas fa-phone-alt"></i> Emergency Contacts</h3>
+                <div class="emergency-number">
+                    <div class="number">117 / 112</div>
+                    <div style="font-size:0.7rem;">National Emergency Hotline</div>
+                </div>
+                <ul class="info-list" style="margin-top:1rem;">
+                    <li><i class="fas fa-water"></i> Flood Rescue: <strong>1990</strong></li>
+                    <li><i class="fas fa-ambulance"></i> Medical Emergency: <strong>1990</strong></li>
+                    <li><i class="fas fa-shield-alt"></i> Disaster Management: <strong>011-2136222</strong></li>
+                </ul>
+            </div>
+            <div class="info-section">
+                <h3><i class="fas fa-clock"></i> Response Guidelines</h3>
+                <ul class="info-list">
+                    <li><i class="fas fa-check-circle"></i> Critical priority: response within 15 min</li>
+                    <li><i class="fas fa-check-circle"></i> High priority: response within 30 min</li>
+                    <li><i class="fas fa-check-circle"></i> Verified requests get immediate dispatch</li>
+                    <li><i class="fas fa-map-marker-alt"></i> Share precise location for faster rescue</li>
+                </ul>
+            </div>
+            <div class="info-section">
+                <h3><i class="fas fa-shield-virus"></i> Safety Tips</h3>
+                <ul class="info-list">
+                    <li><i class="fas fa-arrow-up"></i> Move to higher ground if flooding</li>
+                    <li><i class="fas fa-plug"></i> Turn off electricity if water enters</li>
+                    <li><i class="fas fa-people-arrows"></i> Stay together & keep phone charged</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Requests Table -->
+    <div class="recent-requests">
+        <h3><i class="fas fa-history"></i> Recent Victim Requests</h3>
+        <div class="requests-table">
+            <table id="requestsTable">
+                <thead>
+                <tr><th>Emergency</th><th>Assistance</th><th>People</th><th>Contact</th><th>Priority</th><th>Status</th></tr>
+                </thead>
+                <tbody id="requestsTableBody">
+                <tr><td colspan="6" style="text-align:center;">Loading requests...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div class="quick-actions">
+    <button class="action-btn" id="reportDisaster"><i class="fas fa-exclamation-triangle"></i> Report Disaster</button>
+    <button class="action-btn" id="requestHelp"><i class="fas fa-hand"></i> Request Help</button>
+    <button class="action-btn" id="findShelter"><i class="fas fa-house-chimney"></i> Find Shelter</button>
+    <button class="action-btn" id="donate"><i class="fas fa-hand-holding-heart"></i> Donate</button>
+    <button class="action-btn" id="emergencyGuide"><i class="fas fa-book"></i> Emergency Guide</button>
+</div>
+<footer>⚡ real‑time dashboard · disaster response & resource allocation · victim request system active</footer>
+
+<script>
+    // Mock data store for requests (matching DTO fields)
+    let victimRequests = [
+        {
+            id: "REQ-001",
+            emergencyType: "FLOOD",
+            assistanceType: "RESCUE",
+            description: "Family trapped on rooftop, water rising fast",
+            numberOfPeople: 4,
+            condition: "TRAPPED",
+            contactName: "Amara Perera",
+            contactPhone: "0771234567",
+            priorityLevel: "CRITICAL",
+            status: "PENDING",
+            disasterEventId: "DIS-FLOOD-KLT-01",
+            locationId: "Kalutara North, Temple Road",
+            createdAt: new Date(Date.now() - 25 * 60000).toLocaleString()
+        },
+        {
+            id: "REQ-002",
+            emergencyType: "LANDSLIDE",
+            assistanceType: "MEDICAL",
+            description: "Injuries from collapsed wall, need ambulance",
+            numberOfPeople: 2,
+            condition: "INJURED",
+            contactName: "Sunil Rathnayake",
+            contactPhone: "0719876543",
+            priorityLevel: "HIGH",
+            status: "APPROVED",
+            disasterEventId: "DIS-LAND-MTG-02",
+            locationId: "Matugama, Illukpitiya",
+            createdAt: new Date(Date.now() - 2 * 3600000).toLocaleString()
+        },
+        {
+            id: "REQ-003",
+            emergencyType: "CYCLONE",
+            assistanceType: "SHELTER",
+            description: "Roof damaged, need temporary shelter for family",
+            numberOfPeople: 5,
+            condition: "DISPLACED",
+            contactName: "Nimali Jayasinghe",
+            contactPhone: "0761122334",
+            priorityLevel: "MEDIUM",
+            status: "RESCUED",
+            disasterEventId: "DIS-CYCLONE-03",
+            locationId: "Panadura coastal area",
+            createdAt: new Date(Date.now() - 5 * 3600000).toLocaleString()
+        }
+    ];
+
+    // Helper: map enum values to display
+    function getEmergencyIcon(type) {
+        const map = { FLOOD: "🌊", EARTHQUAKE: "🏔️", CYCLONE: "🌀", LANDSLIDE: "⛰️", FIRE: "🔥", OTHER: "⚠️" };
+        return map[type] || "⚠️";
+    }
+
+    function getPriorityClass(priority) {
+        if(priority === "CRITICAL") return "status-pending";
+        if(priority === "HIGH") return "status-pending";
+        if(priority === "MEDIUM") return "status-approved";
+        return "status-rescued";
+    }
+
+    function getStatusClass(status) {
+        if(status === "PENDING") return "status-pending";
+        if(status === "APPROVED") return "status-approved";
+        return "status-rescued";
+    }
+
+    function renderRequestsTable() {
+        const tbody = document.getElementById('requestsTableBody');
+        if(victimRequests.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No requests yet</td></tr>';
+            return;
+        }
+        tbody.innerHTML = victimRequests.map(req => `
+            <tr>
+                <td>${getEmergencyIcon(req.emergencyType)} ${req.emergencyType}</td>
+                <td>${req.assistanceType.replace('_', ' ')}</td>
+                <td>${req.numberOfPeople}</td>
+                <td>${req.contactName}</td>
+                <td><span class="status-badge ${getPriorityClass(req.priorityLevel)}">${req.priorityLevel}</span></td>
+                <td><span class="status-badge ${getStatusClass(req.status)}">${req.status}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    // Show toast notification
+    function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = 'toast-msg';
+        toast.style.background = isError ? '#dc2626' : '#10b981';
+        toast.innerHTML = `<i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> ${message}`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+    }
+
+    // Submit handler (matching DTO fields)
+    document.getElementById('victimRequestForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Gather values
+        const emergencyType = document.getElementById('emergencyType').value;
+        const assistanceType = document.getElementById('assistanceType').value;
+        const description = document.getElementById('description').value.trim();
+        const numberOfPeople = parseInt(document.getElementById('numberOfPeople').value);
+        const condition = document.getElementById('condition').value;
+        const contactName = document.getElementById('contactName').value.trim();
+        const contactPhone = document.getElementById('contactPhone').value.trim();
+        const priorityLevel = document.getElementById('priorityLevel').value;
+        const disasterEventId = document.getElementById('disasterEventId').value.trim() || "DIS-GEN-001";
+        const locationId = document.getElementById('locationId').value.trim();
+
+        // Validations
+        if(!emergencyType || !assistanceType || !description || !condition || !contactName || !contactPhone || !priorityLevel || !locationId) {
+            showToast("Please fill all required fields", true);
+            return;
+        }
+        if(numberOfPeople < 1) {
+            showToast("Number of people must be positive", true);
+            return;
+        }
+        const phoneRegex = /^\+?[0-9]{10}$/;
+        if(!phoneRegex.test(contactPhone.replace(/\s/g, ''))) {
+            showToast("Invalid phone number format (10 digits, optional +)", true);
+            return;
+        }
+        if(contactName.length > 50) {
+            showToast("Contact name too long (max 50)", true);
+            return;
+        }
+
+        // Create new request object (matching VictimRequestDTO fields)
+        const newRequest = {
+            id: `REQ-${Math.floor(Math.random() * 9000 + 1000)}`,
+            emergencyType: emergencyType,
+            assistanceType: assistanceType,
+            description: description,
+            numberOfPeople: numberOfPeople,
+            condition: condition,
+            contactName: contactName,
+            contactPhone: contactPhone,
+            priorityLevel: priorityLevel,
+            status: "PENDING",
+            disasterEventId: disasterEventId,
+            locationId: locationId,
+            createdAt: new Date().toLocaleString(),
+            severityScore: priorityLevel === "CRITICAL" ? 9.5 : (priorityLevel === "HIGH" ? 7.5 : (priorityLevel === "MEDIUM" ? 5 : 2.5))
+        };
+
+        // Add to list
+        victimRequests.unshift(newRequest);
+        renderRequestsTable();
+
+        // Reset form (except disaster event ID)
+        document.getElementById('emergencyType').value = '';
+        document.getElementById('assistanceType').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('numberOfPeople').value = '1';
+        document.getElementById('condition').value = '';
+        document.getElementById('contactName').value = '';
+        document.getElementById('contactPhone').value = '';
+        document.getElementById('priorityLevel').value = '';
+        document.getElementById('locationId').value = '';
+
+        showToast(`✅ Request submitted! ID: ${newRequest.id}. Response team notified.`, false);
+
+        // Simulate auto-update after 3 seconds for demo (change status to show progress)
+        setTimeout(() => {
+            const idx = victimRequests.findIndex(r => r.id === newRequest.id);
+            if(idx !== -1 && victimRequests[idx].status === "PENDING") {
+                victimRequests[idx].status = "APPROVED";
+                renderRequestsTable();
+                showToast(`📢 Request ${newRequest.id} has been APPROVED. Rescue team dispatched.`, false);
+            }
+        }, 4000);
+    });
+
+    // Quick actions (consistent with dashboard)
+    const actionIds = ['reportDisaster', 'requestHelp', 'findShelter', 'donate', 'emergencyGuide'];
+    actionIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if(btn) {
+            btn.addEventListener('click', () => {
+                if(id === 'requestHelp') {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast("Fill the form above to request help immediately", false);
+                } else {
+                    alert(`✅ ${id.replace(/([A-Z])/g, ' $1').trim()} feature | Disaster response team alerted.`);
+                }
+            });
+        }
+    });
+
+    // Initial render
+    renderRequestsTable();
+</script>
+</body>
+</html>
