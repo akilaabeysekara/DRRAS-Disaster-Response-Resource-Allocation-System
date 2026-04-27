@@ -1,4 +1,34 @@
 package lk.ijse.drras.dto;
 
+import jakarta.validation.constraints.*;
+import lk.ijse.drras.enums.CurrencyType;
+import lk.ijse.drras.enums.PaymentMethod;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
 public class DonationPaymentDTO {
+
+    private String id;
+
+    @NotNull(message = "Amount is required")
+    @Positive(message = "Amount must be greater than zero")
+    private Double amount;
+
+    @NotNull(message = "Currency is required")
+    private CurrencyType currency;
+
+    @NotNull(message = "Payment method is required")
+    private PaymentMethod paymentMethod;
+
+    @NotBlank(message = "Transaction reference is required")
+    @Size(max = 100)
+    private String transactionReference;
+
+    @NotNull(message = "Donation ID is required")
+    private String donationId;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }

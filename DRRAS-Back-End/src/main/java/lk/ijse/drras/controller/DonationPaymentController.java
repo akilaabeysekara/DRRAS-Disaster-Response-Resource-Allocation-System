@@ -1,4 +1,91 @@
 package lk.ijse.drras.controller;
 
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.DonationPaymentDTO;
+import lk.ijse.drras.service.DonationPaymentService;
+import lk.ijse.drras.util.APIResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/donation-payments")
+@CrossOrigin
+@RequiredArgsConstructor
 public class DonationPaymentController {
+
+    private final DonationPaymentService paymentService;
+
+    //Create
+    @PostMapping
+    public ResponseEntity<APIResponse<DonationPaymentDTO>> createPayment(
+            @Valid @RequestBody DonationPaymentDTO dto) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Payment created successfully",
+                        paymentService.createPayment(dto)
+                )
+        );
+    }
+
+    //Update
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<DonationPaymentDTO>> updatePayment(
+            @PathVariable String id,
+            @Valid @RequestBody DonationPaymentDTO dto) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Payment updated successfully",
+                        paymentService.updatePayment(id, dto)
+                )
+        );
+    }
+
+    //Get by id
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<DonationPaymentDTO>> getPayment(@PathVariable String id) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Payment retrieved successfully",
+                        paymentService.getPaymentById(id)
+                )
+        );
+    }
+
+    //Get all
+    @GetMapping
+    public ResponseEntity<APIResponse<List<DonationPaymentDTO>>> getAllPayments() {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Payments retrieved successfully",
+                        paymentService.getAllPayments()
+                )
+        );
+    }
+
+    //Delete
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deletePayment(@PathVariable String id) {
+
+        paymentService.deletePayment(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Payment deleted successfully",
+                        null
+                )
+        );
+    }
 }

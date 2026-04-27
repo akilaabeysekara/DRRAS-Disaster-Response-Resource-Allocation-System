@@ -1,4 +1,9 @@
 package lk.ijse.drras.repository;
 
-public interface DonationPaymentRepository {
+import lk.ijse.drras.entity.DonationPayment;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public interface DonationPaymentRepository extends JpaRepository<DonationPayment, String> {
 }
