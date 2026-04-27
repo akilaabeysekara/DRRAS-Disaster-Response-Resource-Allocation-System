@@ -31,7 +31,7 @@ public class DonorServiceImpl implements DonorService {
 
         Donor donor = modelMapper.map(dto, Donor.class);
 
-        donor.setId(idGenerator.generate("donors", "DON"));
+        donor.setId(idGenerator.generate("donors", "DNR"));
 
         Donor savedDonor = donorRepository.save(donor);
 
