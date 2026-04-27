@@ -17,7 +17,7 @@ import java.util.List;
 @RequestMapping("/api/v1/disaster-zones")
 @CrossOrigin
 @RequiredArgsConstructor
-public class DisasterZoneController {
+public class                                                                                                                                                                                              DisasterZoneController {
 
     private final DisasterZoneService disasterZoneService;
 

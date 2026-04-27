@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resources | DRRAS.Net</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/resource.css">
+</head>
+<body>
+
+<header>
+    <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
+    <nav>
+        <ul>
+            <li><a href="../index.html">Dashboard</a></li>
+            <li><a href="./victim-request-page.html">Victim Request</a></li>
+            <li><a href="#" class="active">Resources</a></li>
+            <li><a href="./donation.html">Donations</a></li>
+            <li><a href="./analytics.html">Analytics</a></li>
+        </ul>
+    </nav>
+    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
+</header>
+
+<div class="alert-bar">
+    <i class="fas fa-triangle-exclamation"></i>
+    <span><strong>Active Disaster Warnings:</strong> Flood Warning - Kalutara Flood Belt | Heavy rainfall expected, residents advised to evacuate low-lying areas</span>
+</div>
+
+<main class="main-container">
+    <div class="page-header">
+        <h1><i class="fas fa-boxes"></i> Resource Management</h1>
+        <p>Track and allocate emergency resources — shelters, medical supplies, food, transport, and equipment</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card"><i class="fas fa-warehouse"></i><div class="stat-number" id="totalResources">0</div><div class="stat-label">Total Resources</div></div>
+        <div class="stat-card"><i class="fas fa-check-circle"></i><div class="stat-number" id="availableResources">0</div><div class="stat-label">Available</div></div>
+        <div class="stat-card"><i class="fas fa-truck"></i><div class="stat-number" id="allocatedToday">0</div><div class="stat-label">Allocated Today</div></div>
+        <div class="stat-card"><i class="fas fa-users"></i><div class="stat-number" id="servedVictims">0</div><div class="stat-label">Victims Served</div></div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="resource-tabs">
+        <button class="tab-btn active" data-filter="all">All Resources</button>
+        <button class="tab-btn" data-filter="EMERGENCY">🚨 Emergency</button>
+        <button class="tab-btn" data-filter="MEDICAL">💊 Medical</button>
+        <button class="tab-btn" data-filter="SHELTER">🏠 Shelter</button>
+        <button class="tab-btn" data-filter="FOOD">🍲 Food</button>
+        <button class="tab-btn" data-filter="TRANSPORT">🚗 Transport</button>
+        <button class="tab-btn" data-filter="EQUIPMENT">🔧 Equipment</button>
+    </div>
+
+    <!-- Resources Grid -->
+    <div id="resourcesGrid" class="resources-grid"></div>
+
+    <!-- Resource Allocation Requests Section -->
+    <div class="allocation-section">
+        <h3><i class="fas fa-clipboard-list"></i> Recent Allocation Requests</h3>
+        <div class="allocation-table">
+            <table id="allocationTable">
+                <thead>
+                <tr><th>Resource</th><th>Requested By</th><th>Quantity</th><th>Location</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody id="allocationTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div class="quick-actions">
+    <button class="action-btn" id="reportDisaster"><i class="fas fa-exclamation-triangle"></i> Report Disaster</button>
+    <button class="action-btn" id="requestHelp"><i class="fas fa-hand"></i> Request Help</button>
+    <button class="action-btn" id="findShelter"><i class="fas fa-house-chimney"></i> Find Shelter</button>
+    <button class="action-btn" id="donate"><i class="fas fa-hand-holding-heart"></i> Donate</button>
+    <button class="action-btn" id="emergencyGuide"><i class="fas fa-book"></i> Emergency Guide</button>
+</div>
+<footer>⚡ real‑time dashboard · resource allocation system · logistics coordination active</footer>
+
+<script src="../js/resource.js"></script>
+</body>
+</html>

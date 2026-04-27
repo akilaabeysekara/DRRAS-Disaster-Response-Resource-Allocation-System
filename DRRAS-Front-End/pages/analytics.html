@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics | DRRAS.Net</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="../css/analytics.css">
+</head>
+<body>
+
+<header>
+    <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
+    <nav>
+        <ul>
+            <li><a href="../index.html">Dashboard</a></li>
+            <li><a href="./victim-request-page.html">Victim Request</a></li>
+            <li><a href="./resource.html">Resources</a></li>
+            <li><a href="./donation.html">Donations</a></li>
+            <li><a href="#" class="active">Analytics</a></li>
+        </ul>
+    </nav>
+    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
+</header>
+
+<div class="alert-bar">
+    <i class="fas fa-triangle-exclamation"></i>
+    <span><strong>Active Disaster Warnings:</strong> Flood Warning - Kalutara Flood Belt | Heavy rainfall expected, residents advised to evacuate low-lying areas</span>
+</div>
+
+<main class="main-container">
+    <div class="page-header">
+        <h1><i class="fas fa-chart-line"></i> Disaster Analytics & Intelligence</h1>
+        <p>Real-time statistics, trends, and resource allocation insights</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-users"></i> Total Victims Affected</div>
+            <div class="kpi-value" id="totalVictims">12,480</div>
+            <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +8% from yesterday</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-hand-holding-heart"></i> Requests Resolved</div>
+            <div class="kpi-value" id="resolvedRequests">847</div>
+            <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +23 this week</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-boxes"></i> Resources Deployed</div>
+            <div class="kpi-value" id="resourcesDeployed">2,345</div>
+            <div class="kpi-trend trend-up"><i class="fas fa-arrow-up"></i> +156 today</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-title"><i class="fas fa-clock"></i> Avg Response Time</div>
+            <div class="kpi-value" id="avgResponse">24<span style="font-size:1rem;">min</span></div>
+            <div class="kpi-trend trend-down"><i class="fas fa-arrow-down"></i> -6min improvement</div>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Emergency Type Distribution</h3>
+            <canvas id="emergencyChart" width="400" height="250"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-bar"></i> Resource Allocation by Category</h3>
+            <canvas id="resourceChart" width="400" height="250"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-line"></i> Weekly Response Trend</h3>
+            <canvas id="trendChart" width="400" height="250"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-simple"></i> Severity Breakdown</h3>
+            <canvas id="severityChart" width="400" height="250"></canvas>
+        </div>
+    </div>
+
+    <!-- Data Table: Recent Requests Analytics -->
+    <div class="data-section">
+        <h3><i class="fas fa-table-list"></i> Recent Victim Requests Analytics</h3>
+        <div class="data-table">
+            <table id="analyticsTable">
+                <thead>
+                <tr><th>Request ID</th><th>Emergency Type</th><th>Assistance</th><th>Priority</th><th>Status</th><th>Response Time</th><th>Location</th></tr>
+                </thead>
+                <tbody id="analyticsTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<div class="quick-actions">
+    <button class="action-btn" id="reportDisaster"><i class="fas fa-exclamation-triangle"></i> Report Disaster</button>
+    <button class="action-btn" id="requestHelp"><i class="fas fa-hand"></i> Request Help</button>
+    <button class="action-btn" id="findShelter"><i class="fas fa-house-chimney"></i> Find Shelter</button>
+    <button class="action-btn" id="donate"><i class="fas fa-hand-holding-heart"></i> Donate</button>
+    <button class="action-btn" id="emergencyGuide"><i class="fas fa-book"></i> Emergency Guide</button>
+</div>
+<footer>⚡ real‑time analytics · disaster intelligence · predictive resource optimization</footer>
+
+<script src="../js/analytics.js"></script>
+</body>
+</html>

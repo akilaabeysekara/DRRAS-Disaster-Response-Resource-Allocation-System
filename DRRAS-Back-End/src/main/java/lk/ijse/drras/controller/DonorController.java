@@ -1,4 +1,98 @@
 package lk.ijse.drras.controller;
 
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.DonorDTO;
+import lk.ijse.drras.service.DonorService;
+import lk.ijse.drras.util.APIResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/donors")
+@CrossOrigin
+@RequiredArgsConstructor
 public class DonorController {
+
+    private final DonorService donorService;
+
+    //Create donor
+    @PostMapping
+    public ResponseEntity<APIResponse<DonorDTO>> createDonor(@Valid @RequestBody DonorDTO dto) {
+
+        DonorDTO createdDonor = donorService.createDonor(dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Donor created successfully",
+                        createdDonor
+                )
+        );
+    }
+
+    //Update donor
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<DonorDTO>> updateDonor(
+            @PathVariable String id,
+            @Valid @RequestBody DonorDTO dto) {
+
+        DonorDTO updatedDonor = donorService.updateDonor(id, dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Donor updated successfully",
+                        updatedDonor
+                )
+        );
+    }
+
+    //Get donor by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<DonorDTO>> getDonorById(@PathVariable String id) {
+
+        DonorDTO donor = donorService.getDonorById(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Donor retrieved successfully",
+                        donor
+                )
+        );
+    }
+
+    //Get all donors
+    @GetMapping
+    public ResponseEntity<APIResponse<List<DonorDTO>>> getAllDonors() {
+
+        List<DonorDTO> donors = donorService.getAllDonors();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Donors retrieved successfully",
+                        donors
+                )
+        );
+    }
+
+    //Delete donor
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deleteDonor(@PathVariable String id) {
+
+        donorService.deleteDonor(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Donor deleted successfully",
+                        null
+                )
+        );
+    }
 }
