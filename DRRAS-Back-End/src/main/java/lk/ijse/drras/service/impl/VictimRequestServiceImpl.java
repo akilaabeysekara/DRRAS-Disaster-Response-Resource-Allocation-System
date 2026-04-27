@@ -103,8 +103,8 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             victimRequest.setContactName(dto.getContactName());
         }
 
-        if (dto.getContactPhone() != null) {
-            victimRequest.setContactPhone(dto.getContactPhone());
+        if (dto.getContactNumber() != null) {
+            victimRequest.setContactNumber(dto.getContactNumber());
         }
 
         if (dto.getStatus() != null) {
@@ -185,7 +185,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setNumberOfPeople(victimRequest.getNumberOfPeople());
         dto.setCondition(victimRequest.getCondition());
         dto.setContactName(victimRequest.getContactName());
-        dto.setContactPhone(victimRequest.getContactPhone());
+        dto.setContactNumber(victimRequest.getContactNumber());
         dto.setSeverityScore(victimRequest.getSeverityScore());
         dto.setPriorityLevel(victimRequest.getPriorityLevel());
         dto.setStatus(victimRequest.getStatus());

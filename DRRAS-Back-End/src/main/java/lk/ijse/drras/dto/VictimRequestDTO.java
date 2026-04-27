@@ -33,7 +33,7 @@ public class VictimRequestDTO {
 
     @NotBlank(message = "Contact phone is required")
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
-    private String contactPhone;
+    private String contactNumber;
 
     private Double severityScore;
 

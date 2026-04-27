@@ -49,7 +49,7 @@ public class VictimRequest extends BaseEntity {
     @NotBlank
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
     @Column(nullable = false, length = 20)
-    private String contactPhone;
+    private String contactNumber;
 
     private Double severityScore;
 
