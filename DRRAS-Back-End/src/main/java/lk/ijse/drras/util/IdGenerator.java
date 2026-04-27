@@ -12,7 +12,9 @@ public class IdGenerator {
 
     public String generate(String tableName, String prefix) {
 
-        String sql = "SELECT id FROM `" + tableName + "` ORDER BY id DESC LIMIT 1";
+        String sql = "SELECT id FROM " + tableName +
+                " WHERE id LIKE '" + prefix + "%' " +
+                " ORDER BY CAST(SUBSTRING(id, " + (prefix.length() + 1) + ") AS UNSIGNED) DESC LIMIT 1";
 
         String lastId = null;
 
@@ -27,6 +29,6 @@ public class IdGenerator {
         int number = Integer.parseInt(lastId.substring(prefix.length()));
         number++;
 
-        return prefix + String.format("%04d", number);
+        return prefix + String.format("%03d", number);
     }
 }

@@ -1,0 +1,98 @@
+package lk.ijse.drras.controller;
+
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.AidPackageItemDTO;
+import lk.ijse.drras.service.AidPackageItemService;
+import lk.ijse.drras.util.APIResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/aid-package-items")
+@CrossOrigin
+@RequiredArgsConstructor
+public class AidPackageItemController {
+
+    private final AidPackageItemService aidPackageItemService;
+
+    //Create
+    @PostMapping
+    public ResponseEntity<APIResponse<AidPackageItemDTO>> create(@Valid @RequestBody AidPackageItemDTO dto) {
+
+        AidPackageItemDTO created = aidPackageItemService.createAidPackageItem(dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Aid package item created successfully",
+                        created
+                )
+        );
+    }
+
+    //Update
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<AidPackageItemDTO>> update(
+            @PathVariable String id,
+            @Valid @RequestBody AidPackageItemDTO dto) {
+
+        AidPackageItemDTO updated = aidPackageItemService.updateAidPackageItem(id, dto);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Aid package item updated successfully",
+                        updated
+                )
+        );
+    }
+
+    //Get by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<AidPackageItemDTO>> getById(@PathVariable String id) {
+
+        AidPackageItemDTO item = aidPackageItemService.getAidPackageItemById(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Aid package item retrieved successfully",
+                        item
+                )
+        );
+    }
+
+    //Get all
+    @GetMapping
+    public ResponseEntity<APIResponse<List<AidPackageItemDTO>>> getAll() {
+
+        List<AidPackageItemDTO> list = aidPackageItemService.getAllAidPackageItems();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Aid package items retrieved successfully",
+                        list
+                )
+        );
+    }
+
+    //Delete
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> delete(@PathVariable String id) {
+
+        aidPackageItemService.deleteAidPackageItem(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Aid package item deleted successfully",
+                        null
+                )
+        );
+    }
+}
