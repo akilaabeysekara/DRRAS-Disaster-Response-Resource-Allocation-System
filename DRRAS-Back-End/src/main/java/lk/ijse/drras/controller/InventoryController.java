@@ -1,4 +1,90 @@
 package lk.ijse.drras.controller;
 
+import jakarta.validation.Valid;
+import lk.ijse.drras.dto.InventoryDTO;
+import lk.ijse.drras.service.InventoryService;
+import lk.ijse.drras.util.APIResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/inventory")
+@CrossOrigin
+@RequiredArgsConstructor
 public class InventoryController {
+
+    private final InventoryService inventoryService;
+
+    //Create
+    @PostMapping
+    public ResponseEntity<APIResponse<InventoryDTO>> createInventory(@Valid @RequestBody InventoryDTO dto) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Inventory created successfully",
+                        inventoryService.createInventory(dto)
+                )
+        );
+    }
+
+    //Update
+    @PutMapping("/{id}")
+    public ResponseEntity<APIResponse<InventoryDTO>> updateInventory(
+            @PathVariable String id,
+            @Valid @RequestBody InventoryDTO dto) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Inventory updated successfully",
+                        inventoryService.updateInventory(id, dto)
+                )
+        );
+    }
+
+    //Get by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<APIResponse<InventoryDTO>> getInventoryById(@PathVariable String id) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Inventory retrieved successfully",
+                        inventoryService.getInventoryById(id)
+                )
+        );
+    }
+
+    //Get all
+    @GetMapping
+    public ResponseEntity<APIResponse<List<InventoryDTO>>> getAllInventory() {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Inventory list retrieved successfully",
+                        inventoryService.getAllInventory()
+                )
+        );
+    }
+
+    //Delete
+    @DeleteMapping("/{id}")
+    public ResponseEntity<APIResponse<Object>> deleteInventory(@PathVariable String id) {
+
+        inventoryService.deleteInventory(id);
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Inventory deleted successfully",
+                        null
+                )
+        );
+    }
 }
