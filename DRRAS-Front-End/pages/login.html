@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DRRAS - Login | Disaster Response System</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+<div class="login-container">
+    <div class="login-card">
+        <!-- Logo Section -->
+        <div class="logo-section">
+            <div class="logo">
+                <i class="fas fa-shield-hood"></i>
+                <span>Respo•Net</span>
+            </div>
+            <p class="tagline">Disaster Response & Resource Allocation System</p>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="login-form">
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Sign in to access the disaster management dashboard</p>
+
+            <!-- Email Field -->
+            <div class="input-group">
+                <label for="email">
+                    <i class="fas fa-envelope"></i>
+                    Email Address
+                </label>
+                <input type="email" id="email" name="email" placeholder="Enter your Email" required autocomplete="email">
+            </div>
+
+            <!-- Password Field -->
+            <div class="input-group">
+                <label for="password">
+                    <i class="fas fa-lock"></i>
+                    Password
+                </label>
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+                    <button type="button" id="togglePassword" class="toggle-password">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Remember Me & Forgot Password -->
+            <div class="form-options">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="rememberMe">
+                    <span>Remember me</span>
+                </label>
+                <a href="#" class="forgot-link">Forgot Password?</a>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="loginBtn" class="login-btn">
+                <span class="btn-text">Sign In</span>
+                <span class="btn-loader" style="display: none;">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </span>
+            </button>
+        </form>
+
+        <!-- Footer Links -->
+        <div class="login-footer">
+            <p>Secure access for authorized personnel only</p>
+            <div class="footer-links">
+                <a href="#">Privacy Policy</a>
+                <span>•</span>
+                <a href="#">Terms of Use</a>
+                <span>•</span>
+                <a href="#">Contact Support</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Toast Notification -->
+    <div id="alertToast" class="alert-toast" style="display: none;">
+        <div class="toast-content">
+            <i class="fas" id="toastIcon"></i>
+            <span id="toastMessage"></span>
+        </div>
+        <button class="toast-close">&times;</button>
+    </div>
+</div>
+
+<script src="../js/login.js"></script>
+</body>
+</html>

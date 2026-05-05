@@ -1,6 +1,55 @@
-// BACKEND API
-const BACKEND_API_BASE = "http://localhost:8080/api/v1";
+const BASE = "http://localhost:8080/api/v1";
 
+document.addEventListener("DOMContentLoaded", () => {
+    renderNavbar();
+});
+
+function renderNavbar() {
+    const nav = document.getElementById("nav-menu");
+
+    const token = localStorage.getItem("token");
+    const role = localStorage.getItem("role");
+
+    let menu = "";
+
+    // ✅ NO LOGIN (public)
+    if (!token) {
+        menu = `
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
+        `;
+    }
+
+    // ✅ ADMIN
+    else if (role === "ADMIN") {
+        menu = `
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
+            <li><a href="./pages/resource.html">Resources</a></li>
+            <li><a href="./pages/donation.html">Donations</a></li>
+            <li><a href="./pages/analytics.html">Analytics</a></li>
+        `;
+    }
+
+    // ✅ DONOR
+    else if (role === "DONOR") {
+        menu = `
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
+            <li><a href="./pages/donation.html">Donations</a></li>
+        `;
+    }
+
+    // ✅ OTHER USERS
+    else {
+        menu = `
+            <li><a href="index.html" class="active">Dashboard</a></li>
+            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
+        `;
+    }
+
+    nav.innerHTML = menu;
+}
 
 // Weather API
 const WEATHER_API =
@@ -9,203 +58,91 @@ const WEATHER_API =
 
 // INITIALIZE PAGE
 document.addEventListener("DOMContentLoaded", () => {
-    loadWeather();
-    loadDisasterLocations();
     loadAlerts();
-    loadDashboardCards();
-    initializeChat();
+    loadZones();
+    loadVictimRequests();
+    loadWeather();
+    // initializeChat();
 });
 
-
-// HELPER: normalize backend responses
-function extractArray(result) {
-
-    if (Array.isArray(result)) return result;
-
-    if (Array.isArray(result.data)) return result.data;
-
-    if (Array.isArray(result.content)) return result.content;
-
-    if (Array.isArray(result.items)) return result.items;
-
-    console.error("Response is not an array:", result);
-    return [];
-}
-
-
-
-// WEATHER DATA
+// WEATHER
 async function loadWeather() {
-
-    const container = document.getElementById("weather-content");
-    container.innerHTML = "Loading weather data...";
+    const el = document.getElementById("weather-content");
 
     try {
+        const res = await fetch("https://api.openweathermap.org/data/2.5/weather?q=Galle&appid=a8ff4af4c59fc6ea6deb429866250059&units=metric");
+        const d = await res.json();
 
-        const response = await fetch(WEATHER_API);
-
-        if (!response.ok) {
-            throw new Error("Weather API failed");
-        }
-
-        const data = await response.json();
-
-        container.innerHTML = `
-        <div><strong>City:</strong> ${data.name}</div>
-        <div><strong>Temperature:</strong> ${data.main.temp} °C</div>
-        <div><strong>Weather:</strong> ${data.weather[0].main}</div>
-        <div><strong>Humidity:</strong> ${data.main.humidity}%</div>
-        <div><strong>Wind:</strong> ${data.wind.speed} m/s</div>
+        el.innerHTML = `
+            <div>${d.name}</div>
+            <div>${d.main.temp} °C</div>
+            <div>${d.weather[0].main}</div>
         `;
-
-    } catch (error) {
-
-        container.innerHTML = "Weather data unavailable";
-        console.error("Weather error:", error);
-
+    } catch {
+        el.innerHTML = "Weather unavailable";
     }
 }
-
-
-
-// DASHBOARD DATA
-async function loadDashboardCards() {
-
-    try {
-
-        const [
-            alertsRes,
-            zonesRes,
-            victimsRes,
-            eventsRes,
-            damageRes
-        ] = await Promise.all([
-            fetch(`${BACKEND_API_BASE}/alerts`),
-            fetch(`${BACKEND_API_BASE}/disaster-zones`),
-            fetch(`${BACKEND_API_BASE}/victim-requests`),
-            fetch(`${BACKEND_API_BASE}/disaster-events`),
-            fetch(`${BACKEND_API_BASE}/damage-reports`)
-        ]);
-
-        window.alerts = extractArray(await alertsRes.json());
-        window.disasterZones = extractArray(await zonesRes.json());
-        window.victimRequests = extractArray(await victimsRes.json());
-        window.disasterEvents = extractArray(await eventsRes.json());
-        window.damageReports = extractArray(await damageRes.json());
-
-        console.log("Dashboard data loaded");
-
-    } catch (error) {
-
-        console.error("Dashboard loading error:", error);
-
-    }
-
-}
-
-
-
-// DISASTER LOCATIONS
-async function loadDisasterLocations() {
-
-    const list = document.getElementById("disaster-locations-list");
-
-    if (!list) return;
-
-    list.innerHTML = "<li>Loading disaster locations...</li>";
-
-    try {
-
-        const response = await fetch(`${BACKEND_API_BASE}/disaster-zones`);
-
-        const result = await response.json();
-
-        const zones = extractArray(result);
-
-        window.disasterZones = zones;
-
-        if (zones.length === 0) {
-
-            list.innerHTML = "<li>No active disaster zones</li>";
-            return;
-
-        }
-
-        list.innerHTML = zones.map(zone => `
-
-            <li>
-                <i class="fas fa-location-dot"
-                style="color:${getSeverityColor(zone.severity || zone.riskLevel)}"></i>
-
-                <strong>${zone.name || zone.zoneName}</strong>
-
-            </li>
-
-        `).join("");
-
-        if (map) loadDisasterMarkers(zones);
-
-    } catch (error) {
-
-        list.innerHTML = "<li>Failed to load locations</li>";
-        console.error("Location error:", error);
-
-    }
-
-}
-
-
 
 // ALERTS
 async function loadAlerts() {
-
-    const list = document.getElementById("alerts-list");
-
-    if (!list) return;
-
-    list.innerHTML = "<li>Loading alerts...</li>";
+    const list = document.getElementById("alerts");
 
     try {
+        const res = await fetch(`${BASE}/alerts`);
+        const data = extractData(await res.json());
 
-        const response = await fetch(`${BACKEND_API_BASE}/alerts`);
-
-        const result = await response.json();
-
-        const alerts = extractArray(result);
-
-        window.alerts = alerts;
-
-        if (alerts.length === 0) {
-
-            list.innerHTML = "<li>No alerts</li>";
-            return;
-
-        }
-
-        list.innerHTML = alerts.map(alert => `
-
+        list.innerHTML = data.map(a => `
             <li>
-
-                <i class="fas fa-bell"
-                style="color:${getSeverityColor(alert.severity || alert.alertLevel)}"></i>
-
-                <strong>${alert.title || alert.alertType}</strong>
-
-                <p>${alert.message || alert.description || ""}</p>
-
+                <strong>${a.title}</strong>
+                <p>${a.message}</p>
+                <span style="color:${getColor(a.severity)}">${a.severity}</span>
             </li>
-
         `).join("");
 
-    } catch (error) {
-
-        list.innerHTML = "<li>Failed to load alerts</li>";
-        console.error("Alerts error:", error);
-
+    } catch {
+        list.innerHTML = "<li>Error loading alerts</li>";
     }
-
 }
 
+// DISASTER ZONES
+async function loadZones() {
+    const list = document.getElementById("disaster-zones");
+
+    try {
+        const res = await fetch(`${BASE}/disaster-zones`);
+        const data = extractData(await res.json());
+
+        list.innerHTML = data.map(z => `
+            <li>
+                ${z.zoneName}
+            </li>
+        `).join("");
+
+    } catch {
+        list.innerHTML = "<li>Error loading zones</li>";
+    }
+}
+
+// VICTIM REQUESTS → show in updates
+async function loadVictimRequests() {
+    const list = document.getElementById("victim-requests");
+
+    try {
+        const res = await fetch(`${BASE}/victim-requests`);
+        const data = extractData(await res.json());
+
+        list.innerHTML = data.map(v => `
+            <li>
+                <strong>${v.emergencyType}</strong>
+                <p>${v.description}</p>
+                <span>${v.priorityLevel}</span>
+            </li>
+        `).join("");
+
+    } catch {
+        list.innerHTML = "<li>Error loading requests</li>";
+    }
+}
 
 
 // GOOGLE MAP
@@ -302,113 +239,6 @@ function getSeverityColor(severity) {
 
 
 
-// AI CHAT SYSTEM
-
-
-let chatHistory = [];
-
-function initializeChat() {
-
-    const chatInput = document.getElementById("chat-input");
-    const sendBtn = document.getElementById("chat-send-btn");
-
-    if (!chatInput || !sendBtn) return;
-
-    addMessageToChat("assistant", "Hello! I'm your disaster assistant. Ask me about alerts, disaster zones, or victim requests.");
-
-    sendBtn.addEventListener("click", sendMessage);
-
-    chatInput.addEventListener("keypress", (e) => {
-        if (e.key === "Enter") sendMessage();
-    });
-}
-
-
-
-async function sendMessage() {
-
-    const chatInput = document.getElementById("chat-input");
-    const message = chatInput.value.trim();
-
-    if (!message) return;
-
-    addMessageToChat("user", message);
-
-    chatInput.value = "";
-
-    try {
-
-        const contextData = {
-            alerts: window.alerts || [],
-            disasterZones: window.disasterZones || [],
-            victimRequests: window.victimRequests || [],
-            disasterEvents: window.disasterEvents || [],
-            damageReports: window.damageReports || []
-        };
-
-        const response = await fetch("http://localhost:8080/api/v1/chat/message", {
-
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                message: message,
-                history: chatHistory,
-                context: contextData
-            })
-
-        });
-
-        if (!response.ok) {
-            throw new Error("Chat API failed");
-        }
-
-        const data = await response.json();
-
-        addMessageToChat("assistant", data.response);
-
-        chatHistory.push(
-            {role:"user",content:message},
-            {role:"assistant",content:data.response}
-        );
-
-    } catch (error) {
-
-        console.error("Chat error:", error);
-
-        addMessageToChat("assistant","Sorry, I couldn't connect to the AI service.");
-
-    }
-
-}
-
-
-
-function addMessageToChat(role, content) {
-
-    const chatMessages = document.getElementById("chat-messages");
-
-    const div = document.createElement("div");
-
-    div.className = `chat-message ${role}`;
-
-    div.innerHTML = `
-        <div class="message-content">
-            ${content}
-        </div>
-    `;
-
-    chatMessages.appendChild(div);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-}
-
-
-
 // QUICK ACTION BUTTONS
 document.getElementById("reportDisaster").onclick = () => {
     window.location.href = "/report.html";
@@ -429,3 +259,52 @@ document.getElementById("donate").onclick = () => {
 document.getElementById("emergencyGuide").onclick = () => {
     window.location.href = "/guide.html";
 };
+
+
+
+// logout
+document.addEventListener("DOMContentLoaded", () => {
+
+    const userIcon = document.getElementById("userIcon");
+    const icon = document.querySelector(".user-icon i");
+
+    // SAFETY CHECK
+    if (!userIcon) {
+        console.log("User icon not found");
+        return;
+    }
+
+    // COLOR
+    if (localStorage.getItem("token")) {
+        icon.style.color = "limegreen";
+    } else {
+        icon.style.color = "white";
+    }
+
+    // CLICK
+    userIcon.addEventListener("click", () => {
+
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+            window.location.href = "./pages/login.html";
+        } else {
+            const confirmLogout = confirm("Do you want to logout?");
+
+            console.log("CLICKED"); // debug
+
+            if (confirmLogout) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("role");
+
+                window.location.href = "./pages/login.html";
+            }
+        }
+    });
+
+
+
+});
+
+
+

@@ -25,8 +25,9 @@
             <li><a href="#" class="active">Analytics</a></li>
         </ul>
     </nav>
-    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
-</header>
+    <div class="user-icon" id="userIcon">
+        <i class="fas fa-circle-user"></i>
+    </div></header>
 
 <div class="alert-bar">
     <i class="fas fa-triangle-exclamation"></i>
@@ -107,5 +108,10 @@
 <footer>⚡ real‑time analytics · disaster intelligence · predictive resource optimization</footer>
 
 <script src="../js/analytics.js"></script>
+<script>
+    document.getElementById("userIcon").addEventListener("click", () => {
+        window.location.href = "./login.html";
+    });
+</script>
 </body>
 </html>

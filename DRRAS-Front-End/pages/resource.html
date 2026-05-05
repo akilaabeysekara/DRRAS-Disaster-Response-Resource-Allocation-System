@@ -23,7 +23,9 @@
             <li><a href="./analytics.html">Analytics</a></li>
         </ul>
     </nav>
-    <div class="user-icon"><i class="fas fa-circle-user"></i></div>
+    <div class="user-icon" id="userIcon">
+        <i class="fas fa-circle-user"></i>
+    </div>
 </header>
 
 <div class="alert-bar">
@@ -83,5 +85,10 @@
 <footer>⚡ real‑time dashboard · resource allocation system · logistics coordination active</footer>
 
 <script src="../js/resource.js"></script>
+<script>
+    document.getElementById("userIcon").addEventListener("click", () => {
+        window.location.href = "./login.html";
+    });
+</script>
 </body>
 </html>

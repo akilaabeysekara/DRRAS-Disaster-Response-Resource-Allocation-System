@@ -23,8 +23,9 @@
       <li><a href="./analytics.html">Analytics</a></li>
     </ul>
   </nav>
-  <div class="user-icon"><i class="fas fa-circle-user"></i></div>
-</header>
+  <div class="user-icon" id="userIcon">
+    <i class="fas fa-circle-user"></i>
+  </div></header>
 
 <div class="alert-bar">
   <i class="fas fa-triangle-exclamation"></i>
@@ -173,20 +174,20 @@
     </div>
   </div>
 
-  <!-- Recent Donations Table (Donation + Donor joined view) -->
-  <div class="recent-donations">
-    <h3><i class="fas fa-history"></i> Recent Donations</h3>
-    <div class="donations-table">
-      <table id="donationsTable">
-        <thead>
-        <tr><th>Donor</th><th>Type</th><th>Details</th><th>Date</th><th>Status</th></tr>
-        </thead>
-        <tbody id="donationsTableBody">
-        <tr><td colspan="5" style="text-align:center;">Loading donations...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
+<!--  &lt;!&ndash; Recent Donations Table (Donation + Donor joined view) &ndash;&gt;-->
+<!--  <div class="recent-donations">-->
+<!--    <h3><i class="fas fa-history"></i> Recent Donations</h3>-->
+<!--    <div class="donations-table">-->
+<!--      <table id="donationsTable">-->
+<!--        <thead>-->
+<!--        <tr><th>Donor</th><th>Type</th><th>Details</th><th>Date</th><th>Status</th></tr>-->
+<!--        </thead>-->
+<!--        <tbody id="donationsTableBody">-->
+<!--        <tr><td colspan="5" style="text-align:center;">Loading donations...</td></tr>-->
+<!--        </tbody>-->
+<!--      </table>-->
+<!--    </div>-->
+<!--  </div>-->
 </main>
 
 <div class="quick-actions">
@@ -199,5 +200,10 @@
 <footer>⚡ real‑time dashboard · disaster response · donations drive active · every contribution counts</footer>
 
 <script src="../js/donation.js"></script>
+<script>
+  document.getElementById("userIcon").addEventListener("click", () => {
+    window.location.href = "./login.html";
+  });
+</script>
 </body>
 </html>
