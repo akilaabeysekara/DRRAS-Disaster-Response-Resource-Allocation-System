@@ -4,52 +4,78 @@ document.addEventListener("DOMContentLoaded", () => {
     renderNavbar();
 });
 
-function renderNavbar() {
-    const nav = document.getElementById("nav-menu");
 
-    const token = localStorage.getItem("token");
-    const role = localStorage.getItem("role");
 
-    let menu = "";
 
-    // ✅ NO LOGIN (public)
-    if (!token) {
-        menu = `
-            <li><a href="index.html" class="active">Dashboard</a></li>
-            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
-        `;
-    }
 
-    // ✅ ADMIN
-    else if (role === "ADMIN") {
-        menu = `
-            <li><a href="index.html" class="active">Dashboard</a></li>
-            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
-            <li><a href="./pages/resource.html">Resources</a></li>
-            <li><a href="./pages/donation.html">Donations</a></li>
-            <li><a href="./pages/analytics.html">Analytics</a></li>
-        `;
-    }
 
-    // ✅ DONOR
-    else if (role === "DONOR") {
-        menu = `
-            <li><a href="index.html" class="active">Dashboard</a></li>
-            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
-            <li><a href="./pages/donation.html">Donations</a></li>
-        `;
-    }
+// pages
+// function renderNavbar() {
+//     const nav = document.getElementById("nav-menu");
+//
+//     // 🔒 Safety check
+//     if (!nav) {
+//         console.error("nav-menu not found in HTML");
+//         return;
+//     }
+//
+//     const token = localStorage.getItem("token");
+//     let role = localStorage.getItem("role");
+//
+//     // 🔥 Normalize role (handles ROLE_ADMIN, admin, etc.)
+//     if (role) {
+//         role = role.toUpperCase().replace("ROLE_", "");
+//     }
+//
+//     console.log("TOKEN:", token);
+//     console.log("ROLE:", role);
+//
+//     let menu = "";
+//
+//     // ✅ PUBLIC (no login)
+//     if (!token) {
+//         menu = `
+//             <li><a href="/index.html">Dashboard</a></li>
+//             <li><a href="/pages/victim-request-page.html">Victim Request</a></li>
+//             <li><a href="/pages/donation.html">Donations</a></li>
+//         `;
+//     }
+//
+//     // ✅ ADMIN
+//     else if (role === "ADMIN") {
+//         menu = `
+//             <li><a href="/index.html">Dashboard</a></li>
+//             <li><a href="/pages/victim-request-page.html">Victim Request</a></li>
+//             <li><a href="/pages/resource.html">Resources</a></li>
+//             <li><a href="/pages/donation.html">Donations</a></li>
+//             <li><a href="/pages/analytics.html">Analytics</a></li>
+//         `;
+//     }
+//
+//     // ✅ DONOR
+//     else if (role === "DONOR") {
+//         menu = `
+//             <li><a href="/index.html">Dashboard</a></li>
+//             <li><a href="/pages/victim-request-page.html">Victim Request</a></li>
+//             <li><a href="/pages/donation.html">Donations</a></li>
+//         `;
+//     }
+//
+//     // ✅ FALLBACK (logged but unknown role)
+//     else {
+//         menu = `
+//             <li><a href="/index.html">Dashboard</a></li>
+//             <li><a href="/pages/victim-request-page.html">Victim Request</a></li>
+//             <li><a href="/pages/donation.html">Donations</a></li>
+//         `;
+//     }
+//
+//     nav.innerHTML = menu;
+// }
 
-    // ✅ OTHER USERS
-    else {
-        menu = `
-            <li><a href="index.html" class="active">Dashboard</a></li>
-            <li><a href="./pages/victim-request-page.html">Victim Request</a></li>
-        `;
-    }
 
-    nav.innerHTML = menu;
-}
+
+
 
 // Weather API
 const WEATHER_API =

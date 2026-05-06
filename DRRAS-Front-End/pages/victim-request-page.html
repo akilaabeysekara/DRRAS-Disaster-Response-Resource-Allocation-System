@@ -15,13 +15,15 @@
 <header>
     <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
     <nav>
-        <ul>
-            <li><a href="../index.html">Dashboard</a></li>
-            <li><a href="#" class="active">Victim Request</a></li>
-            <li><a href="./resource.html">Resources</a></li>
-            <li><a href="./donation.html">Donations</a></li>
-            <li><a href="./analytics.html">Analytics</a></li>
-        </ul>
+<!--        <ul id="nav-menu"></ul>-->
+                <ul>
+                    <li><a href="../index.html" >Dashboard</a></li>
+                    <li><a href="../pages/victim-request-page.html" class="active">Victim Request</a></li>
+                    <li><a href="../pages/resource.html">Resources</a></li>
+                    <li><a href="../pages/donation.html">Donations</a></li>
+                    <li><a href="../pages/analytics.html">Analytics</a></li>
+                    <!--            <li><a href="#">Admin</a></li>-->
+                </ul>
     </nav>
     <div class="user-icon" id="userIcon">
         <i class="fas fa-circle-user"></i>
@@ -193,6 +195,7 @@
 <footer>⚡ real‑time dashboard · disaster response & resource allocation · victim request system active</footer>
 
 <script src="../js/victim-request.js" ></script>
+<script src="../js/navbar.js"></script>
 <script>
     document.getElementById("userIcon").addEventListener("click", () => {
         window.location.href = "./login.html";

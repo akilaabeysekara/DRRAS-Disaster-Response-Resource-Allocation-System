@@ -15,12 +15,14 @@
 <header>
     <div class="logo"><i class="fas fa-shield-hood"></i><span>DRRAS.Net</span></div>
     <nav>
+<!--        <ul id="nav-menu"></ul>-->
         <ul>
             <li><a href="../index.html">Dashboard</a></li>
-            <li><a href="./victim-request-page.html">Victim Request</a></li>
-            <li><a href="#" class="active">Resources</a></li>
-            <li><a href="./donation.html">Donations</a></li>
-            <li><a href="./analytics.html">Analytics</a></li>
+            <li><a href="../pages/victim-request-page.html">Victim Request</a></li>
+            <li><a href="../pages/resource.html"  class="active">Resources</a></li>
+            <li><a href="../pages/donation.html">Donations</a></li>
+            <li><a href="../pages/analytics.html">Analytics</a></li>
+            <!--            <li><a href="#">Admin</a></li>-->
         </ul>
     </nav>
     <div class="user-icon" id="userIcon">
@@ -85,6 +87,7 @@
 <footer>⚡ real‑time dashboard · resource allocation system · logistics coordination active</footer>
 
 <script src="../js/resource.js"></script>
+<script src="../js/navbar.js"></script>
 <script>
     document.getElementById("userIcon").addEventListener("click", () => {
         window.location.href = "./login.html";

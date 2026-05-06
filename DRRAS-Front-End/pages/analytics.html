@@ -19,12 +19,14 @@
     <nav>
         <ul>
             <li><a href="../index.html">Dashboard</a></li>
-            <li><a href="./victim-request-page.html">Victim Request</a></li>
-            <li><a href="./resource.html">Resources</a></li>
-            <li><a href="./donation.html">Donations</a></li>
-            <li><a href="#" class="active">Analytics</a></li>
+            <li><a href="../pages/victim-request-page.html">Victim Request</a></li>
+            <li><a href="../pages/resource.html">Resources</a></li>
+            <li><a href="../pages/donation.html">Donations</a></li>
+            <li><a href="../pages/analytics.html" class="active">Analytics</a></li>
+            <!--            <li><a href="#">Admin</a></li>-->
         </ul>
     </nav>
+
     <div class="user-icon" id="userIcon">
         <i class="fas fa-circle-user"></i>
     </div></header>
@@ -108,6 +110,7 @@
 <footer>⚡ real‑time analytics · disaster intelligence · predictive resource optimization</footer>
 
 <script src="../js/analytics.js"></script>
+<script src="../js/navbar.js"></script>
 <script>
     document.getElementById("userIcon").addEventListener("click", () => {
         window.location.href = "./login.html";
