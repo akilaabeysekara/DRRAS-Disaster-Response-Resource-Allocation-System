@@ -69,7 +69,6 @@
             <label>Donation Type <span class="required">*</span></label>
             <select id="donationType" required>
               <option value="">Select type</option>
-              <option value="MONETARY">💰 Monetary / Cash</option>
               <option value="MATERIAL">📦 Material Goods</option>
               <option value="FOOD">🍲 Food Supplies</option>
               <option value="MEDICAL">💊 Medical Supplies</option>
@@ -145,16 +144,6 @@
     <!-- Right Side Info: Impact & Needs -->
     <div class="info-card">
       <div class="info-section">
-        <h3><i class="fas fa-chart-line"></i> Current Impact</h3>
-        <div class="impact-number">
-          <div class="number" id="totalDonationsCount">0</div>
-          <div style="font-size:0.7rem;">Total Donations Received</div>
-        </div>
-        <ul class="info-list" style="margin-top:1rem;">
-          <li><i class="fas fa-money-bill-wave"></i> Monetary Raised: <strong id="totalMonetary">LKR 0</strong></li>
-          <li><i class="fas fa-boxes"></i> Material Items: <strong id="totalMaterialItems">0</strong> units</li>
-          <li><i class="fas fa-utensils"></i> Meals Supported: <strong id="totalMeals">0+</strong></li>
-        </ul>
       </div>
       <div class="info-section">
         <h3><i class="fas fa-clipboard-list"></i> Urgent Needs</h3>
@@ -175,21 +164,6 @@
       </div>
     </div>
   </div>
-
-<!--  &lt;!&ndash; Recent Donations Table (Donation + Donor joined view) &ndash;&gt;-->
-<!--  <div class="recent-donations">-->
-<!--    <h3><i class="fas fa-history"></i> Recent Donations</h3>-->
-<!--    <div class="donations-table">-->
-<!--      <table id="donationsTable">-->
-<!--        <thead>-->
-<!--        <tr><th>Donor</th><th>Type</th><th>Details</th><th>Date</th><th>Status</th></tr>-->
-<!--        </thead>-->
-<!--        <tbody id="donationsTableBody">-->
-<!--        <tr><td colspan="5" style="text-align:center;">Loading donations...</td></tr>-->
-<!--        </tbody>-->
-<!--      </table>-->
-<!--    </div>-->
-<!--  </div>-->
 </main>
 
 <div class="quick-actions">

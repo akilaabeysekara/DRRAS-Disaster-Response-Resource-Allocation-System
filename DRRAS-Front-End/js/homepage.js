@@ -328,6 +328,22 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const menuItems = document.querySelectorAll("[data-permission]");
+
+        menuItems.forEach(item => {
+
+            const permission = item.dataset.permission;
+
+            if (!hasPermission(permission)) {
+                item.style.display = "none";
+            }
+
+        });
+
+    });
+
 
 
 });
