@@ -3,6 +3,7 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.RescueUpdateDTO;
 import lk.ijse.drras.entity.RescueMission;
 import lk.ijse.drras.entity.RescueUpdate;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.RescueUpdateRepository;
 import lk.ijse.drras.service.RescueUpdateService;
@@ -41,7 +42,7 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
         }
 
         RescueMission rescueMission = rescueMissionRepository.findById(dto.getRescueMissionId())
-                .orElseThrow(() -> new RuntimeException("Rescue Mission Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         rescueUpdate.setRescueMission(rescueMission);
 
@@ -52,12 +53,12 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
     public void updateRescueUpdate(String id, RescueUpdateDTO dto) {
 
         RescueUpdate rescueUpdate = rescueUpdateRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Update Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Update Not Found"));
 
         rescueUpdate.setMessage(dto.getMessage());
 
         RescueMission rescueMission = rescueMissionRepository.findById(dto.getRescueMissionId())
-                .orElseThrow(() -> new RuntimeException("Rescue Mission Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         rescueUpdate.setRescueMission(rescueMission);
 
@@ -74,7 +75,7 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
     public RescueUpdateDTO getSelectedRescueUpdate(String id) {
 
         RescueUpdate rescueUpdate = rescueUpdateRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Update Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Update Not Found"));
 
         RescueUpdateDTO dto = modelMapper.map(rescueUpdate, RescueUpdateDTO.class);
 

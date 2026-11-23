@@ -1,7 +1,9 @@
 package lk.ijse.drras.exception;
 
-public class CustomException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class CustomException extends ApiException {
     public CustomException(String message) {
-        super(message);
+        super(message, HttpStatus.BAD_REQUEST);
     }
 }

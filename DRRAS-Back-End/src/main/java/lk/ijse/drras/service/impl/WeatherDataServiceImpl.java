@@ -3,6 +3,7 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.WeatherDataDTO;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.WeatherData;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.service.WeatherDataService;
@@ -41,7 +42,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
         }
 
         GeoLocation geoLocation = geoLocationRepository.findById(dto.getLocationId())
-                .orElseThrow(() -> new RuntimeException("Location Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Location Not Found"));
 
         weatherData.setLocation(geoLocation);
 
@@ -52,7 +53,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
     public void updateWeatherData(String id, WeatherDataDTO dto) {
 
         WeatherData weatherData = weatherDataRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Weather Data Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Weather Data Not Found"));
 
         weatherData.setTemperature(dto.getTemperature());
         weatherData.setRainfall(dto.getRainfall());
@@ -61,7 +62,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
         weatherData.setRecordedAt(dto.getRecordedAt());
 
         GeoLocation geoLocation = geoLocationRepository.findById(dto.getLocationId())
-                .orElseThrow(() -> new RuntimeException("Location Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Location Not Found"));
 
         weatherData.setLocation(geoLocation);
 
@@ -78,7 +79,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
     public WeatherDataDTO getSelectedWeatherData(String id) {
 
         WeatherData weatherData = weatherDataRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Weather Data Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Weather Data Not Found"));
 
         WeatherDataDTO dto = modelMapper.map(weatherData, WeatherDataDTO.class);
 

@@ -2,6 +2,7 @@ package lk.ijse.drras.service.impl;
 
 import lk.ijse.drras.dto.RescueTeamDTO;
 import lk.ijse.drras.entity.RescueTeam;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.RescueTeamRepository;
 import lk.ijse.drras.service.RescueTeamService;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ public class RescueTeamServiceImpl implements RescueTeamService {
     public void updateRescueTeam(String id, RescueTeamDTO dto) {
 
         RescueTeam rescueTeam = rescueTeamRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Team Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
         rescueTeam.setTeamName(dto.getTeamName());
         rescueTeam.setOrganization(dto.getOrganization());
@@ -64,7 +65,7 @@ public class RescueTeamServiceImpl implements RescueTeamService {
     public RescueTeamDTO getSelectedRescueTeam(String id) {
 
         RescueTeam rescueTeam = rescueTeamRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Team Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
         return modelMapper.map(rescueTeam, RescueTeamDTO.class);
     }

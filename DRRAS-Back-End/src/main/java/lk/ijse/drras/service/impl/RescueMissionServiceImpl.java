@@ -4,6 +4,7 @@ import lk.ijse.drras.dto.RescueMissionDTO;
 import lk.ijse.drras.entity.RescueMission;
 import lk.ijse.drras.entity.RescueTeam;
 import lk.ijse.drras.entity.VictimRequest;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.RescueTeamRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
@@ -44,10 +45,10 @@ public class RescueMissionServiceImpl implements RescueMissionService {
         }
 
         RescueTeam rescueTeam = rescueTeamRepository.findById(dto.getRescueTeamId())
-                .orElseThrow(() -> new RuntimeException("Rescue Team Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
         VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
-                .orElseThrow(() -> new RuntimeException("Victim Request Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Victim Request Not Found"));
 
         rescueMission.setRescueTeam(rescueTeam);
         rescueMission.setVictimRequest(victimRequest);
@@ -59,16 +60,16 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     public void updateRescueMission(String id, RescueMissionDTO dto) {
 
         RescueMission rescueMission = rescueMissionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Mission Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         rescueMission.setStatus(dto.getStatus());
         rescueMission.setNotes(dto.getNotes());
 
         RescueTeam rescueTeam = rescueTeamRepository.findById(dto.getRescueTeamId())
-                .orElseThrow(() -> new RuntimeException("Rescue Team Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
         VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
-                .orElseThrow(() -> new RuntimeException("Victim Request Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Victim Request Not Found"));
 
         rescueMission.setRescueTeam(rescueTeam);
         rescueMission.setVictimRequest(victimRequest);
@@ -86,7 +87,7 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     public RescueMissionDTO getSelectedRescueMission(String id) {
 
         RescueMission rescueMission = rescueMissionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Rescue Mission Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         RescueMissionDTO dto = modelMapper.map(rescueMission, RescueMissionDTO.class);
 
