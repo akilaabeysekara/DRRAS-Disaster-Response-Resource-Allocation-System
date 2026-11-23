@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/rescue-teams")
 @RequiredArgsConstructor
-@CrossOrigin
 public class RescueTeamController {
 
     private final RescueTeamService rescueTeamService;

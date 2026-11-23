@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/aid-package-items")
-@CrossOrigin
 @RequiredArgsConstructor
 public class AidPackageItemController {
 

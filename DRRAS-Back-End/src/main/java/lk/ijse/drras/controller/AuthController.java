@@ -2,15 +2,17 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.LoginDTO;
+import lk.ijse.drras.dto.RegisterRequestDTO;
+import lk.ijse.drras.dto.UserDTO;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
 import lk.ijse.drras.service.AuthService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@CrossOrigin
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -24,6 +26,17 @@ public class AuthController {
 
         return ResponseEntity.ok(
                 new APIResponse<>(200, "Login successful", response)
+        );
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<APIResponse<UserDTO>> register(
+            @Valid @RequestBody RegisterRequestDTO request){
+
+        UserDTO response = authService.register(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                new APIResponse<>(HttpStatus.CREATED.value(), "Registration successful", response)
         );
     }
 }

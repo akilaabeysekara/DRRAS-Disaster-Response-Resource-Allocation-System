@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/victim-requests")
-@CrossOrigin
 @RequiredArgsConstructor
 public class VictimRequestController {
 

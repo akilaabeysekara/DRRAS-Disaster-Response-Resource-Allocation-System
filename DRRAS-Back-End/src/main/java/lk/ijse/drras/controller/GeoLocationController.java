@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/geo-locations")
-@CrossOrigin
 @RequiredArgsConstructor
 public class GeoLocationController {
 

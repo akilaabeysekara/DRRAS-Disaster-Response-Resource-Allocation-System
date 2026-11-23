@@ -88,6 +88,13 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Spring Security Testing - mock users and security assertions in MockMvc tests -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- Bean Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

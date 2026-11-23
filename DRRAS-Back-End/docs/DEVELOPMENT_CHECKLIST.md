@@ -9,6 +9,9 @@ Legend: `[x]` done and verified · `[ ]` pending · `[~]` partially done
 | Role model | Move to proposal roles: `ADMIN`, `OFFICER`, `PUBLIC` |
 | Schema management | Introduce Flyway before Phase 3 schema changes (replaces `ddl-auto=update`) |
 | First task | Global exception handling, then security lockdown |
+| Authorization style | Central URL rules in `SecurityConfig`, `denyAll()` fallback; method security for fine-grained checks |
+| CORS | Per-profile origins, no credentials (Bearer tokens) |
+| Secrets | Environment variables (local: gitignored `.env`) |
 | Architecture | Layered modular monolith (controller → service → repository) |
 
 ## Phase 0 — Audit findings (Nov 2026)
@@ -42,21 +45,33 @@ Known problems (tracked below):
   - Tests: `GlobalExceptionHandlerTest`, `AuthServiceImplTest`, `NotFoundExceptionServiceTest` (23 passing)
 - [ ] Migrate remaining "not found" `CustomException` usages (18 services) to `ResourceNotFoundException` — do per module in Phase 3
 - [ ] Unify all controllers on `APIResponse` (RescueTeam, RescueMission, RescueUpdate, WeatherData, AI chat)
-- [ ] Externalize secrets (env vars) + Spring profiles (`dev`, `test`, `prod`)
+- [x] Externalize secrets (env vars / gitignored `.env`) + Spring profiles (`dev` default, `prod`) — done in Phase 2 security task
+- [ ] Rotate the MySQL password (manual, see Phase 2 notes)
 - [ ] Remove `util/PasswordTest` from main sources
 - [ ] Logging conventions
 - [ ] Pagination for list endpoints
 
 ## Phase 2 — Authentication and security
 
-- [ ] Enable method security (`@EnableMethodSecurity`)
-- [ ] Endpoint access matrix per role; restrict public endpoints to `GET` where appropriate
-- [ ] Global CORS configuration for the React frontend
-- [ ] Fix `JwtAuthFilter` handling of expired/invalid tokens
-- [ ] Migrate roles to `ADMIN` / `OFFICER` / `PUBLIC`
-- [ ] Public registration endpoint (always `PUBLIC` role)
+- [~] **Security lockdown** (Nov 23, 2026) — code done and tested; DB role migration pending
+  - [x] `@EnableMethodSecurity`; `UserController` uses `hasRole('ADMIN')`
+  - [x] URL access matrix in `SecurityConfig` with `denyAll()` fallback (anonymous / PUBLIC / OFFICER / ADMIN)
+  - [x] Victim requests: anonymous `POST` only; reading is ADMIN/OFFICER
+  - [x] Global CORS (`CorsConfig`), origins per profile; dev = `http://localhost:5173`; credentials disabled; controller `@CrossOrigin` removed
+  - [x] `JwtAuthFilter`: invalid/expired/forged tokens and disabled/deleted users are treated as anonymous
+  - [x] Roles `ADMIN` / `OFFICER` / `PUBLIC` (`ROLE_` authorities); role column mapped as `VARCHAR(20)`
+  - [x] Login rejects disabled accounts (after password check)
+  - [x] `POST /api/v1/auth/register` (always `PUBLIC`)
+  - [x] JWT secret rotated; DB/JWT secrets from env vars; `.env.example`; `.env` gitignored
+  - [x] Tests: `SecurityConfigTest` (500 cases incl. 488-case access matrix), `JwtUtilTest`, `CustomUserDetailsServiceTest`, `AuthServiceImplTest`
+  - [ ] Run `docs/db/001-role-migration.sql` (awaiting approval; until then non-ADMIN users cannot log in and `GET /users` fails)
+  - [ ] Rotate MySQL password and update `.env`
+- [ ] Public victim-request summary endpoint without personal data (future)
+- [ ] Server-side token revocation (`tokenVersion` on logout / password change)
+- [ ] Rate limiting for login, register, and anonymous victim requests
 - [ ] Fix `UserServiceImpl.updateUser` duplicate-check null guards; separate create/update DTOs
-- [ ] Security tests (`spring-security-test`)
+- [ ] Prevent deleting/demoting the last ADMIN
+- [ ] Ownership checks (PUBLIC users see only their own donations) — needs user↔donor link (Phase 4)
 
 ## Phase 3 — Core business modules
 

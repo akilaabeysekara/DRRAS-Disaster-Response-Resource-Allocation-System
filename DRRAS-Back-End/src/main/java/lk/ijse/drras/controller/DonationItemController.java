@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/donation-items")
-@CrossOrigin
 @RequiredArgsConstructor
 public class DonationItemController {
 

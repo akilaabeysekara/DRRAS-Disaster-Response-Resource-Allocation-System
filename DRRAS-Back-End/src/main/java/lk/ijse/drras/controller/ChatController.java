@@ -10,7 +10,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/chat")
 @RequiredArgsConstructor
-@CrossOrigin
 public class ChatController {
 
     private final OpenAIService openAIService;

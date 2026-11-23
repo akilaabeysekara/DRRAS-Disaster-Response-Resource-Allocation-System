@@ -13,7 +13,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
-@CrossOrigin
 @RequiredArgsConstructor
 public class InventoryController {
 

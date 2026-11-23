@@ -19,10 +19,12 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .orElseThrow(() ->
                         new UsernameNotFoundException("User not found"));
 
+        //roles() adds the ROLE_ prefix, so ADMIN becomes the authority ROLE_ADMIN (checked with hasRole("ADMIN"))
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPassword())
-                .authorities(user.getRole().name())
+                .roles(user.getRole().name())
+                .disabled(!Boolean.TRUE.equals(user.getActive()))
                 .build();
     }
 }

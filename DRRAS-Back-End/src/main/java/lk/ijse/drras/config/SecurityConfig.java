@@ -6,6 +6,9 @@ import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,7 +20,47 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Configuration
 @RequiredArgsConstructor
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final String ADMIN = "ADMIN";
+    private static final String OFFICER = "OFFICER";
+
+    //Readable by anyone. Their DTOs must not contain personal data (names, phone numbers, home addresses).
+    private static final String[] PUBLIC_READ_ENDPOINTS = {
+            "/api/v1/alerts/**",
+            "/api/v1/disaster-events/**",
+            "/api/v1/disaster-zones/**",
+            "/api/v1/shelters/**",
+            "/api/v1/damage-reports/**",
+            "/api/v1/donations/**",
+            "/api/v1/weather-data/**"
+    };
+
+    //Operational data managed by ADMIN and OFFICER (DELETE is ADMIN-only, see rules below)
+    private static final String[] STAFF_ENDPOINTS = {
+            "/api/v1/aid-distributions/**",
+            "/api/v1/aid-packages/**",
+            "/api/v1/aid-package-items/**",
+            "/api/v1/alerts/**",
+            "/api/v1/damage-reports/**",
+            "/api/v1/disaster-events/**",
+            "/api/v1/disaster-zones/**",
+            "/api/v1/donations/**",
+            "/api/v1/donation-items/**",
+            "/api/v1/donation-payments/**",
+            "/api/v1/donors/**",
+            "/api/v1/geo-locations/**",
+            "/api/v1/inventory/**",
+            "/api/v1/rescue-missions/**",
+            "/api/v1/rescue-teams/**",
+            "/api/v1/rescue-updates/**",
+            "/api/v1/resources/**",
+            "/api/v1/shelters/**",
+            "/api/v1/shelter-residents/**",
+            "/api/v1/victim-requests/**",
+            "/api/v1/weather-data/**"
+    };
 
     private final JwtAuthFilter jwtAuthFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
@@ -27,30 +70,47 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
+                //CSRF protects cookie-based sessions; this API is stateless and uses Bearer tokens
                 .csrf(csrf -> csrf.disable())
+
+                .cors(Customizer.withDefaults())
 
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
 
+                //Rules are evaluated top to bottom; the first match wins
                 .authorizeHttpRequests(auth -> auth
-                        //Public endpoints (no auth needed)
-                        .requestMatchers(
-                                "/api/v1/auth/**",
-                                "/api/v1/victim-requests/**",
-                                "/api/v1/alerts/**",
-                                "/api/v1/disaster-zones/**",
-                                "/api/v1/disaster-events/**",
-                                "/api/v1/damage-reports/**",
-                                "/api/v1/shelters/**",
-                                "/api/v1/donations/**"
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/error").permitAll()
 
+                        //Anonymous access
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/victim-requests").permitAll()
 
-                        ).permitAll()
+                        //ADMIN only
+                        .requestMatchers("/api/v1/users/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/donation-payments/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/donation-payments/**").hasRole(ADMIN)
 
-                        //Everything else secured
-                        .anyRequest().authenticated()
+                        //Any signed-in user
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/donations",
+                                "/api/v1/donors",
+                                "/api/v1/ai/chat",
+                                "/api/v1/chat/message"
+                        ).authenticated()
+
+                        //ADMIN and OFFICER
+                        .requestMatchers(HttpMethod.GET, STAFF_ENDPOINTS).hasAnyRole(ADMIN, OFFICER)
+                        .requestMatchers(HttpMethod.POST, STAFF_ENDPOINTS).hasAnyRole(ADMIN, OFFICER)
+                        .requestMatchers(HttpMethod.PUT, STAFF_ENDPOINTS).hasAnyRole(ADMIN, OFFICER)
+
+                        //Anything not listed above is blocked
+                        .anyRequest().denyAll()
                 )
 
                 .sessionManagement(session ->
@@ -71,39 +131,3 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 }
-
-
-
-
-
-// For Testing CRUD on Postman
-//
-//import lombok.RequiredArgsConstructor;
-//import org.springframework.context.annotation.Bean;
-//import org.springframework.context.annotation.Configuration;
-//import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-//import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-//import org.springframework.security.crypto.password.PasswordEncoder;
-//import org.springframework.security.web.SecurityFilterChain;
-//
-//@Configuration
-//@RequiredArgsConstructor
-//public class SecurityConfig {
-//
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-//
-//        http
-//                .csrf(csrf -> csrf.disable())
-//                .authorizeHttpRequests(auth -> auth
-//                        .anyRequest().permitAll()
-//                );
-//
-//        return http.build();
-//    }
-//
-//    @Bean
-//    public PasswordEncoder passwordEncoder() {
-//        return new BCryptPasswordEncoder();
-//    }
-//}

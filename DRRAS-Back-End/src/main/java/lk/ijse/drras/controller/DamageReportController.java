@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/damage-reports")
-@CrossOrigin
 @RequiredArgsConstructor
 public class DamageReportController {
 

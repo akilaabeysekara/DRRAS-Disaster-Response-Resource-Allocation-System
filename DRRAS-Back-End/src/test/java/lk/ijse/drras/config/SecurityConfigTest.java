@@ -1,0 +1,362 @@
+package lk.ijse.drras.config;
+
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import lk.ijse.drras.dto.RegisterRequestDTO;
+import lk.ijse.drras.dto.UserDTO;
+import lk.ijse.drras.enums.UserRole;
+import lk.ijse.drras.security.handler.CustomAccessDeniedHandler;
+import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
+import lk.ijse.drras.security.jwt.JwtUtil;
+import lk.ijse.drras.service.*;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest
+@Import({SecurityConfig.class, CorsConfig.class, JwtUtil.class,
+        CustomAuthenticationEntryPoint.class, CustomAccessDeniedHandler.class})
+@TestPropertySource(properties = {
+        "jwt.secretKey=" + SecurityConfigTest.TEST_SECRET,
+        "jwt.expiration=3600000",
+        "drras.cors.allowed-origins=http://localhost:5173"
+})
+class SecurityConfigTest {
+
+    static final String TEST_SECRET = "test-only-jwt-secret-for-drras-security-tests-0123456789";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private JwtUtil jwtUtil;
+
+    @MockBean private UserDetailsService userDetailsService;
+
+    @MockBean private AIChatService aiChatService;
+    @MockBean private AidDistributionService aidDistributionService;
+    @MockBean private AidPackageItemService aidPackageItemService;
+    @MockBean private AidPackageService aidPackageService;
+    @MockBean private AlertService alertService;
+    @MockBean private AuthService authService;
+    @MockBean private DamageReportService damageReportService;
+    @MockBean private DisasterEventService disasterEventService;
+    @MockBean private DisasterZoneService disasterZoneService;
+    @MockBean private DonationItemService donationItemService;
+    @MockBean private DonationPaymentService donationPaymentService;
+    @MockBean private DonationService donationService;
+    @MockBean private DonorService donorService;
+    @MockBean private GeoLocationService geoLocationService;
+    @MockBean private InventoryService inventoryService;
+    @MockBean private OpenAIService openAIService;
+    @MockBean private RescueMissionService rescueMissionService;
+    @MockBean private RescueTeamService rescueTeamService;
+    @MockBean private RescueUpdateService rescueUpdateService;
+    @MockBean private ResourceService resourceService;
+    @MockBean private ShelterResidentService shelterResidentService;
+    @MockBean private ShelterService shelterService;
+    @MockBean private UserService userService;
+    @MockBean private VictimRequestService victimRequestService;
+    @MockBean private WeatherDataService weatherDataService;
+
+
+    // ---------------------------------------------------------------
+    // Access matrix: every endpoint with the minimum access it needs
+    // ---------------------------------------------------------------
+
+    enum Access { EVERYONE, AUTHENTICATED, STAFF, ADMIN, DENIED }
+
+    enum Caller { ANONYMOUS, PUBLIC, OFFICER, ADMIN }
+
+    record Endpoint(HttpMethod method, String path, Access access) {}
+
+    static List<Endpoint> endpoints() {
+        List<Endpoint> list = new ArrayList<>();
+
+        crud(list, "/api/v1/alerts",           Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/disaster-events",  Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/disaster-zones",   Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/shelters",         Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/damage-reports",   Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/weather-data",     Access.EVERYONE, Access.STAFF, Access.STAFF);
+        crud(list, "/api/v1/donations",        Access.EVERYONE, Access.AUTHENTICATED, Access.STAFF);
+        crud(list, "/api/v1/donors",           Access.STAFF, Access.AUTHENTICATED, Access.STAFF);
+        crud(list, "/api/v1/victim-requests",  Access.STAFF, Access.EVERYONE, Access.STAFF);
+        crud(list, "/api/v1/donation-payments", Access.STAFF, Access.ADMIN, Access.ADMIN);
+        crud(list, "/api/v1/users",            Access.ADMIN, Access.ADMIN, Access.ADMIN);
+
+        for (String staffOnly : List.of(
+                "/api/v1/aid-distributions", "/api/v1/aid-packages", "/api/v1/aid-package-items",
+                "/api/v1/donation-items", "/api/v1/geo-locations", "/api/v1/inventory",
+                "/api/v1/rescue-missions", "/api/v1/rescue-teams", "/api/v1/rescue-updates",
+                "/api/v1/resources", "/api/v1/shelter-residents")) {
+            crud(list, staffOnly, Access.STAFF, Access.STAFF, Access.STAFF);
+        }
+
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/alerts/active", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/active", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
+
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/login", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.AUTHENTICATED));
+
+        //Not covered by any rule -> denyAll fallback
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/auth/login", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/ai/chat", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.PATCH, "/api/v1/shelters/SHL001", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/unknown-resource", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/", Access.DENIED));
+
+        return list;
+    }
+
+    private static void crud(List<Endpoint> list, String base, Access read, Access create, Access update) {
+        list.add(new Endpoint(HttpMethod.GET, base, read));
+        list.add(new Endpoint(HttpMethod.GET, base + "/ID001", read));
+        list.add(new Endpoint(HttpMethod.POST, base, create));
+        list.add(new Endpoint(HttpMethod.PUT, base + "/ID001", update));
+        list.add(new Endpoint(HttpMethod.DELETE, base + "/ID001", Access.ADMIN));
+    }
+
+    static Stream<Arguments> accessCases() {
+        return endpoints().stream().flatMap(endpoint -> Stream.of(Caller.values())
+                .map(caller -> Arguments.of(endpoint.method(), endpoint.path(), caller, expectedStatus(endpoint.access(), caller))));
+    }
+
+    //Expected: 401 / 403, or 0 meaning "passes security" (any status other than 401 and 403)
+    private static int expectedStatus(Access access, Caller caller) {
+        boolean signedIn = caller != Caller.ANONYMOUS;
+        boolean allowed = switch (access) {
+            case EVERYONE -> true;
+            case AUTHENTICATED -> signedIn;
+            case STAFF -> caller == Caller.OFFICER || caller == Caller.ADMIN;
+            case ADMIN -> caller == Caller.ADMIN;
+            case DENIED -> false;
+        };
+        if (allowed) return 0;
+        return signedIn ? 403 : 401;
+    }
+
+    @Nested
+    class AccessRules {
+
+        @ParameterizedTest(name = "{2} {0} {1} -> {3}")
+        @MethodSource("lk.ijse.drras.config.SecurityConfigTest#accessCases")
+        void enforcesAccessMatrix(HttpMethod method, String path, Caller caller, int expected) throws Exception {
+
+            MockHttpServletRequestBuilder request = request(method, path);
+            if (method == HttpMethod.POST || method == HttpMethod.PUT) {
+                request.contentType(MediaType.APPLICATION_JSON).content("{}");
+            }
+            if (caller != Caller.ANONYMOUS) {
+                request.with(user("test-" + caller.name().toLowerCase()).roles(caller.name()));
+            }
+
+            int status = mockMvc.perform(request).andReturn().getResponse().getStatus();
+
+            if (expected == 0) {
+                assertThat(status).as("%s %s as %s should pass security", method, path, caller)
+                        .isNotIn(401, 403);
+            } else {
+                assertThat(status).as("%s %s as %s", method, path, caller).isEqualTo(expected);
+            }
+        }
+    }
+
+
+    // ---------------------------------------------------------------
+    // Real JWT tokens through JwtAuthFilter
+    // ---------------------------------------------------------------
+
+    @Nested
+    class JwtAuthentication {
+
+        @Test
+        void validAdminTokenGrantsAdminAccess() throws Exception {
+            givenUser("admin@drras.lk", "ADMIN", true);
+
+            mockMvc.perform(get("/api/v1/users").header("Authorization", bearer(jwtUtil.generateToken("admin@drras.lk", "ADMIN"))))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        void roleIsReadFromDatabaseNotFromTokenClaim() throws Exception {
+            givenUser("citizen@drras.lk", "PUBLIC", true);
+
+            mockMvc.perform(get("/api/v1/users").header("Authorization", bearer(jwtUtil.generateToken("citizen@drras.lk", "ADMIN"))))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void expiredTokenIsTreatedAsAnonymous() throws Exception {
+            givenUser("officer@drras.lk", "OFFICER", true);
+            String expired = Jwts.builder()
+                    .setSubject("officer@drras.lk")
+                    .setIssuedAt(new Date(System.currentTimeMillis() - 7_200_000))
+                    .setExpiration(new Date(System.currentTimeMillis() - 3_600_000))
+                    .signWith(Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.HS256)
+                    .compact();
+
+            mockMvc.perform(get("/api/v1/alerts").header("Authorization", bearer(expired)))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/v1/rescue-teams").header("Authorization", bearer(expired)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void tokenSignedWithAnotherKeyIsRejected() throws Exception {
+            givenUser("admin@drras.lk", "ADMIN", true);
+            String forged = Jwts.builder()
+                    .setSubject("admin@drras.lk")
+                    .setExpiration(new Date(System.currentTimeMillis() + 3_600_000))
+                    .signWith(Keys.hmacShaKeyFor("attacker-controlled-secret-key-0123456789abcdef".getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.HS256)
+                    .compact();
+
+            mockMvc.perform(get("/api/v1/users").header("Authorization", bearer(forged)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void malformedTokenDoesNotBreakPublicEndpoints() throws Exception {
+            mockMvc.perform(get("/api/v1/alerts").header("Authorization", "Bearer not.a.jwt"))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/v1/rescue-teams").header("Authorization", "Bearer not.a.jwt"))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void disabledUserTokenIsRejected() throws Exception {
+            givenUser("disabled@drras.lk", "OFFICER", false);
+
+            mockMvc.perform(get("/api/v1/rescue-teams").header("Authorization", bearer(jwtUtil.generateToken("disabled@drras.lk", "OFFICER"))))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void deletedUserTokenIsRejected() throws Exception {
+            when(userDetailsService.loadUserByUsername("deleted@drras.lk")).thenThrow(new UsernameNotFoundException("User not found"));
+
+            mockMvc.perform(get("/api/v1/rescue-teams").header("Authorization", bearer(jwtUtil.generateToken("deleted@drras.lk", "OFFICER"))))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        private void givenUser(String email, String role, boolean enabled) {
+            when(userDetailsService.loadUserByUsername(email)).thenReturn(
+                    User.withUsername(email).password("hashed").roles(role).disabled(!enabled).build());
+        }
+
+        private String bearer(String token) {
+            return "Bearer " + token;
+        }
+    }
+
+
+    // ---------------------------------------------------------------
+    // CORS
+    // ---------------------------------------------------------------
+
+    @Nested
+    class Cors {
+
+        @Test
+        void preflightFromReactDevServerToProtectedEndpointIsAllowed() throws Exception {
+            mockMvc.perform(options("/api/v1/rescue-teams")
+                            .header("Origin", "http://localhost:5173")
+                            .header("Access-Control-Request-Method", "GET")
+                            .header("Access-Control-Request-Headers", "authorization,content-type"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"))
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+        }
+
+        @Test
+        void preflightFromUnknownOriginIsRejected() throws Exception {
+            mockMvc.perform(options("/api/v1/alerts")
+                            .header("Origin", "http://evil.example.com")
+                            .header("Access-Control-Request-Method", "GET"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        }
+
+        @Test
+        void simpleRequestFromReactDevServerGetsCorsHeader() throws Exception {
+            mockMvc.perform(get("/api/v1/alerts").header("Origin", "http://localhost:5173"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+        }
+    }
+
+
+    // ---------------------------------------------------------------
+    // Registration endpoint
+    // ---------------------------------------------------------------
+
+    @Nested
+    class Registration {
+
+        @Test
+        void anonymousUserCanRegisterAndRoleFieldIsIgnored() throws Exception {
+            UserDTO created = new UserDTO();
+            created.setId("USR010");
+            created.setRole(UserRole.PUBLIC);
+            when(authService.register(any(RegisterRequestDTO.class))).thenReturn(created);
+
+            mockMvc.perform(post("/api/v1/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"username":"nimal_p","email":"nimal@example.com","password":"secret123",
+                                     "phone":"0771234567","role":"ADMIN"}
+                                    """))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.status").value(201))
+                    .andExpect(jsonPath("$.message").value("Registration successful"))
+                    .andExpect(jsonPath("$.data.role").value("PUBLIC"))
+                    .andExpect(jsonPath("$.data.password").doesNotExist());
+
+            ArgumentCaptor<RegisterRequestDTO> captor = ArgumentCaptor.forClass(RegisterRequestDTO.class);
+            verify(authService).register(captor.capture());
+            assertThat(captor.getValue().getEmail()).isEqualTo("nimal@example.com");
+        }
+
+        @Test
+        void invalidRegistrationReturnsFieldErrors() throws Exception {
+            mockMvc.perform(post("/api/v1/auth/register")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"username\":\"x\",\"email\":\"bad\",\"password\":\"1\",\"phone\":\"12\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Validation failed"))
+                    .andExpect(jsonPath("$.data.email").exists())
+                    .andExpect(jsonPath("$.data.password").exists())
+                    .andExpect(jsonPath("$.data.phone").exists());
+        }
+    }
+}

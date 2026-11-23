@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/weather-data")
 @RequiredArgsConstructor
-@CrossOrigin
 public class WeatherDataController {
 
     private final WeatherDataService weatherDataService;
