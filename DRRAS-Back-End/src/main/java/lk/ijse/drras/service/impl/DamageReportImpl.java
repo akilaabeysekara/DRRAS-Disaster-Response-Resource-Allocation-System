@@ -34,7 +34,7 @@ public class DamageReportImpl implements DamageReportService {
 
         DamageReport damageReport = modelMapper.map(dto, DamageReport.class);
 
-        damageReport.setId(idGenerator.generate("damage_reports", "DMG"));
+        damageReport.setId(idGenerator.generate("damage_report", "DMG"));
         damageReport.setDisasterEvent(disasterEvent);
 
         DamageReport savedDamageReport = damageReportRepository.save(damageReport);

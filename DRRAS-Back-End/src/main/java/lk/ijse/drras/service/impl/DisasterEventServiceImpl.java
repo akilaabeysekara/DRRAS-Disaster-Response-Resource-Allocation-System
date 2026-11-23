@@ -34,7 +34,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
         DisasterEvent disasterEvent = modelMapper.map(dto, DisasterEvent.class);
 
-        disasterEvent.setId(idGenerator.generate("disaster_events", "DEV"));
+        disasterEvent.setId(idGenerator.generate("disaster_event", "DEV"));
         disasterEvent.setLocation(location);
 
         DisasterEvent savedEvent = disasterEventRepository.save(disasterEvent);

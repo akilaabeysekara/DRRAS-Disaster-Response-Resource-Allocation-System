@@ -30,7 +30,7 @@ public class DonationServiceImpl implements DonationService {
                 .orElseThrow(() -> new CustomException("Donor not found"));
 
         Donation donation = new Donation();
-        donation.setId(idGenerator.generate("donations", "DON"));
+        donation.setId(idGenerator.generate("donation", "DON"));
         donation.setType(dto.getType());
         donation.setDonor(donor);
 

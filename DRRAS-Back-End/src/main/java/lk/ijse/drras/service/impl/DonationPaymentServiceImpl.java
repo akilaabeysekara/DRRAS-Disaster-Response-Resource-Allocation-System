@@ -33,7 +33,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
         DonationPayment payment = modelMapper.map(dto, DonationPayment.class);
 
-        payment.setId(idGenerator.generate("donation_payments", "PAY"));
+        payment.setId(idGenerator.generate("donation_payment", "PAY"));
         payment.setDonation(donation);
 
         DonationPayment saved = paymentRepository.save(payment);

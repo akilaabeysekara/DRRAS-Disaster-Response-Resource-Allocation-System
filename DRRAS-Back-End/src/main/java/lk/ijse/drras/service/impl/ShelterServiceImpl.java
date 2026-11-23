@@ -31,7 +31,7 @@ public class ShelterServiceImpl implements ShelterService {
 
         Shelter shelter = new Shelter();
 
-        shelter.setId(idGenerator.generate("shelters", "SHL"));
+        shelter.setId(idGenerator.generate("shelter", "SHL"));
         shelter.setName(dto.getName());
         shelter.setCapacity(dto.getCapacity());
         shelter.setCurrentOccupancy(dto.getCurrentOccupancy());

@@ -44,7 +44,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         VictimRequest victimRequest = modelMapper.map(dto, VictimRequest.class);
 
-        victimRequest.setId(idGenerator.generate("victim_requests", "VRQ"));
+        victimRequest.setId(idGenerator.generate("victim_request", "VRQ"));
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
 

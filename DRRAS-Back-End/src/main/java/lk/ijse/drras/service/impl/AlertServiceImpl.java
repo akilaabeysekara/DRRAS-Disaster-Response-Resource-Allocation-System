@@ -32,7 +32,7 @@ public class AlertServiceImpl implements AlertService {
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
 
         Alert alert = modelMapper.map(dto, Alert.class);
-        alert.setId(idGenerator.generate("alerts", "ALT"));
+        alert.setId(idGenerator.generate("alert", "ALT"));
         alert.setDisasterEvent(disasterEvent);
 
         // Set default active state if not provided

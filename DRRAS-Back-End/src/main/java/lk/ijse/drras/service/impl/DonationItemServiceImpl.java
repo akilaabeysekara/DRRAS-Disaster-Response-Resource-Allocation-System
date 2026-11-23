@@ -37,7 +37,7 @@ public class DonationItemServiceImpl implements DonationItemService {
 
         DonationItem item = new DonationItem();
 
-        item.setId(idGenerator.generate("donation_items", "DIT"));
+        item.setId(idGenerator.generate("donation_item", "DIT"));
         item.setQuantity(dto.getQuantity());
         item.setDonation(donation);
         item.setResource(resource);

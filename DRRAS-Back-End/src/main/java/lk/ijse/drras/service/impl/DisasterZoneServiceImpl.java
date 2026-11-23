@@ -41,7 +41,7 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
         DisasterZone disasterZone = modelMapper.map(dto, DisasterZone.class);
 
-        disasterZone.setId(idGenerator.generate("disaster_zones", "DZN"));
+        disasterZone.setId(idGenerator.generate("disaster_zone", "DZN"));
         disasterZone.setDisasterEvent(disasterEvent);
         disasterZone.setLocation(location);
 

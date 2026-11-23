@@ -26,7 +26,7 @@ public class ResourceServiceImpl implements ResourceService {
 
         Resource resource = new Resource();
 
-        resource.setId(idGenerator.generate("resources", "RES"));
+        resource.setId(idGenerator.generate("resource", "RES"));
         resource.setName(dto.getName());
         resource.setUnit(dto.getUnit());
         resource.setType(dto.getType());

@@ -25,7 +25,7 @@ public class AidPackageServiceImpl implements AidPackageService {
 
         AidPackage aidPackage = new AidPackage();
 
-        aidPackage.setId(idGenerator.generate("aid_packages", "APK"));
+        aidPackage.setId(idGenerator.generate("aid_package", "APK"));
         aidPackage.setName(dto.getName());
         aidPackage.setType(dto.getType());
         aidPackage.setDescription(dto.getDescription());

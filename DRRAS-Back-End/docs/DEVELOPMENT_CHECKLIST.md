@@ -12,6 +12,8 @@ Legend: `[x]` done and verified · `[ ]` pending · `[~]` partially done
 | Authorization style | Central URL rules in `SecurityConfig`, `denyAll()` fallback; method security for fine-grained checks |
 | CORS | Per-profile origins, no credentials (Bearer tokens) |
 | Secrets | Environment variables (local: gitignored `.env`) |
+| Dev database | Disposable. Recreated with `scripts/setup-dev-db.sh`; app connects as `drras_app` (privileges on `drras_db` only) |
+| Dev accounts | Seeded by `DevDataSeeder` (dev profile only), passwords from `.env` |
 | Architecture | Layered modular monolith (controller → service → repository) |
 
 ## Phase 0 — Audit findings (Nov 2026)
@@ -46,14 +48,22 @@ Known problems (tracked below):
 - [ ] Migrate remaining "not found" `CustomException` usages (18 services) to `ResourceNotFoundException` — do per module in Phase 3
 - [ ] Unify all controllers on `APIResponse` (RescueTeam, RescueMission, RescueUpdate, WeatherData, AI chat)
 - [x] Externalize secrets (env vars / gitignored `.env`) + Spring profiles (`dev` default, `prod`) — done in Phase 2 security task
-- [ ] Rotate the MySQL password (manual, see Phase 2 notes)
+- [x] **Clean development database** (Nov 23, 2026)
+  - `drras_db` dropped and recreated (utf8mb4); 37 other MySQL databases verified unchanged
+  - Dedicated MySQL user `drras_app` with privileges on `drras_db` only; the app no longer uses root
+  - Schema (22 tables) created by Hibernate from the entities; verified with `ddl-auto=validate`
+  - `scripts/setup-dev-db.sh` makes the reset repeatable and writes a fresh `.env` (secrets never printed)
+  - `DevDataSeeder` creates `admin@`, `officer@`, `public@drras.dev` in the dev profile
+  - Fixed `IdGenerator`: 12 services used wrong (plural) table names; the swallowed SQL error made every new record reuse `XXX001` and overwrite the previous one. Errors now propagate.
+  - Tests: `IdGeneratorTest`, `DevDataSeederTest`
+- [ ] Rotate the MySQL **root** password (it is in Git history and shared with other local projects; the app no longer uses it)
 - [ ] Remove `util/PasswordTest` from main sources
 - [ ] Logging conventions
 - [ ] Pagination for list endpoints
 
 ## Phase 2 — Authentication and security
 
-- [~] **Security lockdown** (Nov 23, 2026) — code done and tested; DB role migration pending
+- [x] **Security lockdown** (Nov 23, 2026) — verified live on the clean database
   - [x] `@EnableMethodSecurity`; `UserController` uses `hasRole('ADMIN')`
   - [x] URL access matrix in `SecurityConfig` with `denyAll()` fallback (anonymous / PUBLIC / OFFICER / ADMIN)
   - [x] Victim requests: anonymous `POST` only; reading is ADMIN/OFFICER
@@ -64,8 +74,9 @@ Known problems (tracked below):
   - [x] `POST /api/v1/auth/register` (always `PUBLIC`)
   - [x] JWT secret rotated; DB/JWT secrets from env vars; `.env.example`; `.env` gitignored
   - [x] Tests: `SecurityConfigTest` (500 cases incl. 488-case access matrix), `JwtUtilTest`, `CustomUserDetailsServiceTest`, `AuthServiceImplTest`
-  - [ ] Run `docs/db/001-role-migration.sql` (awaiting approval; until then non-ADMIN users cannot log in and `GET /users` fails)
-  - [ ] Rotate MySQL password and update `.env`
+  - [x] Old roles removed; role migration not needed (database recreated instead)
+- [ ] Production bootstrap for the first ADMIN account (prod profile has no seeder)
+- [ ] Victim requests: `status`/`priorityLevel` should be server-assigned (anonymous reporters can currently set `status`)
 - [ ] Public victim-request summary endpoint without personal data (future)
 - [ ] Server-side token revocation (`tokenVersion` on logout / password change)
 - [ ] Rate limiting for login, register, and anonymous victim requests
@@ -75,7 +86,7 @@ Known problems (tracked below):
 
 ## Phase 3 — Core business modules
 
-- [ ] Introduce Flyway baseline migration
+- [ ] Introduce Flyway baseline migration (generate V1 from the clean 22-table schema)
 - [ ] Add `@Transactional` boundaries in services
 - [ ] Replace ID generation strategy
 - [ ] Disaster management (status, severity, external data hooks)
