@@ -7,7 +7,12 @@ Legend: `[x]` done and verified · `[ ]` pending · `[~]` partially done
 | Decision | Choice |
 |---|---|
 | Role model | Move to proposal roles: `ADMIN`, `OFFICER`, `PUBLIC` |
-| Schema management | Introduce Flyway before Phase 3 schema changes (replaces `ddl-auto=update`) |
+| Schema management | Flyway owns the schema (V1 baseline + versioned migrations); Hibernate `ddl-auto=validate` |
+| Phase 1 gaps | Fixed per module, before that module's Phase 3 work (no full-codebase refactor) |
+| Database tests | Testcontainers MySQL, test scope only |
+| Disaster event state | `status` is the single source of truth; `active` is derived from it and never stored. `active` stays in responses and is accepted as a deprecated request alias only when `status` is absent (conflicting values → 400). Legacy mapping — create: `true`→ACTIVE, `false`→RESOLVED; update: ACTIVE/CONTAINED+`false`→RESOLVED, UNVERIFIED+`true`→ACTIVE, UNVERIFIED+`false`→DISMISSED, RESOLVED+`true`→ACTIVE (reopen, clears `endTime`), DISMISSED+`true`→409. Keep the alias until existing consumers have migrated |
+| New scoring inputs | `severity`, `affectedPopulation`, `vulnerabilityLevel`: optional during the compatibility period (documented as required for updated clients). Missing inputs → zone risk `UNASSESSED`, never a default. Omitted on update → existing value kept. Invalid supplied values → 400. Backfill only from existing data |
+| Zone risk score | Computed on read from current inputs (not stored); reuses `SeverityScoringService` disaster-type weights |
 | First task | Global exception handling, then security lockdown |
 | Authorization style | Central URL rules in `SecurityConfig`, `denyAll()` fallback; method security for fine-grained checks |
 | CORS | Per-profile origins, no credentials (Bearer tokens) |
@@ -58,7 +63,7 @@ Known problems (tracked below):
   - Tests: `IdGeneratorTest`, `DevDataSeederTest`
 - [ ] Rotate the MySQL **root** password (it is in Git history and shared with other local projects; the app no longer uses it)
 - [ ] Remove `util/PasswordTest` from main sources
-- [ ] Logging conventions
+- [~] Logging conventions — `show-sql` now dev profile only (Phase 3 step 1)
 - [ ] Pagination for list endpoints
 
 ## Phase 2 — Authentication and security
@@ -86,9 +91,19 @@ Known problems (tracked below):
 
 ## Phase 3 — Core business modules
 
-- [ ] Introduce Flyway baseline migration (generate V1 from the clean 22-table schema)
-- [ ] Add `@Transactional` boundaries in services
-- [ ] Replace ID generation strategy
+- [x] **Step 1 — Flyway baseline** (Nov 23, 2026)
+  - `flyway-core` + `flyway-mysql` (versions managed by Spring Boot, Flyway 10.10)
+  - `V1__baseline_schema.sql`: the Hibernate-generated 22-table schema (from `mysqldump --no-data`), tables ordered by foreign-key dependency
+  - `ddl-auto=validate`, `generate-ddl` removed, `baseline-on-migrate=false` (verified: the app refuses to start on an unmanaged non-empty schema)
+  - Verified: `drras_db` reset, Flyway applied V1, Hibernate validation passed, schema metadata (columns, indexes, FKs, checks, table options — 250 rows) identical to the Hibernate schema; restart reports "up to date"; seeder, login and inserts work
+  - Rule: never edit an applied migration; every schema change is a new `V<n>__*.sql`
+- [x] **Step 2 — Testcontainers MySQL scaffold** (Nov 23, 2026)
+  - Test scope only: `spring-boot-testcontainers`, `testcontainers-junit-jupiter`, `testcontainers-mysql`, all 1.21.4. Failsafe runs `*IT` on `mvn verify`; `mvn test` stays at the unit and slice tests
+  - Docker Engine 29.9.3 here accepts API 1.40–1.56. Spring Boot's Testcontainers 1.19.8 sends API 1.32 and was rejected locally. 1.21.4 negotiates 1.44 (2.x not used: it renames the artifacts)
+  - `MySqlIntegrationTest` shares one `mysql:8.0` container (database `test`). `FlywayMigrationIT`: Flyway applied V1 to schema `test`, Hibernate `validate` passed, 22 tables, no dev seed data. `drras_db` was not touched
+  - The Docker CLI context `desktop-linux` points at a missing Desktop socket. Testcontainers uses `/var/run/docker.sock` directly, so tests passed without changing that context
+- [ ] Step 3 — Safe ID generation (`id_sequence` table, atomic upsert; keep 4-digit RST/RMS format)
+- [ ] Add `@Transactional` boundaries in the services touched by Phase 3
 - [ ] Disaster management (status, severity, external data hooks)
 - [ ] Risk assessment engine (documented formula, unit-tested)
 - [ ] Rescue team management (availability status)
