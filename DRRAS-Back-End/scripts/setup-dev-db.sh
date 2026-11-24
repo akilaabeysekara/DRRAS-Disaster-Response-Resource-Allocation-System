@@ -12,7 +12,8 @@
 #      dev accounts created by DevDataSeeder. HF_TOKEN is kept if it was already set.
 #      Secrets are written to .env (permissions 600) and never printed.
 #
-# Tables are created by Hibernate (ddl-auto=update) on the next application start.
+# Tables are created by the Flyway migrations (src/main/resources/db/migration) on the next
+# application start.
 #
 # Usage (from DRRAS-Back-End):
 #   ./scripts/setup-dev-db.sh            prompts for confirmation and a MySQL admin login
@@ -79,5 +80,5 @@ echo "Checking that ${APP_USER} can connect..."
 MYSQL_PWD="$DB_PASSWORD" mysql -u "$APP_USER" --batch -N -e "SELECT DATABASE();" "$DB_NAME" >/dev/null
 unset DB_PASSWORD MYSQL_PWD
 
-echo "Done. Start the application to create the tables and the dev accounts."
+echo "Done. Start the application to run the migrations and create the dev accounts."
 echo "Dev account passwords are in .env (DEV_*_PASSWORD)."
