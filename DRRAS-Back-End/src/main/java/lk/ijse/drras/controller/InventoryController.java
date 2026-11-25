@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/inventory")
@@ -34,7 +35,7 @@ public class InventoryController {
     //Update
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<InventoryDTO>> updateInventory(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody InventoryDTO dto) {
 
         return ResponseEntity.ok(
@@ -48,7 +49,7 @@ public class InventoryController {
 
     //Get by ID
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<InventoryDTO>> getInventoryById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<InventoryDTO>> getInventoryById(@PathVariable UUID id) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
@@ -74,7 +75,7 @@ public class InventoryController {
 
     //Delete
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteInventory(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteInventory(@PathVariable UUID id) {
 
         inventoryService.deleteInventory(id);
 

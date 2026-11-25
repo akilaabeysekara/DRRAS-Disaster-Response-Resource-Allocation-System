@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/alerts")
@@ -38,7 +39,7 @@ public class AlertController {
     //Update alert
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<AlertDTO>> updateAlert(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody AlertDTO dto) {
 
         AlertDTO updatedAlert = alertService.updateAlert(id, dto);
@@ -54,7 +55,7 @@ public class AlertController {
 
     //Get alert by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<AlertDTO>> getAlertById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<AlertDTO>> getAlertById(@PathVariable UUID id) {
 
         AlertDTO alert = alertService.getAlertById(id);
 
@@ -99,7 +100,7 @@ public class AlertController {
 
     //Delete alert
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteAlert(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteAlert(@PathVariable UUID id) {
 
         alertService.deleteAlert(id);
 

@@ -3,14 +3,15 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.ShelterResidentDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface ShelterResidentService {
 
     ShelterResidentDTO createShelterResident(ShelterResidentDTO dto);
 
-    ShelterResidentDTO getShelterResidentById(String id);
+    ShelterResidentDTO getShelterResidentById(UUID id);
 
     List<ShelterResidentDTO> getAllShelterResidents();
 
-    void deleteShelterResident(String id);
+    void deleteShelterResident(UUID id);
 }

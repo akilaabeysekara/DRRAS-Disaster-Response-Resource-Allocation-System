@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/geo-locations")
@@ -38,7 +39,7 @@ public class GeoLocationController {
     //Update geo location
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<GeoLocationDTO>> updateGeoLocation(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody GeoLocationDTO dto) {
 
         GeoLocationDTO updatedGeoLocation = geoLocationService.updateGeoLocation(id, dto);
@@ -54,7 +55,7 @@ public class GeoLocationController {
 
     //Get geo location by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<GeoLocationDTO>> getGeoLocationById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<GeoLocationDTO>> getGeoLocationById(@PathVariable UUID id) {
 
         GeoLocationDTO geoLocation = geoLocationService.getGeoLocationById(id);
 
@@ -84,7 +85,7 @@ public class GeoLocationController {
 
     //Delete geo location
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteGeoLocation(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteGeoLocation(@PathVariable UUID id) {
 
         geoLocationService.deleteGeoLocation(id);
 

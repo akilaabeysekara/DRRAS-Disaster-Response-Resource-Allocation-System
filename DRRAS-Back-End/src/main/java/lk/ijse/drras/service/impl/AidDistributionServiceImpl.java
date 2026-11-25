@@ -9,12 +9,12 @@ import lk.ijse.drras.repository.AidDistributionRepository;
 import lk.ijse.drras.repository.AidPackageRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.AidDistributionService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,21 +23,19 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     private final AidDistributionRepository aidDistributionRepository;
     private final AidPackageRepository aidPackageRepository;
     private final VictimRequestRepository victimRequestRepository;
-    private final IdGenerator idGenerator;
 
     //Create
     @Override
     public AidDistributionDTO createAidDistribution(AidDistributionDTO dto) {
 
-        AidPackage aidPackage = aidPackageRepository.findById(dto.getAidPackageId())
+        AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
                 .orElseThrow(() -> new CustomException("Aid package not found"));
 
-        VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
+        VictimRequest victimRequest = victimRequestRepository.findById(UUID.fromString(dto.getVictimRequestId()))
                 .orElseThrow(() -> new CustomException("Victim request not found"));
 
         AidDistribution distribution = new AidDistribution();
 
-        distribution.setId(idGenerator.generate("aid_distribution", "ADS"));
         distribution.setPackageCount(dto.getPackageCount());
         distribution.setAidPackage(aidPackage);
         distribution.setVictimRequest(victimRequest);
@@ -49,7 +47,7 @@ public class AidDistributionServiceImpl implements AidDistributionService {
 
     //Update
     @Override
-    public AidDistributionDTO updateAidDistribution(String id, AidDistributionDTO dto) {
+    public AidDistributionDTO updateAidDistribution(UUID id, AidDistributionDTO dto) {
 
         AidDistribution distribution = aidDistributionRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid distribution not found"));
@@ -59,18 +57,18 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         }
 
         if (dto.getAidPackageId() != null &&
-                !dto.getAidPackageId().equals(distribution.getAidPackage().getId())) {
+                !dto.getAidPackageId().equals(distribution.getAidPackage().getId().toString())) {
 
-            AidPackage aidPackage = aidPackageRepository.findById(dto.getAidPackageId())
+            AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
                     .orElseThrow(() -> new CustomException("Aid package not found"));
 
             distribution.setAidPackage(aidPackage);
         }
 
         if (dto.getVictimRequestId() != null &&
-                !dto.getVictimRequestId().equals(distribution.getVictimRequest().getId())) {
+                !dto.getVictimRequestId().equals(distribution.getVictimRequest().getId().toString())) {
 
-            VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
+            VictimRequest victimRequest = victimRequestRepository.findById(UUID.fromString(dto.getVictimRequestId()))
                     .orElseThrow(() -> new CustomException("Victim request not found"));
 
             distribution.setVictimRequest(victimRequest);
@@ -83,7 +81,7 @@ public class AidDistributionServiceImpl implements AidDistributionService {
 
     //Get by ID
     @Override
-    public AidDistributionDTO getAidDistributionById(String id) {
+    public AidDistributionDTO getAidDistributionById(UUID id) {
 
         AidDistribution distribution = aidDistributionRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid distribution not found"));
@@ -103,7 +101,7 @@ public class AidDistributionServiceImpl implements AidDistributionService {
 
     //Delete
     @Override
-    public void deleteAidDistribution(String id) {
+    public void deleteAidDistribution(UUID id) {
 
         AidDistribution distribution = aidDistributionRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid distribution not found"));
@@ -116,10 +114,10 @@ public class AidDistributionServiceImpl implements AidDistributionService {
 
         AidDistributionDTO dto = new AidDistributionDTO();
 
-        dto.setId(distribution.getId());
+        dto.setId(distribution.getId().toString());
         dto.setPackageCount(distribution.getPackageCount());
-        dto.setAidPackageId(distribution.getAidPackage().getId());
-        dto.setVictimRequestId(distribution.getVictimRequest().getId());
+        dto.setAidPackageId(distribution.getAidPackage().getId().toString());
+        dto.setVictimRequestId(distribution.getVictimRequest().getId().toString());
         dto.setCreatedAt(distribution.getCreatedAt());
         dto.setUpdatedAt(distribution.getUpdatedAt());
 

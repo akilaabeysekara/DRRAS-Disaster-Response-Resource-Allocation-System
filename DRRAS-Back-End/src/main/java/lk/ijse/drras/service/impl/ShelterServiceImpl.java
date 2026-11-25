@@ -7,12 +7,12 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.service.ShelterService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,18 +20,16 @@ public class ShelterServiceImpl implements ShelterService {
 
     private final ShelterRepository shelterRepository;
     private final GeoLocationRepository geoLocationRepository;
-    private final IdGenerator idGenerator;
 
     //Create shelter
     @Override
     public ShelterDTO createShelter(ShelterDTO dto) {
 
-        GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new CustomException("Location not found"));
 
         Shelter shelter = new Shelter();
 
-        shelter.setId(idGenerator.generate("shelter", "SHL"));
         shelter.setName(dto.getName());
         shelter.setCapacity(dto.getCapacity());
         shelter.setCurrentOccupancy(dto.getCurrentOccupancy());
@@ -45,7 +43,7 @@ public class ShelterServiceImpl implements ShelterService {
 
     //Update shelter
     @Override
-    public ShelterDTO updateShelter(String id, ShelterDTO dto) {
+    public ShelterDTO updateShelter(UUID id, ShelterDTO dto) {
 
         Shelter shelter = shelterRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Shelter not found"));
@@ -67,9 +65,9 @@ public class ShelterServiceImpl implements ShelterService {
         }
 
         if (dto.getLocationId() != null &&
-                !dto.getLocationId().equals(shelter.getLocation().getId())) {
+                !dto.getLocationId().equals(shelter.getLocation().getId().toString())) {
 
-            GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+            GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                     .orElseThrow(() -> new CustomException("Location not found"));
 
             shelter.setLocation(location);
@@ -82,7 +80,7 @@ public class ShelterServiceImpl implements ShelterService {
 
     //Get by ID
     @Override
-    public ShelterDTO getShelterById(String id) {
+    public ShelterDTO getShelterById(UUID id) {
 
         Shelter shelter = shelterRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Shelter not found"));
@@ -102,7 +100,7 @@ public class ShelterServiceImpl implements ShelterService {
 
     //Delete
     @Override
-    public void deleteShelter(String id) {
+    public void deleteShelter(UUID id) {
 
         Shelter shelter = shelterRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Shelter not found"));
@@ -115,12 +113,12 @@ public class ShelterServiceImpl implements ShelterService {
 
         ShelterDTO dto = new ShelterDTO();
 
-        dto.setId(shelter.getId());
+        dto.setId(shelter.getId().toString());
         dto.setName(shelter.getName());
         dto.setCapacity(shelter.getCapacity());
         dto.setCurrentOccupancy(shelter.getCurrentOccupancy());
         dto.setContactNumber(shelter.getContactNumber());
-        dto.setLocationId(shelter.getLocation().getId());
+        dto.setLocationId(shelter.getLocation().getId().toString());
         dto.setCreatedAt(shelter.getCreatedAt());
         dto.setUpdatedAt(shelter.getUpdatedAt());
 

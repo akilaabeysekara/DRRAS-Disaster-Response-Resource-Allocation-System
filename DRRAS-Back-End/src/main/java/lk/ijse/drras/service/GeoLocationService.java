@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.GeoLocationDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface GeoLocationService {
 
     GeoLocationDTO createGeoLocation(GeoLocationDTO dto);
 
-    GeoLocationDTO updateGeoLocation(String id, GeoLocationDTO dto);
+    GeoLocationDTO updateGeoLocation(UUID id, GeoLocationDTO dto);
 
-    GeoLocationDTO getGeoLocationById(String id);
+    GeoLocationDTO getGeoLocationById(UUID id);
 
     List<GeoLocationDTO> getAllGeoLocations();
 
-    void deleteGeoLocation(String id);
+    void deleteGeoLocation(UUID id);
 }

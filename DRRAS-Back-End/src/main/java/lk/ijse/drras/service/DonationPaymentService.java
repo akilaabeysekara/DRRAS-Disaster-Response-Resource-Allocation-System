@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.DonationPaymentDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface DonationPaymentService {
 
     DonationPaymentDTO createPayment(DonationPaymentDTO dto);
 
-    DonationPaymentDTO updatePayment(String id, DonationPaymentDTO dto);
+    DonationPaymentDTO updatePayment(UUID id, DonationPaymentDTO dto);
 
-    DonationPaymentDTO getPaymentById(String id);
+    DonationPaymentDTO getPaymentById(UUID id);
 
     List<DonationPaymentDTO> getAllPayments();
 
-    void deletePayment(String id);
+    void deletePayment(UUID id);
 }

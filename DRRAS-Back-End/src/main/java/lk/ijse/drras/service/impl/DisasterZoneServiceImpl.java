@@ -9,13 +9,13 @@ import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.DisasterZoneRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.service.DisasterZoneService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -25,23 +25,21 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
     private final DisasterEventRepository disasterEventRepository;
     private final GeoLocationRepository geoLocationRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create disaster zone
     @Override
     public DisasterZoneDTO createDisasterZone(DisasterZoneDTO dto) {
 
         //Validate disaster event exists
-        DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
 
         //Validate location exists
-        GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new CustomException("Location not found"));
 
         DisasterZone disasterZone = modelMapper.map(dto, DisasterZone.class);
 
-        disasterZone.setId(idGenerator.generate("disaster_zone", "DZN"));
         disasterZone.setDisasterEvent(disasterEvent);
         disasterZone.setLocation(location);
 
@@ -52,7 +50,7 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
     //Update disaster zone
     @Override
-    public DisasterZoneDTO updateDisasterZone(String id, DisasterZoneDTO dto) {
+    public DisasterZoneDTO updateDisasterZone(UUID id, DisasterZoneDTO dto) {
 
         DisasterZone disasterZone = disasterZoneRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster zone not found"));
@@ -63,15 +61,15 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
         }
 
         //Update disaster event if provided
-        if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(disasterZone.getDisasterEvent().getId())) {
-            DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(disasterZone.getDisasterEvent().getId().toString())) {
+            DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                     .orElseThrow(() -> new CustomException("Disaster event not found"));
             disasterZone.setDisasterEvent(disasterEvent);
         }
 
         //Update location if provided
-        if (dto.getLocationId() != null && !dto.getLocationId().equals(disasterZone.getLocation().getId())) {
-            GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        if (dto.getLocationId() != null && !dto.getLocationId().equals(disasterZone.getLocation().getId().toString())) {
+            GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                     .orElseThrow(() -> new CustomException("Location not found"));
             disasterZone.setLocation(location);
         }
@@ -83,7 +81,7 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
     //Get disaster zone by ID
     @Override
-    public DisasterZoneDTO getDisasterZoneById(String id) {
+    public DisasterZoneDTO getDisasterZoneById(UUID id) {
 
         DisasterZone disasterZone = disasterZoneRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster zone not found"));
@@ -113,7 +111,7 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
     //Delete disaster zone
     @Override
-    public void deleteDisasterZone(String id) {
+    public void deleteDisasterZone(UUID id) {
 
         DisasterZone disasterZone = disasterZoneRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster zone not found"));
@@ -126,10 +124,10 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
         DisasterZoneDTO dto = new DisasterZoneDTO();
 
-        dto.setId(disasterZone.getId());
+        dto.setId(disasterZone.getId().toString());
         dto.setZoneName(disasterZone.getZoneName());
-        dto.setDisasterEventId(disasterZone.getDisasterEvent().getId());
-        dto.setLocationId(disasterZone.getLocation().getId());
+        dto.setDisasterEventId(disasterZone.getDisasterEvent().getId().toString());
+        dto.setLocationId(disasterZone.getLocation().getId().toString());
         dto.setCreatedAt(disasterZone.getCreatedAt());
         dto.setUpdatedAt(disasterZone.getUpdatedAt());
 

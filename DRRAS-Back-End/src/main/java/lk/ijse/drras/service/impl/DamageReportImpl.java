@@ -7,13 +7,13 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DamageReportRepository;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.service.DamageReportService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,19 +22,17 @@ public class DamageReportImpl implements DamageReportService {
     private final DamageReportRepository damageReportRepository;
     private final DisasterEventRepository disasterEventRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create damage report
     @Override
     public DamageReportDTO createDamageReport(DamageReportDTO dto) {
 
         //Check if disaster event exists
-        DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
 
         DamageReport damageReport = modelMapper.map(dto, DamageReport.class);
 
-        damageReport.setId(idGenerator.generate("damage_report", "DMG"));
         damageReport.setDisasterEvent(disasterEvent);
 
         DamageReport savedDamageReport = damageReportRepository.save(damageReport);
@@ -44,7 +42,7 @@ public class DamageReportImpl implements DamageReportService {
 
     //Update damage report
     @Override
-    public DamageReportDTO updateDamageReport(String id, DamageReportDTO dto) {
+    public DamageReportDTO updateDamageReport(UUID id, DamageReportDTO dto) {
 
         DamageReport damageReport = damageReportRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Damage report not found"));
@@ -67,7 +65,7 @@ public class DamageReportImpl implements DamageReportService {
         }
 
         if (dto.getDisasterEventId() != null) {
-            DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+            DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                     .orElseThrow(() -> new CustomException("Disaster event not found"));
             damageReport.setDisasterEvent(disasterEvent);
         }
@@ -79,7 +77,7 @@ public class DamageReportImpl implements DamageReportService {
 
     //Get damage report by ID
     @Override
-    public DamageReportDTO getDamageReportById(String id) {
+    public DamageReportDTO getDamageReportById(UUID id) {
 
         DamageReport damageReport = damageReportRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Damage report not found"));
@@ -99,7 +97,7 @@ public class DamageReportImpl implements DamageReportService {
 
     //Delete damage report
     @Override
-    public void deleteDamageReport(String id) {
+    public void deleteDamageReport(UUID id) {
 
         DamageReport damageReport = damageReportRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Damage report not found"));
@@ -112,12 +110,12 @@ public class DamageReportImpl implements DamageReportService {
 
         DamageReportDTO dto = new DamageReportDTO();
 
-        dto.setId(damageReport.getId());
+        dto.setId(damageReport.getId().toString());
         dto.setDamageType(damageReport.getDamageType());
         dto.setDescription(damageReport.getDescription());
         dto.setAffectedFacilities(damageReport.getAffectedFacilities());
         dto.setEstimatedCost(damageReport.getEstimatedCost());
-        dto.setDisasterEventId(damageReport.getDisasterEvent().getId());
+        dto.setDisasterEventId(damageReport.getDisasterEvent().getId().toString());
         dto.setCreatedAt(damageReport.getCreatedAt());
         dto.setUpdatedAt(damageReport.getUpdatedAt());
 

@@ -7,12 +7,12 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.InventoryService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,18 +20,16 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final ResourceRepository resourceRepository;
-    private final IdGenerator idGenerator;
 
     //Create inventory
     @Override
     public InventoryDTO createInventory(InventoryDTO dto) {
 
-        Resource resource = resourceRepository.findById(dto.getResourceId())
+        Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
 
         Inventory inventory = new Inventory();
 
-        inventory.setId(idGenerator.generate("inventory", "INV"));
         inventory.setQuantityAvailable(dto.getQuantityAvailable());
         inventory.setResource(resource);
 
@@ -42,7 +40,7 @@ public class InventoryServiceImpl implements InventoryService {
 
     //Update inventory
     @Override
-    public InventoryDTO updateInventory(String id, InventoryDTO dto) {
+    public InventoryDTO updateInventory(UUID id, InventoryDTO dto) {
 
         Inventory inventory = inventoryRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Inventory not found"));
@@ -52,9 +50,9 @@ public class InventoryServiceImpl implements InventoryService {
         }
 
         if (dto.getResourceId() != null &&
-                !dto.getResourceId().equals(inventory.getResource().getId())) {
+                !dto.getResourceId().equals(inventory.getResource().getId().toString())) {
 
-            Resource resource = resourceRepository.findById(dto.getResourceId())
+            Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                     .orElseThrow(() -> new CustomException("Resource not found"));
 
             inventory.setResource(resource);
@@ -67,7 +65,7 @@ public class InventoryServiceImpl implements InventoryService {
 
     //Get by ID
     @Override
-    public InventoryDTO getInventoryById(String id) {
+    public InventoryDTO getInventoryById(UUID id) {
 
         Inventory inventory = inventoryRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Inventory not found"));
@@ -87,7 +85,7 @@ public class InventoryServiceImpl implements InventoryService {
 
     //Delete
     @Override
-    public void deleteInventory(String id) {
+    public void deleteInventory(UUID id) {
 
         Inventory inventory = inventoryRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Inventory not found"));
@@ -100,9 +98,9 @@ public class InventoryServiceImpl implements InventoryService {
 
         InventoryDTO dto = new InventoryDTO();
 
-        dto.setId(inventory.getId());
+        dto.setId(inventory.getId().toString());
         dto.setQuantityAvailable(inventory.getQuantityAvailable());
-        dto.setResourceId(inventory.getResource().getId());
+        dto.setResourceId(inventory.getResource().getId().toString());
 
         return dto;
     }

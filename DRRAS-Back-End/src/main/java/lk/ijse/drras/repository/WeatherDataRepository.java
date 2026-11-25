@@ -2,6 +2,7 @@ package lk.ijse.drras.repository;
 
 import lk.ijse.drras.entity.WeatherData;
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.UUID;
 
-public interface WeatherDataRepository extends JpaRepository<WeatherData, String> {
+public interface WeatherDataRepository extends JpaRepository<WeatherData, UUID> {
 }

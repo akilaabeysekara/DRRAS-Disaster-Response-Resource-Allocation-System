@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/shelter-residents")
@@ -35,7 +36,7 @@ public class ShelterResidentController {
 
     //Get by ID
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<ShelterResidentDTO>> getById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<ShelterResidentDTO>> getById(@PathVariable UUID id) {
 
         ShelterResidentDTO dto = shelterResidentService.getShelterResidentById(id);
 
@@ -65,7 +66,7 @@ public class ShelterResidentController {
 
     //Delete (check-out)
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> delete(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> delete(@PathVariable UUID id) {
 
         shelterResidentService.deleteShelterResident(id);
 

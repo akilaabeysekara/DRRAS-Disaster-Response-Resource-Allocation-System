@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.RescueTeamDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface RescueTeamService {
 
     void saveRescueTeam(RescueTeamDTO dto);
 
-    void updateRescueTeam(String id, RescueTeamDTO dto);
+    void updateRescueTeam(UUID id, RescueTeamDTO dto);
 
-    void deleteRescueTeam(String id);
+    void deleteRescueTeam(UUID id);
 
-    RescueTeamDTO getSelectedRescueTeam(String id);
+    RescueTeamDTO getSelectedRescueTeam(UUID id);
 
     List<RescueTeamDTO> getAllRescueTeams();
 }

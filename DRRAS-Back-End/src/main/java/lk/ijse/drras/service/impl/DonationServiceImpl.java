@@ -7,12 +7,12 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DonationRepository;
 import lk.ijse.drras.repository.DonorRepository;
 import lk.ijse.drras.service.DonationService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,17 +20,15 @@ public class DonationServiceImpl implements DonationService {
 
     private final DonationRepository donationRepository;
     private final DonorRepository donorRepository;
-    private final IdGenerator idGenerator;
 
     //Create donation
     @Override
     public DonationDTO createDonation(DonationDTO dto) {
 
-        Donor donor = donorRepository.findById(dto.getDonorId())
+        Donor donor = donorRepository.findById(UUID.fromString(dto.getDonorId()))
                 .orElseThrow(() -> new CustomException("Donor not found"));
 
         Donation donation = new Donation();
-        donation.setId(idGenerator.generate("donation", "DON"));
         donation.setType(dto.getType());
         donation.setDonor(donor);
 
@@ -41,7 +39,7 @@ public class DonationServiceImpl implements DonationService {
 
     //Update donation
     @Override
-    public DonationDTO updateDonation(String id, DonationDTO dto) {
+    public DonationDTO updateDonation(UUID id, DonationDTO dto) {
 
         Donation donation = donationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donation not found"));
@@ -51,7 +49,7 @@ public class DonationServiceImpl implements DonationService {
         }
 
         if (dto.getDonorId() != null) {
-            Donor donor = donorRepository.findById(dto.getDonorId())
+            Donor donor = donorRepository.findById(UUID.fromString(dto.getDonorId()))
                     .orElseThrow(() -> new CustomException("Donor not found"));
             donation.setDonor(donor);
         }
@@ -63,7 +61,7 @@ public class DonationServiceImpl implements DonationService {
 
     //Get donation by ID
     @Override
-    public DonationDTO getDonationById(String id) {
+    public DonationDTO getDonationById(UUID id) {
 
         Donation donation = donationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donation not found"));
@@ -83,7 +81,7 @@ public class DonationServiceImpl implements DonationService {
 
     //Delete donation
     @Override
-    public void deleteDonation(String id) {
+    public void deleteDonation(UUID id) {
 
         Donation donation = donationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donation not found"));
@@ -96,9 +94,9 @@ public class DonationServiceImpl implements DonationService {
 
         DonationDTO dto = new DonationDTO();
 
-        dto.setId(donation.getId());
+        dto.setId(donation.getId().toString());
         dto.setType(donation.getType());
-        dto.setDonorId(donation.getDonor().getId());
+        dto.setDonorId(donation.getDonor().getId().toString());
 
         return dto;
     }

@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/resources")
@@ -38,7 +39,7 @@ public class ResourceController {
     //Update resource
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<ResourceDTO>> updateResource(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody ResourceDTO dto) {
 
         ResourceDTO updatedResource = resourceService.updateResource(id, dto);
@@ -54,7 +55,7 @@ public class ResourceController {
 
     //Get resource by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<ResourceDTO>> getResourceById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<ResourceDTO>> getResourceById(@PathVariable UUID id) {
 
         ResourceDTO resource = resourceService.getResourceById(id);
 
@@ -84,7 +85,7 @@ public class ResourceController {
 
     //Delete resource
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteResource(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteResource(@PathVariable UUID id) {
 
         resourceService.deleteResource(id);
 

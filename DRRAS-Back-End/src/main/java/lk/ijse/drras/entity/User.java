@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -16,8 +17,9 @@ import org.hibernate.type.SqlTypes;
 public class User extends BaseEntity {
 
     @Id
-    @Column(nullable = false, unique = true)
-    private String id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, unique = true, updatable = false)
+    private UUID id;
 
     @Column(nullable = false, unique = true, length = 50)
     private String username;

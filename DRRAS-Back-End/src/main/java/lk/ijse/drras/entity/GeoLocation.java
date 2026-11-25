@@ -3,6 +3,7 @@ package lk.ijse.drras.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -10,8 +11,9 @@ import lombok.Setter;
 public class GeoLocation extends BaseEntity {
 
     @Id
-    @Column(nullable = false, unique = true)
-    private String id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(nullable = false, unique = true, updatable = false)
+    private UUID id;
 
     @Column(nullable = false)
     private Double latitude;

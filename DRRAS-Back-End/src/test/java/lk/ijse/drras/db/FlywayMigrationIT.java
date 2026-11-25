@@ -16,9 +16,9 @@ import java.sql.ResultSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The Spring context starts only when Flyway has migrated the empty Testcontainers database
- * and Hibernate validation has accepted that schema. A missing migration or a schema mismatch
- * fails context startup, so this test never reaches its assertions in that case.
+ * The private container is migrated before startup. The Spring context then validates that
+ * completed history and Hibernate accepts the schema. A pending or failed migration, or a
+ * schema mismatch, fails context startup before these assertions.
  */
 class FlywayMigrationIT extends MySqlIntegrationTest {
 
@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("1");
-        assertThat(current.getDescription()).isEqualTo("baseline schema");
+        assertThat(current.getVersion().getVersion()).isEqualTo("2");
+        assertThat(current.getDescription()).isEqualTo("uuid primary keys");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())

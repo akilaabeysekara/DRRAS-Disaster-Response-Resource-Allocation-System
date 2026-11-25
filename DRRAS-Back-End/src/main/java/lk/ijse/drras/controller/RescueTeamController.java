@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/rescue-teams")
@@ -30,7 +31,7 @@ public class RescueTeamController {
 
     @PutMapping("/{id}")
     public ResponseEntity<?> updateRescueTeam(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody RescueTeamDTO dto
     ) {
 
@@ -43,7 +44,7 @@ public class RescueTeamController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRescueTeam(
-            @PathVariable String id
+            @PathVariable UUID id
     ) {
 
         rescueTeamService.deleteRescueTeam(id);
@@ -55,7 +56,7 @@ public class RescueTeamController {
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getSelectedRescueTeam(
-            @PathVariable String id
+            @PathVariable UUID id
     ) {
 
         return ResponseEntity.ok(

@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/disaster-events")
@@ -37,7 +38,7 @@ public class DisasterEventController {
     //Update disaster event
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<DisasterEventDTO>> updateDisasterEvent(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody DisasterEventDTO dto) {
 
         DisasterEventDTO updatedDisasterEvent = disasterEventService.updateDisasterEvent(id, dto);
@@ -53,7 +54,7 @@ public class DisasterEventController {
 
     //Get disaster event by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DisasterEventDTO>> getDisasterEventById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<DisasterEventDTO>> getDisasterEventById(@PathVariable UUID id) {
 
         DisasterEventDTO disasterEvent = disasterEventService.getDisasterEventById(id);
 
@@ -98,7 +99,7 @@ public class DisasterEventController {
 
     //Delete disaster event
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteDisasterEvent(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteDisasterEvent(@PathVariable UUID id) {
 
         disasterEventService.deleteDisasterEvent(id);
 

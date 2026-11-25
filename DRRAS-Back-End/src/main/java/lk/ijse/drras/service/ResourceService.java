@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.ResourceDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface ResourceService {
 
     ResourceDTO createResource(ResourceDTO dto);
 
-    ResourceDTO updateResource(String id, ResourceDTO dto);
+    ResourceDTO updateResource(UUID id, ResourceDTO dto);
 
-    ResourceDTO getResourceById(String id);
+    ResourceDTO getResourceById(UUID id);
 
     List<ResourceDTO> getAllResources();
 
-    void deleteResource(String id);
+    void deleteResource(UUID id);
 }

@@ -7,12 +7,12 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.repository.ShelterResidentRepository;
 import lk.ijse.drras.service.ShelterResidentService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -20,13 +20,12 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
 
     private final ShelterResidentRepository shelterResidentRepository;
     private final ShelterRepository shelterRepository;
-    private final IdGenerator idGenerator;
 
     //Create resident
     @Override
     public ShelterResidentDTO createShelterResident(ShelterResidentDTO dto) {
 
-        Shelter shelter = shelterRepository.findById(dto.getShelterId())
+        Shelter shelter = shelterRepository.findById(UUID.fromString(dto.getShelterId()))
                 .orElseThrow(() -> new CustomException("Shelter not found"));
 
         //🔥 Important rule: capacity check
@@ -36,7 +35,6 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
 
         ShelterResident resident = new ShelterResident();
 
-        resident.setId(idGenerator.generate("shelter_resident", "SHR"));
         resident.setName(dto.getName());
         resident.setCheckInTime(dto.getCheckInTime());
         resident.setShelter(shelter);
@@ -51,7 +49,7 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
 
     //Get by ID
     @Override
-    public ShelterResidentDTO getShelterResidentById(String id) {
+    public ShelterResidentDTO getShelterResidentById(UUID id) {
 
         ShelterResident resident = shelterResidentRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Resident not found"));
@@ -71,7 +69,7 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
 
     //Delete (checkout)
     @Override
-    public void deleteShelterResident(String id) {
+    public void deleteShelterResident(UUID id) {
 
         ShelterResident resident = shelterResidentRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Resident not found"));
@@ -88,10 +86,10 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
 
         ShelterResidentDTO dto = new ShelterResidentDTO();
 
-        dto.setId(resident.getId());
+        dto.setId(resident.getId().toString());
         dto.setName(resident.getName());
         dto.setCheckInTime(resident.getCheckInTime());
-        dto.setShelterId(resident.getShelter().getId());
+        dto.setShelterId(resident.getShelter().getId().toString());
         dto.setCreatedAt(resident.getCreatedAt());
         dto.setUpdatedAt(resident.getUpdatedAt());
 

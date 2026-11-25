@@ -7,13 +7,13 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.AlertRepository;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.service.AlertService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,17 +22,15 @@ public class AlertServiceImpl implements AlertService {
     private final AlertRepository alertRepository;
     private final DisasterEventRepository disasterEventRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     @Override
     public AlertDTO createAlert(AlertDTO dto) {
 
         // Verify disaster event exists
-        DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
 
         Alert alert = modelMapper.map(dto, Alert.class);
-        alert.setId(idGenerator.generate("alert", "ALT"));
         alert.setDisasterEvent(disasterEvent);
 
         // Set default active state if not provided
@@ -45,16 +43,16 @@ public class AlertServiceImpl implements AlertService {
     }
 
     @Override
-    public AlertDTO updateAlert(String id, AlertDTO dto) {
+    public AlertDTO updateAlert(UUID id, AlertDTO dto) {
 
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Alert not found"));
 
         // Update disaster event if changed
         if (dto.getDisasterEventId() != null &&
-                !dto.getDisasterEventId().equals(alert.getDisasterEvent().getId())) {
+                !dto.getDisasterEventId().equals(alert.getDisasterEvent().getId().toString())) {
 
-            DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+            DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                     .orElseThrow(() -> new CustomException("Disaster event not found"));
 
             alert.setDisasterEvent(disasterEvent);
@@ -82,7 +80,7 @@ public class AlertServiceImpl implements AlertService {
     }
 
     @Override
-    public AlertDTO getAlertById(String id) {
+    public AlertDTO getAlertById(UUID id) {
 
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Alert not found"));
@@ -109,7 +107,7 @@ public class AlertServiceImpl implements AlertService {
     }
 
     @Override
-    public void deleteAlert(String id) {
+    public void deleteAlert(UUID id) {
 
         Alert alert = alertRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Alert not found"));
@@ -121,11 +119,11 @@ public class AlertServiceImpl implements AlertService {
     private AlertDTO convertToDTO(Alert alert) {
 
         AlertDTO dto = new AlertDTO();
-        dto.setId(alert.getId());
+        dto.setId(alert.getId().toString());
         dto.setTitle(alert.getTitle());
         dto.setMessage(alert.getMessage());
         dto.setSeverity(alert.getSeverity());
-        dto.setDisasterEventId(alert.getDisasterEvent().getId());
+        dto.setDisasterEventId(alert.getDisasterEvent().getId().toString());
         dto.setActive(alert.getActive());
         dto.setCreatedAt(alert.getCreatedAt());
         dto.setUpdatedAt(alert.getUpdatedAt());

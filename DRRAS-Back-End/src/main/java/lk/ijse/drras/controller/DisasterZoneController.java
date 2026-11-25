@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/disaster-zones")
@@ -38,7 +39,7 @@ public class                                                                    
     //Update disaster zone
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<DisasterZoneDTO>> updateDisasterZone(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody DisasterZoneDTO dto) {
 
         DisasterZoneDTO updatedDisasterZone = disasterZoneService.updateDisasterZone(id, dto);
@@ -54,7 +55,7 @@ public class                                                                    
 
     //Get disaster zone by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DisasterZoneDTO>> getDisasterZoneById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<DisasterZoneDTO>> getDisasterZoneById(@PathVariable UUID id) {
 
         DisasterZoneDTO disasterZone = disasterZoneService.getDisasterZoneById(id);
 
@@ -99,7 +100,7 @@ public class                                                                    
 
     //Delete disaster zone
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteDisasterZone(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteDisasterZone(@PathVariable UUID id) {
 
         disasterZoneService.deleteDisasterZone(id);
 

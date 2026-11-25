@@ -11,13 +11,13 @@ import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.VictimRequestService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -28,23 +28,21 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final GeoLocationRepository geoLocationRepository;
     private final SeverityScoringService severityScoringService;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create victim request
     @Override
     public VictimRequestDTO createVictimRequest(VictimRequestDTO dto) {
 
         //Validate disaster event exists
-        DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
 
         //Validate location exists
-        GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new CustomException("Location not found"));
 
         VictimRequest victimRequest = modelMapper.map(dto, VictimRequest.class);
 
-        victimRequest.setId(idGenerator.generate("victim_request", "VRQ"));
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
 
@@ -67,7 +65,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
     //Update victim request
     @Override
-    public VictimRequestDTO updateVictimRequest(String id, VictimRequestDTO dto) {
+    public VictimRequestDTO updateVictimRequest(UUID id, VictimRequestDTO dto) {
 
         VictimRequest victimRequest = victimRequestRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Victim request not found"));
@@ -112,15 +110,15 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         }
 
         //Update disaster event if provided
-        if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(victimRequest.getDisasterEvent().getId())) {
-            DisasterEvent disasterEvent = disasterEventRepository.findById(dto.getDisasterEventId())
+        if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(victimRequest.getDisasterEvent().getId().toString())) {
+            DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
                     .orElseThrow(() -> new CustomException("Disaster event not found"));
             victimRequest.setDisasterEvent(disasterEvent);
         }
 
         //Update location if provided
-        if (dto.getLocationId() != null && !dto.getLocationId().equals(victimRequest.getLocation().getId())) {
-            GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        if (dto.getLocationId() != null && !dto.getLocationId().equals(victimRequest.getLocation().getId().toString())) {
+            GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                     .orElseThrow(() -> new CustomException("Location not found"));
             victimRequest.setLocation(location);
         }
@@ -145,7 +143,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
     //Get victim request by ID
     @Override
-    public VictimRequestDTO getVictimRequestById(String id) {
+    public VictimRequestDTO getVictimRequestById(UUID id) {
 
         VictimRequest victimRequest = victimRequestRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Victim request not found"));
@@ -165,7 +163,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
     //Delete victim request
     @Override
-    public void deleteVictimRequest(String id) {
+    public void deleteVictimRequest(UUID id) {
 
         VictimRequest victimRequest = victimRequestRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Victim request not found"));
@@ -178,7 +176,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         VictimRequestDTO dto = new VictimRequestDTO();
 
-        dto.setId(victimRequest.getId());
+        dto.setId(victimRequest.getId().toString());
         dto.setEmergencyType(victimRequest.getEmergencyType());
         dto.setAssistanceType(victimRequest.getAssistanceType());
         dto.setDescription(victimRequest.getDescription());
@@ -189,8 +187,8 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setSeverityScore(victimRequest.getSeverityScore());
         dto.setPriorityLevel(victimRequest.getPriorityLevel());
         dto.setStatus(victimRequest.getStatus());
-        dto.setDisasterEventId(victimRequest.getDisasterEvent().getId());
-        dto.setLocationId(victimRequest.getLocation().getId());
+        dto.setDisasterEventId(victimRequest.getDisasterEvent().getId().toString());
+        dto.setLocationId(victimRequest.getLocation().getId().toString());
         dto.setCreatedAt(victimRequest.getCreatedAt());
         dto.setUpdatedAt(victimRequest.getUpdatedAt());
 

@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/damage-reports")
@@ -38,7 +39,7 @@ public class DamageReportController {
     //Update damage report
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<DamageReportDTO>> updateDamageReport(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody DamageReportDTO dto) {
 
         DamageReportDTO updatedDamageReport = damageReportService.updateDamageReport(id, dto);
@@ -54,7 +55,7 @@ public class DamageReportController {
 
     //Get damage report by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DamageReportDTO>> getDamageReportById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<DamageReportDTO>> getDamageReportById(@PathVariable UUID id) {
 
         DamageReportDTO damageReport = damageReportService.getDamageReportById(id);
 
@@ -84,7 +85,7 @@ public class DamageReportController {
 
     //Delete damage report
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteDamageReport(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteDamageReport(@PathVariable UUID id) {
 
         damageReportService.deleteDamageReport(id);
 

@@ -5,20 +5,19 @@ import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.ResourceService;
-import lk.ijse.drras.util.IdGenerator;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class ResourceServiceImpl implements ResourceService {
 
     private final ResourceRepository resourceRepository;
-    private final IdGenerator idGenerator;
 
     //Create resource
     @Override
@@ -26,7 +25,6 @@ public class ResourceServiceImpl implements ResourceService {
 
         Resource resource = new Resource();
 
-        resource.setId(idGenerator.generate("resource", "RES"));
         resource.setName(dto.getName());
         resource.setUnit(dto.getUnit());
         resource.setType(dto.getType());
@@ -38,7 +36,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     //Update resource
     @Override
-    public ResourceDTO updateResource(String id, ResourceDTO dto) {
+    public ResourceDTO updateResource(UUID id, ResourceDTO dto) {
 
         Resource resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Resource not found"));
@@ -62,7 +60,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     //Get resource by ID
     @Override
-    public ResourceDTO getResourceById(String id) {
+    public ResourceDTO getResourceById(UUID id) {
 
         Resource resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Resource not found"));
@@ -82,7 +80,7 @@ public class ResourceServiceImpl implements ResourceService {
 
     //Delete resource
     @Override
-    public void deleteResource(String id) {
+    public void deleteResource(UUID id) {
 
         Resource resource = resourceRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Resource not found"));
@@ -95,7 +93,7 @@ public class ResourceServiceImpl implements ResourceService {
 
         ResourceDTO dto = new ResourceDTO();
 
-        dto.setId(resource.getId());
+        dto.setId(resource.getId().toString());
         dto.setName(resource.getName());
         dto.setUnit(resource.getUnit());
         dto.setType(resource.getType());

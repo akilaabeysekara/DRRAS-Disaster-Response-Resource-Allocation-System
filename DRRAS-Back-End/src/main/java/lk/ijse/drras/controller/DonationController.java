@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/donations")
@@ -36,7 +37,7 @@ public class DonationController {
     //Update donation
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<DonationDTO>> updateDonation(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody DonationDTO dto) {
 
         DonationDTO updated = donationService.updateDonation(id, dto);
@@ -52,7 +53,7 @@ public class DonationController {
 
     //Get by ID
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DonationDTO>> getDonationById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<DonationDTO>> getDonationById(@PathVariable UUID id) {
 
         DonationDTO donation = donationService.getDonationById(id);
 
@@ -82,7 +83,7 @@ public class DonationController {
 
     //Delete
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteDonation(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteDonation(@PathVariable UUID id) {
 
         donationService.deleteDonation(id);
 

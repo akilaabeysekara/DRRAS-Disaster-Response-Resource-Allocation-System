@@ -9,12 +9,12 @@ import lk.ijse.drras.repository.AidPackageItemRepository;
 import lk.ijse.drras.repository.AidPackageRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.AidPackageItemService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,21 +23,19 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
     private final AidPackageItemRepository aidPackageItemRepository;
     private final AidPackageRepository aidPackageRepository;
     private final ResourceRepository resourceRepository;
-    private final IdGenerator idGenerator;
 
     //Create
     @Override
     public AidPackageItemDTO createAidPackageItem(AidPackageItemDTO dto) {
 
-        AidPackage aidPackage = aidPackageRepository.findById(dto.getAidPackageId())
+        AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
                 .orElseThrow(() -> new CustomException("Aid package not found"));
 
-        Resource resource = resourceRepository.findById(dto.getResourceId())
+        Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
 
         AidPackageItem item = new AidPackageItem();
 
-        item.setId(idGenerator.generate("aid_package_item", "API"));
 //        System.out.println("Generated ID: " + item.getId());
         item.setQuantity(dto.getQuantity());
         item.setAidPackage(aidPackage);
@@ -50,7 +48,7 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
 
     //Update
     @Override
-    public AidPackageItemDTO updateAidPackageItem(String id, AidPackageItemDTO dto) {
+    public AidPackageItemDTO updateAidPackageItem(UUID id, AidPackageItemDTO dto) {
 
         AidPackageItem item = aidPackageItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package item not found"));
@@ -60,18 +58,18 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
         }
 
         if (dto.getAidPackageId() != null &&
-                !dto.getAidPackageId().equals(item.getAidPackage().getId())) {
+                !dto.getAidPackageId().equals(item.getAidPackage().getId().toString())) {
 
-            AidPackage aidPackage = aidPackageRepository.findById(dto.getAidPackageId())
+            AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
                     .orElseThrow(() -> new CustomException("Aid package not found"));
 
             item.setAidPackage(aidPackage);
         }
 
         if (dto.getResourceId() != null &&
-                !dto.getResourceId().equals(item.getResource().getId())) {
+                !dto.getResourceId().equals(item.getResource().getId().toString())) {
 
-            Resource resource = resourceRepository.findById(dto.getResourceId())
+            Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                     .orElseThrow(() -> new CustomException("Resource not found"));
 
             item.setResource(resource);
@@ -84,7 +82,7 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
 
     //Get by ID
     @Override
-    public AidPackageItemDTO getAidPackageItemById(String id) {
+    public AidPackageItemDTO getAidPackageItemById(UUID id) {
 
         AidPackageItem item = aidPackageItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package item not found"));
@@ -104,7 +102,7 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
 
     //Delete
     @Override
-    public void deleteAidPackageItem(String id) {
+    public void deleteAidPackageItem(UUID id) {
 
         AidPackageItem item = aidPackageItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package item not found"));
@@ -117,10 +115,10 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
 
         AidPackageItemDTO dto = new AidPackageItemDTO();
 
-        dto.setId(item.getId());
+        dto.setId(item.getId().toString());
         dto.setQuantity(item.getQuantity());
-        dto.setAidPackageId(item.getAidPackage().getId());
-        dto.setResourceId(item.getResource().getId());
+        dto.setAidPackageId(item.getAidPackage().getId().toString());
+        dto.setResourceId(item.getResource().getId().toString());
         dto.setCreatedAt(item.getCreatedAt());
         dto.setUpdatedAt(item.getUpdatedAt());
 

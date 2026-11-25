@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -40,7 +41,7 @@ public class UserController {
     //Update user
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<UserDTO>> updateUser(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody UserDTO dto) {
 
         UserDTO updatedUser = userService.updateUser(id, dto);
@@ -56,7 +57,7 @@ public class UserController {
 
     //Get user by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<UserDTO>> getUserById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<UserDTO>> getUserById(@PathVariable UUID id) {
 
         UserDTO user = userService.getUserById(id);
 
@@ -86,7 +87,7 @@ public class UserController {
 
     //Delete user
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteUser(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteUser(@PathVariable UUID id) {
 
         userService.deleteUser(id);
 

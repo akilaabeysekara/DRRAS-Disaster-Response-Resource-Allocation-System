@@ -20,11 +20,9 @@ public class RescueMissionDTO {
     private String notes;
 
     @NotBlank(message = "Rescue team ID is required")
-    @Size(min = 7, max = 10, message = "Invalid rescue team ID")
     private String rescueTeamId;
 
     @NotBlank(message = "Victim request ID is required")
-    @Size(min = 7, max = 10, message = "Invalid victim request ID")
     private String victimRequestId;
 
     private LocalDateTime createdAt;

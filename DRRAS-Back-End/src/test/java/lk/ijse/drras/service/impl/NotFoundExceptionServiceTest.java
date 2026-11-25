@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
@@ -27,46 +28,47 @@ class NotFoundExceptionServiceTest {
     @Mock private GeoLocationRepository geoLocationRepository;
 
     private final ModelMapper modelMapper = new ModelMapper();
+    private final UUID missingId = UUID.fromString("123e4567-e89b-42d3-a456-426614174000");
 
     @Test
     void rescueTeamNotFound() {
-        when(rescueTeamRepository.findById("RST9999")).thenReturn(Optional.empty());
+        when(rescueTeamRepository.findById(missingId)).thenReturn(Optional.empty());
         RescueTeamServiceImpl service = new RescueTeamServiceImpl(rescueTeamRepository, modelMapper);
 
-        assertThatThrownBy(() -> service.getSelectedRescueTeam("RST9999"))
+        assertThatThrownBy(() -> service.getSelectedRescueTeam(missingId))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Rescue Team Not Found");
     }
 
     @Test
     void rescueMissionNotFound() {
-        when(rescueMissionRepository.findById("RMS9999")).thenReturn(Optional.empty());
+        when(rescueMissionRepository.findById(missingId)).thenReturn(Optional.empty());
         RescueMissionServiceImpl service = new RescueMissionServiceImpl(
                 rescueMissionRepository, rescueTeamRepository, victimRequestRepository, modelMapper);
 
-        assertThatThrownBy(() -> service.updateRescueMission("RMS9999", new RescueMissionDTO()))
+        assertThatThrownBy(() -> service.updateRescueMission(missingId, new RescueMissionDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Rescue Mission Not Found");
     }
 
     @Test
     void rescueUpdateNotFound() {
-        when(rescueUpdateRepository.findById("RUP999")).thenReturn(Optional.empty());
+        when(rescueUpdateRepository.findById(missingId)).thenReturn(Optional.empty());
         RescueUpdateServiceImpl service = new RescueUpdateServiceImpl(
                 rescueUpdateRepository, rescueMissionRepository, modelMapper);
 
-        assertThatThrownBy(() -> service.updateRescueUpdate("RUP999", new RescueUpdateDTO()))
+        assertThatThrownBy(() -> service.updateRescueUpdate(missingId, new RescueUpdateDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Rescue Update Not Found");
     }
 
     @Test
     void weatherDataNotFound() {
-        when(weatherDataRepository.findById("WDT999")).thenReturn(Optional.empty());
+        when(weatherDataRepository.findById(missingId)).thenReturn(Optional.empty());
         WeatherDataServiceImpl service = new WeatherDataServiceImpl(
                 weatherDataRepository, geoLocationRepository, modelMapper);
 
-        assertThatThrownBy(() -> service.updateWeatherData("WDT999", new WeatherDataDTO()))
+        assertThatThrownBy(() -> service.updateWeatherData(missingId, new WeatherDataDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Weather Data Not Found");
     }

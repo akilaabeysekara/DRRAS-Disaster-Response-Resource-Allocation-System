@@ -5,19 +5,18 @@ import lk.ijse.drras.entity.AidPackage;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.AidPackageRepository;
 import lk.ijse.drras.service.AidPackageService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AidPackageServiceImpl implements AidPackageService {
 
     private final AidPackageRepository aidPackageRepository;
-    private final IdGenerator idGenerator;
 
     //Create aid package
     @Override
@@ -25,7 +24,6 @@ public class AidPackageServiceImpl implements AidPackageService {
 
         AidPackage aidPackage = new AidPackage();
 
-        aidPackage.setId(idGenerator.generate("aid_package", "APK"));
         aidPackage.setName(dto.getName());
         aidPackage.setType(dto.getType());
         aidPackage.setDescription(dto.getDescription());
@@ -37,7 +35,7 @@ public class AidPackageServiceImpl implements AidPackageService {
 
     //Update aid package
     @Override
-    public AidPackageDTO updateAidPackage(String id, AidPackageDTO dto) {
+    public AidPackageDTO updateAidPackage(UUID id, AidPackageDTO dto) {
 
         AidPackage aidPackage = aidPackageRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package not found"));
@@ -61,7 +59,7 @@ public class AidPackageServiceImpl implements AidPackageService {
 
     //Get by ID
     @Override
-    public AidPackageDTO getAidPackageById(String id) {
+    public AidPackageDTO getAidPackageById(UUID id) {
 
         AidPackage aidPackage = aidPackageRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package not found"));
@@ -81,7 +79,7 @@ public class AidPackageServiceImpl implements AidPackageService {
 
     //Delete
     @Override
-    public void deleteAidPackage(String id) {
+    public void deleteAidPackage(UUID id) {
 
         AidPackage aidPackage = aidPackageRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package not found"));
@@ -94,7 +92,7 @@ public class AidPackageServiceImpl implements AidPackageService {
 
         AidPackageDTO dto = new AidPackageDTO();
 
-        dto.setId(aidPackage.getId());
+        dto.setId(aidPackage.getId().toString());
         dto.setName(aidPackage.getName());
         dto.setType(aidPackage.getType());
         dto.setDescription(aidPackage.getDescription());

@@ -14,6 +14,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,25 +30,11 @@ public class RescueMissionServiceImpl implements RescueMissionService {
 
         RescueMission rescueMission = modelMapper.map(dto, RescueMission.class);
 
-        //Generate ID
-        String lastId = rescueMissionRepository.findAll()
-                .stream()
-                .map(RescueMission::getId)
-                .sorted()
-                .reduce((first, second) -> second)
-                .orElse(null);
 
-        if (lastId == null) {
-            rescueMission.setId("RMS0001");
-        } else {
-            int lastNumber = Integer.parseInt(lastId.substring(3));
-            rescueMission.setId(String.format("RMS%04d", lastNumber + 1));
-        }
-
-        RescueTeam rescueTeam = rescueTeamRepository.findById(dto.getRescueTeamId())
+        RescueTeam rescueTeam = rescueTeamRepository.findById(UUID.fromString(dto.getRescueTeamId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
-        VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
+        VictimRequest victimRequest = victimRequestRepository.findById(UUID.fromString(dto.getVictimRequestId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Victim Request Not Found"));
 
         rescueMission.setRescueTeam(rescueTeam);
@@ -57,7 +44,7 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     }
 
     @Override
-    public void updateRescueMission(String id, RescueMissionDTO dto) {
+    public void updateRescueMission(UUID id, RescueMissionDTO dto) {
 
         RescueMission rescueMission = rescueMissionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
@@ -65,10 +52,10 @@ public class RescueMissionServiceImpl implements RescueMissionService {
         rescueMission.setStatus(dto.getStatus());
         rescueMission.setNotes(dto.getNotes());
 
-        RescueTeam rescueTeam = rescueTeamRepository.findById(dto.getRescueTeamId())
+        RescueTeam rescueTeam = rescueTeamRepository.findById(UUID.fromString(dto.getRescueTeamId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Team Not Found"));
 
-        VictimRequest victimRequest = victimRequestRepository.findById(dto.getVictimRequestId())
+        VictimRequest victimRequest = victimRequestRepository.findById(UUID.fromString(dto.getVictimRequestId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Victim Request Not Found"));
 
         rescueMission.setRescueTeam(rescueTeam);
@@ -78,21 +65,21 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     }
 
     @Override
-    public void deleteRescueMission(String id) {
+    public void deleteRescueMission(UUID id) {
 
         rescueMissionRepository.deleteById(id);
     }
 
     @Override
-    public RescueMissionDTO getSelectedRescueMission(String id) {
+    public RescueMissionDTO getSelectedRescueMission(UUID id) {
 
         RescueMission rescueMission = rescueMissionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         RescueMissionDTO dto = modelMapper.map(rescueMission, RescueMissionDTO.class);
 
-        dto.setRescueTeamId(rescueMission.getRescueTeam().getId());
-        dto.setVictimRequestId(rescueMission.getVictimRequest().getId());
+        dto.setRescueTeamId(rescueMission.getRescueTeam().getId().toString());
+        dto.setVictimRequestId(rescueMission.getVictimRequest().getId().toString());
 
         return dto;
     }
@@ -104,8 +91,8 @@ public class RescueMissionServiceImpl implements RescueMissionService {
 
             RescueMissionDTO dto = modelMapper.map(rescueMission, RescueMissionDTO.class);
 
-            dto.setRescueTeamId(rescueMission.getRescueTeam().getId());
-            dto.setVictimRequestId(rescueMission.getVictimRequest().getId());
+            dto.setRescueTeamId(rescueMission.getRescueTeam().getId().toString());
+            dto.setVictimRequestId(rescueMission.getVictimRequest().getId().toString());
 
             return dto;
 

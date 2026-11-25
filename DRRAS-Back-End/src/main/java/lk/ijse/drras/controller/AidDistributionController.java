@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/aid-distributions")
@@ -35,7 +36,7 @@ public class AidDistributionController {
     //Update
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<AidDistributionDTO>> updateAidDistribution(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody AidDistributionDTO dto) {
 
         return ResponseEntity.ok(
@@ -49,7 +50,7 @@ public class AidDistributionController {
 
     //Get by ID
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<AidDistributionDTO>> getById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<AidDistributionDTO>> getById(@PathVariable UUID id) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
@@ -75,7 +76,7 @@ public class AidDistributionController {
 
     //Delete
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> delete(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> delete(@PathVariable UUID id) {
 
         aidDistributionService.deleteAidDistribution(id);
 

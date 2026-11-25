@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.VictimRequestDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface VictimRequestService {
 
     VictimRequestDTO createVictimRequest(VictimRequestDTO dto);
 
-    VictimRequestDTO updateVictimRequest(String id, VictimRequestDTO dto);
+    VictimRequestDTO updateVictimRequest(UUID id, VictimRequestDTO dto);
 
-    VictimRequestDTO getVictimRequestById(String id);
+    VictimRequestDTO getVictimRequestById(UUID id);
 
     List<VictimRequestDTO> getAllVictimRequests();
 
-    void deleteVictimRequest(String id);
+    void deleteVictimRequest(UUID id);
 }

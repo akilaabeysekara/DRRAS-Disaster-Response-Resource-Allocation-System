@@ -7,7 +7,6 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.UserRepository;
 
 
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final IdGenerator idGenerator;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
 
@@ -47,7 +46,6 @@ public class UserServiceImpl implements UserService {
 
         User user = modelMapper.map(dto, User.class);
 
-        user.setId(idGenerator.generate("users", "USR"));
 
         //Encrypt password
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
@@ -62,7 +60,7 @@ public class UserServiceImpl implements UserService {
 
     //Update user
     @Override
-    public UserDTO updateUser(String id, UserDTO dto) {
+    public UserDTO updateUser(UUID id, UserDTO dto) {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new CustomException("User not found"));
@@ -124,7 +122,7 @@ public class UserServiceImpl implements UserService {
 
     //Get user by ID
     @Override
-    public UserDTO getUserById(String id) {
+    public UserDTO getUserById(UUID id) {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new CustomException("User not found"));
@@ -144,7 +142,7 @@ public class UserServiceImpl implements UserService {
 
     //Delete user
     @Override
-    public void deleteUser(String id) {
+    public void deleteUser(UUID id) {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new CustomException("User not found"));
@@ -157,7 +155,7 @@ public class UserServiceImpl implements UserService {
 
         UserDTO dto = new UserDTO();
 
-        dto.setId(user.getId());
+        dto.setId(user.getId().toString());
         dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());

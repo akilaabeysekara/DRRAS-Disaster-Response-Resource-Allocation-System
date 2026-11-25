@@ -5,13 +5,13 @@ import lk.ijse.drras.entity.Donor;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DonorRepository;
 import lk.ijse.drras.service.DonorService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +19,6 @@ public class DonorServiceImpl implements DonorService {
 
     private final DonorRepository donorRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create donor
     @Override
@@ -31,7 +30,6 @@ public class DonorServiceImpl implements DonorService {
 
         Donor donor = modelMapper.map(dto, Donor.class);
 
-        donor.setId(idGenerator.generate("donor", "DNR"));
 
         Donor savedDonor = donorRepository.save(donor);
 
@@ -40,7 +38,7 @@ public class DonorServiceImpl implements DonorService {
 
     //Update donor
     @Override
-    public DonorDTO updateDonor(String id, DonorDTO dto) {
+    public DonorDTO updateDonor(UUID id, DonorDTO dto) {
 
         Donor donor = donorRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donor not found"));
@@ -69,7 +67,7 @@ public class DonorServiceImpl implements DonorService {
 
     //Get donor by ID
     @Override
-    public DonorDTO getDonorById(String id) {
+    public DonorDTO getDonorById(UUID id) {
 
         Donor donor = donorRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donor not found"));
@@ -89,7 +87,7 @@ public class DonorServiceImpl implements DonorService {
 
     //Delete donor
     @Override
-    public void deleteDonor(String id) {
+    public void deleteDonor(UUID id) {
 
         Donor donor = donorRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donor not found"));

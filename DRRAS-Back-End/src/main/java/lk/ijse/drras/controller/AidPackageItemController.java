@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/aid-package-items")
@@ -36,7 +37,7 @@ public class AidPackageItemController {
     //Update
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<AidPackageItemDTO>> update(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody AidPackageItemDTO dto) {
 
         AidPackageItemDTO updated = aidPackageItemService.updateAidPackageItem(id, dto);
@@ -52,7 +53,7 @@ public class AidPackageItemController {
 
     //Get by ID
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<AidPackageItemDTO>> getById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<AidPackageItemDTO>> getById(@PathVariable UUID id) {
 
         AidPackageItemDTO item = aidPackageItemService.getAidPackageItemById(id);
 
@@ -82,7 +83,7 @@ public class AidPackageItemController {
 
     //Delete
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> delete(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> delete(@PathVariable UUID id) {
 
         aidPackageItemService.deleteAidPackageItem(id);
 

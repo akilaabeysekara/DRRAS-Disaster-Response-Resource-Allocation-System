@@ -7,13 +7,13 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DonationPaymentRepository;
 import lk.ijse.drras.repository.DonationRepository;
 import lk.ijse.drras.service.DonationPaymentService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,18 +22,16 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
     private final DonationPaymentRepository paymentRepository;
     private final DonationRepository donationRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create payment
     @Override
     public DonationPaymentDTO createPayment(DonationPaymentDTO dto) {
 
-        Donation donation = donationRepository.findById(dto.getDonationId())
+        Donation donation = donationRepository.findById(UUID.fromString(dto.getDonationId()))
                 .orElseThrow(() -> new CustomException("Donation not found"));
 
         DonationPayment payment = modelMapper.map(dto, DonationPayment.class);
 
-        payment.setId(idGenerator.generate("donation_payment", "PAY"));
         payment.setDonation(donation);
 
         DonationPayment saved = paymentRepository.save(payment);
@@ -43,7 +41,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
     //Update payment
     @Override
-    public DonationPaymentDTO updatePayment(String id, DonationPaymentDTO dto) {
+    public DonationPaymentDTO updatePayment(UUID id, DonationPaymentDTO dto) {
 
         DonationPayment payment = paymentRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Payment not found"));
@@ -65,9 +63,9 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
         }
 
         if (dto.getDonationId() != null &&
-                !dto.getDonationId().equals(payment.getDonation().getId())) {
+                !dto.getDonationId().equals(payment.getDonation().getId().toString())) {
 
-            Donation donation = donationRepository.findById(dto.getDonationId())
+            Donation donation = donationRepository.findById(UUID.fromString(dto.getDonationId()))
                     .orElseThrow(() -> new CustomException("Donation not found"));
 
             payment.setDonation(donation);
@@ -80,7 +78,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
     //Get by id
     @Override
-    public DonationPaymentDTO getPaymentById(String id) {
+    public DonationPaymentDTO getPaymentById(UUID id) {
 
         DonationPayment payment = paymentRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Payment not found"));
@@ -100,7 +98,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
     //Delete
     @Override
-    public void deletePayment(String id) {
+    public void deletePayment(UUID id) {
 
         DonationPayment payment = paymentRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Payment not found"));
@@ -113,12 +111,12 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
         DonationPaymentDTO dto = new DonationPaymentDTO();
 
-        dto.setId(payment.getId());
+        dto.setId(payment.getId().toString());
         dto.setAmount(payment.getAmount());
         dto.setCurrency(payment.getCurrency());
         dto.setPaymentMethod(payment.getPaymentMethod());
         dto.setTransactionReference(payment.getTransactionReference());
-        dto.setDonationId(payment.getDonation().getId());
+        dto.setDonationId(payment.getDonation().getId().toString());
         dto.setCreatedAt(payment.getCreatedAt());
         dto.setUpdatedAt(payment.getUpdatedAt());
 

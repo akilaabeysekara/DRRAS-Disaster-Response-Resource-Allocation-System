@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/weather-data")
@@ -30,7 +31,7 @@ public class WeatherDataController {
 
     @PutMapping("/{id}")
     public ResponseEntity<?> updateWeatherData(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody WeatherDataDTO dto
     ) {
 
@@ -43,7 +44,7 @@ public class WeatherDataController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteWeatherData(
-            @PathVariable String id
+            @PathVariable UUID id
     ) {
 
         weatherDataService.deleteWeatherData(id);
@@ -55,7 +56,7 @@ public class WeatherDataController {
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getSelectedWeatherData(
-            @PathVariable String id
+            @PathVariable UUID id
     ) {
 
         return ResponseEntity.ok(

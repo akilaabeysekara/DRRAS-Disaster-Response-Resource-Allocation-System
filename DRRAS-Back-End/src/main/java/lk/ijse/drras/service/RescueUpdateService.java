@@ -3,16 +3,17 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.RescueUpdateDTO;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface RescueUpdateService {
 
     void saveRescueUpdate(RescueUpdateDTO dto);
 
-    void updateRescueUpdate(String id, RescueUpdateDTO dto);
+    void updateRescueUpdate(UUID id, RescueUpdateDTO dto);
 
-    void deleteRescueUpdate(String id);
+    void deleteRescueUpdate(UUID id);
 
-    RescueUpdateDTO getSelectedRescueUpdate(String id);
+    RescueUpdateDTO getSelectedRescueUpdate(UUID id);
 
     List<RescueUpdateDTO> getAllRescueUpdates();
 }

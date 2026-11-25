@@ -5,13 +5,13 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.service.GeoLocationService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -19,7 +19,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     private final GeoLocationRepository geoLocationRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create geo location
     @Override
@@ -27,7 +26,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
         GeoLocation geoLocation = modelMapper.map(dto, GeoLocation.class);
 
-        geoLocation.setId(idGenerator.generate("geo_location", "GEO"));
 
         GeoLocation savedGeoLocation = geoLocationRepository.save(geoLocation);
 
@@ -36,7 +34,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     //Update geo location
     @Override
-    public GeoLocationDTO updateGeoLocation(String id, GeoLocationDTO dto) {
+    public GeoLocationDTO updateGeoLocation(UUID id, GeoLocationDTO dto) {
 
         GeoLocation geoLocation = geoLocationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Geo location not found"));
@@ -69,7 +67,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     //Get geo location by ID
     @Override
-    public GeoLocationDTO getGeoLocationById(String id) {
+    public GeoLocationDTO getGeoLocationById(UUID id) {
 
         GeoLocation geoLocation = geoLocationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Geo location not found"));
@@ -89,7 +87,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     //Delete geo location
     @Override
-    public void deleteGeoLocation(String id) {
+    public void deleteGeoLocation(UUID id) {
 
         GeoLocation geoLocation = geoLocationRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Geo location not found"));
@@ -102,7 +100,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
         GeoLocationDTO dto = new GeoLocationDTO();
 
-        dto.setId(geoLocation.getId());
+        dto.setId(geoLocation.getId().toString());
         dto.setLatitude(geoLocation.getLatitude());
         dto.setLongitude(geoLocation.getLongitude());
         dto.setAddress(geoLocation.getAddress());

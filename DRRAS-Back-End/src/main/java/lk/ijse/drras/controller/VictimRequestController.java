@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/victim-requests")
@@ -38,7 +39,7 @@ public class VictimRequestController {
     //Update victim request
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<VictimRequestDTO>> updateVictimRequest(
-            @PathVariable String id,
+            @PathVariable UUID id,
             @Valid @RequestBody VictimRequestDTO dto) {
 
         VictimRequestDTO updatedVictimRequest = victimRequestService.updateVictimRequest(id, dto);
@@ -54,7 +55,7 @@ public class VictimRequestController {
 
     //Get victim request by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<VictimRequestDTO>> getVictimRequestById(@PathVariable String id) {
+    public ResponseEntity<APIResponse<VictimRequestDTO>> getVictimRequestById(@PathVariable UUID id) {
 
         VictimRequestDTO victimRequest = victimRequestService.getVictimRequestById(id);
 
@@ -84,7 +85,7 @@ public class VictimRequestController {
 
     //Delete victim request
     @DeleteMapping("/{id}")
-    public ResponseEntity<APIResponse<Object>> deleteVictimRequest(@PathVariable String id) {
+    public ResponseEntity<APIResponse<Object>> deleteVictimRequest(@PathVariable UUID id) {
 
         victimRequestService.deleteVictimRequest(id);
 

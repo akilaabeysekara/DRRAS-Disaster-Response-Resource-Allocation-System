@@ -12,6 +12,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,22 +27,8 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
 
         RescueUpdate rescueUpdate = modelMapper.map(dto, RescueUpdate.class);
 
-        //Generate ID
-        String lastId = rescueUpdateRepository.findAll()
-                .stream()
-                .map(RescueUpdate::getId)
-                .sorted()
-                .reduce((first, second) -> second)
-                .orElse(null);
 
-        if (lastId == null) {
-            rescueUpdate.setId("RUP001");
-        } else {
-            int lastNumber = Integer.parseInt(lastId.substring(3));
-            rescueUpdate.setId(String.format("RUP%03d", lastNumber + 1));
-        }
-
-        RescueMission rescueMission = rescueMissionRepository.findById(dto.getRescueMissionId())
+        RescueMission rescueMission = rescueMissionRepository.findById(UUID.fromString(dto.getRescueMissionId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         rescueUpdate.setRescueMission(rescueMission);
@@ -50,14 +37,14 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
     }
 
     @Override
-    public void updateRescueUpdate(String id, RescueUpdateDTO dto) {
+    public void updateRescueUpdate(UUID id, RescueUpdateDTO dto) {
 
         RescueUpdate rescueUpdate = rescueUpdateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Update Not Found"));
 
         rescueUpdate.setMessage(dto.getMessage());
 
-        RescueMission rescueMission = rescueMissionRepository.findById(dto.getRescueMissionId())
+        RescueMission rescueMission = rescueMissionRepository.findById(UUID.fromString(dto.getRescueMissionId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Mission Not Found"));
 
         rescueUpdate.setRescueMission(rescueMission);
@@ -66,20 +53,20 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
     }
 
     @Override
-    public void deleteRescueUpdate(String id) {
+    public void deleteRescueUpdate(UUID id) {
 
         rescueUpdateRepository.deleteById(id);
     }
 
     @Override
-    public RescueUpdateDTO getSelectedRescueUpdate(String id) {
+    public RescueUpdateDTO getSelectedRescueUpdate(UUID id) {
 
         RescueUpdate rescueUpdate = rescueUpdateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Rescue Update Not Found"));
 
         RescueUpdateDTO dto = modelMapper.map(rescueUpdate, RescueUpdateDTO.class);
 
-        dto.setRescueMissionId(rescueUpdate.getRescueMission().getId());
+        dto.setRescueMissionId(rescueUpdate.getRescueMission().getId().toString());
 
         return dto;
     }
@@ -93,7 +80,7 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
 
                     RescueUpdateDTO dto = modelMapper.map(rescueUpdate, RescueUpdateDTO.class);
 
-                    dto.setRescueMissionId(rescueUpdate.getRescueMission().getId());
+                    dto.setRescueMissionId(rescueUpdate.getRescueMission().getId().toString());
 
                     return dto;
                 })

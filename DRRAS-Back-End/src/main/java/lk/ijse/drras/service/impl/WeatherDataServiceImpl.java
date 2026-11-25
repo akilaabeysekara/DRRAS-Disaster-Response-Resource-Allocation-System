@@ -12,6 +12,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,22 +27,8 @@ public class WeatherDataServiceImpl implements WeatherDataService {
 
         WeatherData weatherData = modelMapper.map(dto, WeatherData.class);
 
-        //Generate ID
-        String lastId = weatherDataRepository.findAll()
-                .stream()
-                .map(WeatherData::getId)
-                .sorted()
-                .reduce((first, second) -> second)
-                .orElse(null);
 
-        if (lastId == null) {
-            weatherData.setId("WDT001");
-        } else {
-            int lastNumber = Integer.parseInt(lastId.substring(3));
-            weatherData.setId(String.format("WDT%03d", lastNumber + 1));
-        }
-
-        GeoLocation geoLocation = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation geoLocation = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Location Not Found"));
 
         weatherData.setLocation(geoLocation);
@@ -50,7 +37,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
     }
 
     @Override
-    public void updateWeatherData(String id, WeatherDataDTO dto) {
+    public void updateWeatherData(UUID id, WeatherDataDTO dto) {
 
         WeatherData weatherData = weatherDataRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Weather Data Not Found"));
@@ -61,7 +48,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
         weatherData.setHumidity(dto.getHumidity());
         weatherData.setRecordedAt(dto.getRecordedAt());
 
-        GeoLocation geoLocation = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation geoLocation = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new ResourceNotFoundException("Location Not Found"));
 
         weatherData.setLocation(geoLocation);
@@ -70,20 +57,20 @@ public class WeatherDataServiceImpl implements WeatherDataService {
     }
 
     @Override
-    public void deleteWeatherData(String id) {
+    public void deleteWeatherData(UUID id) {
 
         weatherDataRepository.deleteById(id);
     }
 
     @Override
-    public WeatherDataDTO getSelectedWeatherData(String id) {
+    public WeatherDataDTO getSelectedWeatherData(UUID id) {
 
         WeatherData weatherData = weatherDataRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Weather Data Not Found"));
 
         WeatherDataDTO dto = modelMapper.map(weatherData, WeatherDataDTO.class);
 
-        dto.setLocationId(weatherData.getLocation().getId());
+        dto.setLocationId(weatherData.getLocation().getId().toString());
 
         return dto;
     }
@@ -97,7 +84,7 @@ public class WeatherDataServiceImpl implements WeatherDataService {
 
                     WeatherDataDTO dto = modelMapper.map(weatherData, WeatherDataDTO.class);
 
-                    dto.setLocationId(weatherData.getLocation().getId());
+                    dto.setLocationId(weatherData.getLocation().getId().toString());
 
                     return dto;
                 })

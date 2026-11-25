@@ -7,13 +7,13 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.service.DisasterEventService;
-import lk.ijse.drras.util.IdGenerator;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,19 +22,17 @@ public class DisasterEventServiceImpl implements DisasterEventService {
     private final DisasterEventRepository disasterEventRepository;
     private final GeoLocationRepository geoLocationRepository;
     private final ModelMapper modelMapper;
-    private final IdGenerator idGenerator;
 
     //Create disaster event
     @Override
     public DisasterEventDTO createDisasterEvent(DisasterEventDTO dto) {
 
         //Validate location exists
-        GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                 .orElseThrow(() -> new CustomException("Location not found"));
 
         DisasterEvent disasterEvent = modelMapper.map(dto, DisasterEvent.class);
 
-        disasterEvent.setId(idGenerator.generate("disaster_event", "DEV"));
         disasterEvent.setLocation(location);
 
         DisasterEvent savedEvent = disasterEventRepository.save(disasterEvent);
@@ -44,7 +42,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
     //Update disaster event
     @Override
-    public DisasterEventDTO updateDisasterEvent(String id, DisasterEventDTO dto) {
+    public DisasterEventDTO updateDisasterEvent(UUID id, DisasterEventDTO dto) {
 
         DisasterEvent disasterEvent = disasterEventRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
@@ -67,8 +65,8 @@ public class DisasterEventServiceImpl implements DisasterEventService {
         }
 
         //Update location if provided
-        if (dto.getLocationId() != null && !dto.getLocationId().equals(disasterEvent.getLocation().getId())) {
-            GeoLocation location = geoLocationRepository.findById(dto.getLocationId())
+        if (dto.getLocationId() != null && !dto.getLocationId().equals(disasterEvent.getLocation().getId().toString())) {
+            GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
                     .orElseThrow(() -> new CustomException("Location not found"));
             disasterEvent.setLocation(location);
         }
@@ -80,7 +78,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
     //Get disaster event by ID
     @Override
-    public DisasterEventDTO getDisasterEventById(String id) {
+    public DisasterEventDTO getDisasterEventById(UUID id) {
 
         DisasterEvent disasterEvent = disasterEventRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
@@ -111,7 +109,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
     //Delete disaster event
     @Override
-    public void deleteDisasterEvent(String id) {
+    public void deleteDisasterEvent(UUID id) {
 
         DisasterEvent disasterEvent = disasterEventRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Disaster event not found"));
@@ -124,12 +122,12 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
         DisasterEventDTO dto = new DisasterEventDTO();
 
-        dto.setId(disasterEvent.getId());
+        dto.setId(disasterEvent.getId().toString());
         dto.setDisasterType(disasterEvent.getDisasterType());
         dto.setDescription(disasterEvent.getDescription());
         dto.setStartTime(disasterEvent.getStartTime());
         dto.setActive(disasterEvent.getActive());
-        dto.setLocationId(disasterEvent.getLocation().getId());
+        dto.setLocationId(disasterEvent.getLocation().getId().toString());
         dto.setCreatedAt(disasterEvent.getCreatedAt());
         dto.setUpdatedAt(disasterEvent.getUpdatedAt());
 
