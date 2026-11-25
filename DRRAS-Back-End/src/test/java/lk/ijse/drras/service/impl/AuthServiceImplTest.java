@@ -100,6 +100,7 @@ class AuthServiceImplTest {
         assertThat(response.getToken()).isEqualTo("jwt-token");
         assertThat(response.getUsername()).isEqualTo("admin");
         assertThat(response.getRole()).isEqualTo("ADMIN");
+        assertThat(response.getPassword()).isNull();
     }
 
     @Test

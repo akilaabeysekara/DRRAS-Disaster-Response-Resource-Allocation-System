@@ -45,6 +45,7 @@ public class AuthServiceImpl implements AuthService {
         dto.setToken(token);
         dto.setUsername(user.getUsername());
         dto.setRole(user.getRole().name());
+        dto.setPassword(null);
 
         return dto;
     }

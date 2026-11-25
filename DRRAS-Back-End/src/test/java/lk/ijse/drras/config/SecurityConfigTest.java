@@ -3,6 +3,7 @@ package lk.ijse.drras.config;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import lk.ijse.drras.dto.LoginDTO;
 import lk.ijse.drras.dto.RegisterRequestDTO;
 import lk.ijse.drras.dto.UserDTO;
 import lk.ijse.drras.enums.UserRole;
@@ -317,6 +318,39 @@ class SecurityConfigTest {
 
 
     // ---------------------------------------------------------------
+    // Login endpoint
+    // ---------------------------------------------------------------
+
+    @Nested
+    class Login {
+
+        @Test
+        void successfulLoginOmitsPassword() throws Exception {
+            LoginDTO response = new LoginDTO();
+            response.setToken("test-token");
+            response.setUsername("dev_admin");
+            response.setRole("ADMIN");
+            response.setPassword("submitted-secret");
+            when(authService.login(any(LoginDTO.class))).thenReturn(response);
+
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"admin@drras.dev\",\"password\":\"submitted-secret\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.token").exists())
+                    .andExpect(jsonPath("$.data.username").value("dev_admin"))
+                    .andExpect(jsonPath("$.data.role").value("ADMIN"))
+                    .andExpect(jsonPath("$.data.password").doesNotExist());
+
+            ArgumentCaptor<LoginDTO> captor = ArgumentCaptor.forClass(LoginDTO.class);
+            verify(authService).login(captor.capture());
+            assertThat(captor.getValue().getEmail()).isEqualTo("admin@drras.dev");
+            assertThat(captor.getValue().getPassword()).isNotBlank();
+        }
+    }
+
+
+    // ---------------------------------------------------------------
     // Registration endpoint
     // ---------------------------------------------------------------
 
@@ -328,6 +362,7 @@ class SecurityConfigTest {
             UserDTO created = new UserDTO();
             created.setId("USR010");
             created.setRole(UserRole.PUBLIC);
+            created.setPassword("submitted-secret");
             when(authService.register(any(RegisterRequestDTO.class))).thenReturn(created);
 
             mockMvc.perform(post("/api/v1/auth/register")
