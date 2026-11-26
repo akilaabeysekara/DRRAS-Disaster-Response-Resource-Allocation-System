@@ -53,6 +53,15 @@ public class                                                                    
         );
     }
 
+    @GetMapping("/high-risk")
+    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getHighRiskZones() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "High-risk disaster zones retrieved successfully",
+                disasterZoneService.getHighRiskZones()
+        ));
+    }
+
     //Get disaster zone by id
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<DisasterZoneDTO>> getDisasterZoneById(@PathVariable UUID id) {

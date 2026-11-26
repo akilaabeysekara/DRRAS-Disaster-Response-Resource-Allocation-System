@@ -1,10 +1,13 @@
 package lk.ijse.drras.service.impl;
 
+import jakarta.persistence.EntityManager;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
@@ -14,6 +17,7 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
+import lk.ijse.drras.repository.VictimRequestEventRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +46,9 @@ class VictimRequestServiceImplTest {
     @Mock private DisasterEventRepository disasterEventRepository;
     @Mock private GeoLocationRepository geoLocationRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
+    @Mock private VictimRequestEventRepository victimRequestEventRepository;
+    @Mock private ActingUser actingUser;
+    @Mock private EntityManager entityManager;
 
     private VictimRequestServiceImpl service;
 
@@ -60,7 +67,10 @@ class VictimRequestServiceImplTest {
                 geoLocationRepository,
                 new SeverityScoringServiceImpl(),
                 modelMapper,
-                resourceReservationRepository
+                resourceReservationRepository,
+                victimRequestEventRepository,
+                actingUser,
+                entityManager
         );
     }
 
@@ -111,9 +121,23 @@ class VictimRequestServiceImplTest {
     }
 
     @Test
+    void createRejectsADisasterThatIsNotActive() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.RESOLVED);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+        assertThatThrownBy(() -> service.createVictimRequest(requestDto()))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Victim requests can only be registered for an active disaster");
+
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
     void updateFollowsTheResponseWorkflow() {
         VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(resourceReservationRepository.existsByVictimRequest_IdAndStatus(requestId, ReservationStatus.ALLOCATED))
                 .thenReturn(true);
@@ -131,7 +155,7 @@ class VictimRequestServiceImplTest {
     @Test
     void updateRejectsCompletionWithoutAVerifiedAllocation() {
         VictimRequest stored = storedRequest(RequestStatus.IN_PROGRESS, VictimCondition.INJURED, EmergencyType.FLOOD, 5);
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
 
         assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.COMPLETED)))
                 .isInstanceOf(CustomException.class)
@@ -144,7 +168,7 @@ class VictimRequestServiceImplTest {
     @Test
     void updateAllowsCancellationBeforeTheRequestIsClosed() {
         VictimRequest stored = storedRequest(RequestStatus.ASSIGNED, VictimCondition.INJURED, EmergencyType.FLOOD, 10);
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         VictimRequestDTO cancelled = service.updateVictimRequest(requestId, statusUpdate(RequestStatus.CANCELLED));
@@ -157,7 +181,7 @@ class VictimRequestServiceImplTest {
     void updateRejectsSkippedAndBackwardTransitionsWithoutPersisting() {
         VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
         stored.setDescription("original");
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
 
         VictimRequestDTO dto = statusUpdate(RequestStatus.COMPLETED);
         dto.setDescription("should not stick");
@@ -183,7 +207,7 @@ class VictimRequestServiceImplTest {
     @Test
     void updateRejectsChangesToAClosedRequest() {
         VictimRequest stored = storedRequest(RequestStatus.COMPLETED, VictimCondition.STABLE, EmergencyType.OTHER, 1);
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
 
         assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.PENDING)))
                 .isInstanceOf(CustomException.class)
@@ -194,7 +218,7 @@ class VictimRequestServiceImplTest {
     @Test
     void updateKeepsClientPriorityAndRecalculatesWhenSeverityInputsChange() {
         VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
-        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        stubLocked(stored);
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         VictimRequestDTO sameStatus = statusUpdate(RequestStatus.PENDING);
@@ -260,10 +284,23 @@ class VictimRequestServiceImplTest {
     private void stubReferences() {
         DisasterEvent event = new DisasterEvent();
         event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
         GeoLocation location = new GeoLocation();
         location.setId(locationId);
-        when(disasterEventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
         when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(location));
+    }
+
+    private void stubLocked(VictimRequest stored) {
+        when(victimRequestRepository.findDisasterIdById(requestId)).thenReturn(Optional.of(eventId));
+        when(actingUser.require()).thenReturn(actor());
+        when(victimRequestRepository.findByIdForUpdate(requestId)).thenReturn(Optional.of(stored));
+    }
+
+    private User actor() {
+        User user = new User();
+        user.setId(UUID.fromString("dddddddd-dddd-dddd-dddd-ddddddddddd1"));
+        return user;
     }
 
     private VictimRequestDTO requestDto() {

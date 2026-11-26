@@ -1,31 +1,42 @@
 package lk.ijse.drras.service.impl;
 
+import jakarta.persistence.EntityManager;
 import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
+import lk.ijse.drras.entity.VictimRequestEvent;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
+import lk.ijse.drras.enums.VictimRequestEventType;
+import lk.ijse.drras.exception.ConflictException;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
+import lk.ijse.drras.repository.VictimRequestEventRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.VictimRequestService;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class VictimRequestServiceImpl implements VictimRequestService {
+
+    private static final String STALE_REQUEST =
+            "Victim request changed before the operation completed. Refresh and try again.";
 
     private final VictimRequestRepository victimRequestRepository;
     private final DisasterEventRepository disasterEventRepository;
@@ -33,6 +44,9 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final SeverityScoringService severityScoringService;
     private final ModelMapper modelMapper;
     private final ResourceReservationRepository resourceReservationRepository;
+    private final VictimRequestEventRepository victimRequestEventRepository;
+    private final ActingUser actingUser;
+    private final EntityManager entityManager;
 
     private static final List<RequestStatus> OPEN_STATUSES = List.of(
             RequestStatus.PENDING,
@@ -45,41 +59,61 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             .thenComparing(VictimRequest::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(VictimRequest::getId, Comparator.nullsLast(Comparator.naturalOrder()));
 
-    //Create victim request
     @Override
+    @Transactional
     public VictimRequestDTO createVictimRequest(VictimRequestDTO dto) {
-
         requireSeverityInputs(dto);
 
-        //Validate disaster event exists
-        DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
-                .orElseThrow(() -> new CustomException("Disaster event not found"));
+        // Lock the disaster before inserting the request. Rescue, inventory, and shelter
+        // never lock a disaster, so this does not invert their request-row order.
+        DisasterEvent disasterEvent = disasterEventRepository
+                .findByIdForUpdate(parseId(dto.getDisasterEventId(), "Disaster event is required"))
+                .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
+        requireOpenDisaster(disasterEvent);
 
-        //Validate location exists
-        GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
-                .orElseThrow(() -> new CustomException("Location not found"));
+        GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
+                .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
 
         VictimRequest victimRequest = modelMapper.map(dto, VictimRequest.class);
-
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
-        // Client values for score, priority, and status are ignored.
         victimRequest.setStatus(RequestStatus.PENDING);
         applySeverity(victimRequest);
 
         VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
-
+        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", null);
         return convertToDTO(savedRequest);
     }
 
-    //Update victim request
     @Override
+    @Transactional
     public VictimRequestDTO updateVictimRequest(UUID id, VictimRequestDTO dto) {
+        UUID currentDisasterId = victimRequestRepository.findDisasterIdById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Victim request not found"));
+        // Flush first. clear() would drop an allocation saved earlier in the same transaction.
+        entityManager.flush();
+        entityManager.clear();
 
-        VictimRequest victimRequest = victimRequestRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Victim request not found"));
+        UUID requestedDisasterId = dto.getDisasterEventId() == null || dto.getDisasterEventId().isBlank()
+                ? null
+                : parseId(dto.getDisasterEventId(), "Disaster event is required");
+        boolean changingDisaster = requestedDisasterId != null && !requestedDisasterId.equals(currentDisasterId);
 
-        // Reject an illegal move before any field is changed, so a failed update persists nothing.
+        User actor = actingUser.require();
+        DisasterEvent destination = null;
+        if (changingDisaster) {
+            destination = disasterEventRepository.findByIdForUpdate(requestedDisasterId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
+            requireOpenDisaster(destination);
+        }
+
+        VictimRequest victimRequest = victimRequestRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Victim request not found"));
+        if (victimRequest.getDisasterEvent() == null
+                || !currentDisasterId.equals(victimRequest.getDisasterEvent().getId())) {
+            throw new ConflictException(STALE_REQUEST);
+        }
+
         if (dto.getStatus() != null && dto.getStatus() != victimRequest.getStatus()) {
             if (victimRequest.getStatus() == null || !victimRequest.getStatus().canTransitionTo(dto.getStatus())) {
                 throw new CustomException(
@@ -100,92 +134,79 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             throw new CustomException("Number of people must be positive");
         }
 
-        //Track if severity-affecting fields are updated
         boolean recalculateSeverity = false;
+        RequestStatus previousStatus = victimRequest.getStatus();
 
-        //Update fields safely. Score and priority are never copied from the client.
         if (dto.getEmergencyType() != null) {
             victimRequest.setEmergencyType(dto.getEmergencyType());
             recalculateSeverity = true;
         }
-
         if (dto.getAssistanceType() != null) {
             victimRequest.setAssistanceType(dto.getAssistanceType());
         }
-
         if (dto.getDescription() != null) {
             victimRequest.setDescription(dto.getDescription());
         }
-
         if (dto.getNumberOfPeople() != null) {
             victimRequest.setNumberOfPeople(dto.getNumberOfPeople());
             recalculateSeverity = true;
         }
-
         if (dto.getCondition() != null) {
             victimRequest.setCondition(dto.getCondition());
             recalculateSeverity = true;
         }
-
         if (dto.getContactName() != null) {
             victimRequest.setContactName(dto.getContactName());
         }
-
         if (dto.getContactNumber() != null) {
             victimRequest.setContactNumber(dto.getContactNumber());
         }
-
-        //Update disaster event if provided
-        if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(victimRequest.getDisasterEvent().getId().toString())) {
-            DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
-                    .orElseThrow(() -> new CustomException("Disaster event not found"));
-            victimRequest.setDisasterEvent(disasterEvent);
+        if (changingDisaster) {
+            victimRequest.setDisasterEvent(destination);
         }
-
-        //Update location if provided
         if (dto.getLocationId() != null && !dto.getLocationId().equals(victimRequest.getLocation().getId().toString())) {
-            GeoLocation location = geoLocationRepository.findById(UUID.fromString(dto.getLocationId()))
-                    .orElseThrow(() -> new CustomException("Location not found"));
+            GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
+                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
             victimRequest.setLocation(location);
         }
-
         if (recalculateSeverity) {
             applySeverity(victimRequest);
         }
 
-        if (dto.getStatus() != null) {
+        boolean statusChanged = false;
+        if (dto.getStatus() != null && dto.getStatus() != previousStatus) {
             victimRequest.setStatus(dto.getStatus());
+            statusChanged = true;
         }
 
         VictimRequest updatedRequest = victimRequestRepository.save(victimRequest);
-
+        if (statusChanged) {
+            record(
+                    updatedRequest,
+                    VictimRequestEventType.STATUS_CHANGED,
+                    "Status changed from " + previousStatus + " to " + updatedRequest.getStatus() + ".",
+                    actor
+            );
+        }
         return convertToDTO(updatedRequest);
     }
 
-    //Get victim request by ID
     @Override
+    @Transactional(readOnly = true)
     public VictimRequestDTO getVictimRequestById(UUID id) {
-
-        VictimRequest victimRequest = victimRequestRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Victim request not found"));
-
-        return convertToDTO(victimRequest);
+        return convertToDTO(victimRequestRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Victim request not found")));
     }
 
-    //Get all victim requests
     @Override
+    @Transactional(readOnly = true)
     public List<VictimRequestDTO> getAllVictimRequests() {
-
-        return victimRequestRepository.findAll()
-                .stream()
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
+        return victimRequestRepository.findAll().stream().map(this::convertToDTO).toList();
     }
 
-    //Open requests: higher urgency first, then earlier registration, then id
     @Override
+    @Transactional(readOnly = true)
     public List<VictimRequestDTO> getOpenVictimRequestsByPriority() {
-
         return victimRequestRepository.findByStatusIn(OPEN_STATUSES)
                 .stream()
                 .filter(request -> request.getStatus() != null && request.getStatus().isOpen())
@@ -194,21 +215,46 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 .toList();
     }
 
-    //Delete victim request
     @Override
+    @Transactional(readOnly = true)
+    public List<VictimRequestEventDTO> getEvents(UUID id) {
+        if (!victimRequestRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Victim request not found");
+        }
+        return victimRequestEventRepository.findByVictimRequest_IdOrderByCreatedAtAscIdAsc(id)
+                .stream()
+                .map(this::toEventDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional
     public void deleteVictimRequest(UUID id) {
-
         VictimRequest victimRequest = victimRequestRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Victim request not found"));
-
+                .orElseThrow(() -> new ResourceNotFoundException("Victim request not found"));
+        if (victimRequestEventRepository.existsByVictimRequest_Id(id)) {
+            throw new CustomException("Victim request history cannot be deleted");
+        }
         victimRequestRepository.delete(victimRequest);
     }
 
-    //Convert Entity -> DTO
+    private void requireOpenDisaster(DisasterEvent disasterEvent) {
+        if (disasterEvent.getStatus() == null || !disasterEvent.getStatus().isActive()) {
+            throw new CustomException("Victim requests can only be registered for an active disaster");
+        }
+    }
+
+    private void record(VictimRequest request, VictimRequestEventType type, String message, User actor) {
+        VictimRequestEvent event = new VictimRequestEvent();
+        event.setVictimRequest(request);
+        event.setEventType(type);
+        event.setMessage(message);
+        event.setActor(actor);
+        victimRequestEventRepository.save(event);
+    }
+
     private VictimRequestDTO convertToDTO(VictimRequest victimRequest) {
-
         VictimRequestDTO dto = new VictimRequestDTO();
-
         dto.setId(victimRequest.getId().toString());
         dto.setEmergencyType(victimRequest.getEmergencyType());
         dto.setAssistanceType(victimRequest.getAssistanceType());
@@ -224,30 +270,37 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setLocationId(victimRequest.getLocation().getId().toString());
         dto.setCreatedAt(victimRequest.getCreatedAt());
         dto.setUpdatedAt(victimRequest.getUpdatedAt());
+        return dto;
+    }
 
+    private VictimRequestEventDTO toEventDto(VictimRequestEvent event) {
+        VictimRequestEventDTO dto = new VictimRequestEventDTO();
+        dto.setId(event.getId().toString());
+        dto.setEventType(event.getEventType());
+        dto.setMessage(event.getMessage());
+        dto.setVictimRequestId(event.getVictimRequest().getId().toString());
+        dto.setActorId(event.getActor() == null ? null : event.getActor().getId());
+        dto.setCreatedAt(event.getCreatedAt());
+        dto.setUpdatedAt(event.getUpdatedAt());
         return dto;
     }
 
     private void requireSeverityInputs(VictimRequestDTO dto) {
-
         if (dto.getEmergencyType() == null || dto.getCondition() == null || dto.getNumberOfPeople() == null) {
             throw new CustomException("Emergency type, victim condition, and number of people are required");
         }
-
         if (dto.getNumberOfPeople() <= 0) {
             throw new CustomException("Number of people must be positive");
         }
     }
 
     private void applySeverity(VictimRequest victimRequest) {
-
         if (victimRequest.getEmergencyType() == null
                 || victimRequest.getCondition() == null
                 || victimRequest.getNumberOfPeople() == null
                 || victimRequest.getNumberOfPeople() <= 0) {
             throw new CustomException("Emergency type, victim condition, and number of people are required");
         }
-
         double score = severityScoringService.calculateSeverity(
                 victimRequest.getEmergencyType(),
                 victimRequest.getCondition(),
@@ -258,8 +311,18 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     }
 
     private static int urgencyRank(VictimRequest request) {
-
         PriorityLevel priorityLevel = request.getPriorityLevel();
         return priorityLevel == null ? Integer.MAX_VALUE : priorityLevel.urgencyRank();
+    }
+
+    private static UUID parseId(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new CustomException(message);
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            throw new CustomException(message);
+        }
     }
 }

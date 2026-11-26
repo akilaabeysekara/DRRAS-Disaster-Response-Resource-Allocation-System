@@ -104,8 +104,13 @@ Known problems (tracked below):
   - The Docker CLI context `desktop-linux` points at a missing Desktop socket. Testcontainers uses `/var/run/docker.sock` directly, so tests passed without changing that context
 - [ ] Step 3 — Safe ID generation (`id_sequence` table, atomic upsert; keep 4-digit RST/RMS format)
 - [ ] Add `@Transactional` boundaries in the services touched by Phase 3
-- [ ] Disaster management (status, severity, external data hooks)
-- [ ] Risk assessment engine (documented formula, unit-tested)
+- [x] **Disaster management** (Nov 26, 2026)
+  - Status is stored (`UNVERIFIED`, `ACTIVE`, `CONTAINED`, `RESOLVED`, `DISMISSED`). `active` is derived in responses and accepted on input only when `status` is absent
+  - Optional severity. Zone population and vulnerability stay empty until supplied, and missing inputs leave risk `UNASSESSED`
+  - V7 backfills status from the existing active flag and does not invent severity or population. Tests apply V7; `drras_db` was not migrated
+  - External disaster data hooks remain Phase 5
+- [x] **Zone risk assessment** (Nov 26, 2026)
+  - Score is computed on read from severity, the existing disaster-type weight, population, and vulnerability
 - [ ] Rescue team management (availability status)
 - [x] **Shelter management** (Nov 26, 2026)
   - Registration, status (`OPEN` / `SUSPENDED` / `CLOSED`), server-owned occupancy, and availability by district, province, and free space

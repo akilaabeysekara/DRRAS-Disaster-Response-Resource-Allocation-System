@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.DisasterEventDTO;
+import lk.ijse.drras.dto.DisasterEventHistoryDTO;
 import lk.ijse.drras.service.DisasterEventService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -50,6 +51,15 @@ public class DisasterEventController {
                         updatedDisasterEvent
                 )
         );
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<DisasterEventHistoryDTO>>> getEvents(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Disaster event history retrieved successfully",
+                disasterEventService.getEvents(id)
+        ));
     }
 
     //Get disaster event by id

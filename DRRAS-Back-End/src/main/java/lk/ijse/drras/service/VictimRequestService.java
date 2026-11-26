@@ -1,6 +1,7 @@
 package lk.ijse.drras.service;
 
 import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.dto.VictimRequestEventDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +17,8 @@ public interface VictimRequestService {
     List<VictimRequestDTO> getAllVictimRequests();
 
     List<VictimRequestDTO> getOpenVictimRequestsByPriority();
+
+    List<VictimRequestEventDTO> getEvents(UUID id);
 
     void deleteVictimRequest(UUID id);
 }

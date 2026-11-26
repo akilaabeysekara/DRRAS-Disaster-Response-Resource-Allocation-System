@@ -17,5 +17,7 @@ public interface DisasterZoneService {
 
     List<DisasterZoneDTO> getActiveDisasterZones();
 
+    List<DisasterZoneDTO> getHighRiskZones();
+
     void deleteDisasterZone(UUID id);
 }

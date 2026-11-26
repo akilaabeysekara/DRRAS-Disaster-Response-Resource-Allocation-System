@@ -1,13 +1,6 @@
 package lk.ijse.drras.db;
 
-import lk.ijse.drras.entity.DisasterEvent;
-import lk.ijse.drras.entity.GeoLocation;
 import org.flywaydb.core.Flyway;
-import org.hibernate.Session;
-import org.hibernate.SessionFactory;
-import org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy;
-import org.hibernate.cfg.AvailableSettings;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.MySQLContainer;
@@ -87,15 +80,8 @@ class UuidMigrationIT {
             String parentId = queryString(connection, "SELECT BIN_TO_UUID(id) FROM geo_location");
             String childFk = queryString(connection, "SELECT BIN_TO_UUID(location_id) FROM disaster_event");
             assertThat(childFk).isEqualTo(parentId);
-
-            try (SessionFactory factory = sessionFactory();
-                 Session session = factory.openSession()) {
-                DisasterEvent event = session.createQuery(
-                        "from DisasterEvent where description = 'flood'", DisasterEvent.class).getSingleResult();
-                assertThat(event.getId()).isNotNull();
-                assertThat(event.getLocation().getId().toString()).isEqualTo(parentId);
-                assertThat(event.getLocation().getAddress()).isEqualTo("Harbor road");
-            }
+            assertThat(queryString(connection, "SELECT address FROM geo_location")).isEqualTo("Harbor road");
+            assertThat(queryString(connection, "SELECT description FROM disaster_event")).isEqualTo("flood");
         }
     }
 
@@ -169,19 +155,6 @@ class UuidMigrationIT {
 
     private static Connection connection() throws SQLException {
         return DriverManager.getConnection(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
-    }
-
-    private static SessionFactory sessionFactory() {
-        Configuration configuration = new Configuration();
-        configuration.setPhysicalNamingStrategy(new CamelCaseToUnderscoresNamingStrategy());
-        configuration.setProperty(AvailableSettings.JAKARTA_JDBC_URL, MYSQL.getJdbcUrl());
-        configuration.setProperty(AvailableSettings.JAKARTA_JDBC_USER, MYSQL.getUsername());
-        configuration.setProperty(AvailableSettings.JAKARTA_JDBC_PASSWORD, MYSQL.getPassword());
-        configuration.setProperty(AvailableSettings.DIALECT, "org.hibernate.dialect.MySQLDialect");
-        configuration.setProperty(AvailableSettings.HBM2DDL_AUTO, "none");
-        configuration.addAnnotatedClass(GeoLocation.class);
-        configuration.addAnnotatedClass(DisasterEvent.class);
-        return configuration.buildSessionFactory();
     }
 
     private static void assertUuidColumn(Connection connection, String table) throws SQLException {

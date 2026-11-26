@@ -10,4 +10,6 @@ import java.util.UUID;
 @Repository
 public interface AlertRepository extends JpaRepository<Alert, UUID> {
     List<Alert> findByActiveTrue();
+
+    boolean existsByDisasterEvent_Id(UUID disasterEventId);
 }

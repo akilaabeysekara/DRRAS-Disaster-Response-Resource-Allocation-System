@@ -7,4 +7,6 @@ import java.util.UUID;
 
 @Repository
 public interface DamageReportRepository extends JpaRepository<DamageReport, UUID> {
+
+    boolean existsByDisasterEvent_Id(UUID disasterEventId);
 }

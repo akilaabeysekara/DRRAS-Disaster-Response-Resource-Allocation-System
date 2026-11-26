@@ -9,6 +9,7 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
@@ -18,18 +19,24 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ResourceRepository;
+import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
+import lk.ijse.drras.support.StaffSessions;
 import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.support.MySqlIntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.ByteBuffer;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -47,7 +54,18 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
     @Autowired private DisasterEventRepository disasterEventRepository;
     @Autowired private GeoLocationRepository geoLocationRepository;
     @Autowired private ResourceRepository resourceRepository;
+    @Autowired private UserRepository userRepository;
     @Autowired private EntityManager entityManager;
+
+    @BeforeEach
+    void signInOfficer() {
+        StaffSessions.signIn(userRepository, "request-officer@drras.test", "request_officer");
+    }
+
+    @AfterEach
+    void clearOfficer() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void persistsServerScoreAndRejectsAnIllegalTransition() {
@@ -246,7 +264,7 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
         event.setDisasterType(EmergencyType.FLOOD);
         event.setDescription("River flood");
         event.setStartTime(LocalDateTime.of(2026, 1, 1, 6, 0));
-        event.setActive(true);
+        event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(location);
         event = disasterEventRepository.save(event);
         return new References(event.getId(), location.getId());
@@ -263,18 +281,32 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
     private void updateRequest(UUID currentId, UUID newId, LocalDateTime createdAt) {
         entityManager.flush();
         entityManager.unwrap(Session.class).doWork(connection -> {
+            try (Statement checks = connection.createStatement()) {
+                checks.execute("SET FOREIGN_KEY_CHECKS = 0");
+            }
             try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE victim_request SET id = ?, created_at = ? WHERE id = ?")) {
+                    "UPDATE victim_request SET id = ?, created_at = ? WHERE id = ?");
+                 PreparedStatement events = connection.prepareStatement(
+                         "UPDATE victim_request_event SET victim_request_id = ? WHERE victim_request_id = ?")) {
                 statement.setBytes(1, uuidToBytes(newId));
                 statement.setObject(2, createdAt);
                 statement.setBytes(3, uuidToBytes(currentId));
                 if (statement.executeUpdate() != 1) {
                     throw new IllegalStateException("Victim request row was not updated for " + currentId);
                 }
+                events.setBytes(1, uuidToBytes(newId));
+                events.setBytes(2, uuidToBytes(currentId));
+                events.executeUpdate();
             } catch (IllegalStateException exception) {
                 throw exception;
             } catch (Exception exception) {
                 throw new IllegalStateException("Could not adjust victim request " + currentId, exception);
+            } finally {
+                try (Statement checks = connection.createStatement()) {
+                    checks.execute("SET FOREIGN_KEY_CHECKS = 1");
+                } catch (Exception exception) {
+                    throw new IllegalStateException("Could not restore foreign key checks", exception);
+                }
             }
         });
         entityManager.clear();

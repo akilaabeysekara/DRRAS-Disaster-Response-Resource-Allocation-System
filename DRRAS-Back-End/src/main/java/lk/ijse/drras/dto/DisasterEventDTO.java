@@ -1,7 +1,10 @@
 package lk.ijse.drras.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lk.ijse.drras.enums.DisasterSeverity;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lombok.Data;
 
@@ -21,7 +24,14 @@ public class DisasterEventDTO {
     @NotNull(message = "Start time is required")
     private LocalDateTime startTime;
 
-    @NotNull(message = "Active status is required")
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private LocalDateTime endTime;
+
+    private DisasterSeverity severity;
+
+    private DisasterStatus status;
+
+    /** Derived from status. Accepted on input only when status is absent. */
     private Boolean active;
 
     @NotNull(message = "Location is required")

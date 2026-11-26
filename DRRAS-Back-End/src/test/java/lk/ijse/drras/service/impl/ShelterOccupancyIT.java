@@ -8,6 +8,7 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Shelter;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ShelterResidentStatus;
@@ -250,7 +251,7 @@ class ShelterOccupancyIT extends MySqlIntegrationTest {
         event.setDisasterType(EmergencyType.FLOOD);
         event.setDescription("Shelter flood");
         event.setStartTime(LocalDateTime.of(2026, 1, 2, 8, 0));
-        event.setActive(true);
+        event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(location);
         event = disasterEventRepository.save(event);
 

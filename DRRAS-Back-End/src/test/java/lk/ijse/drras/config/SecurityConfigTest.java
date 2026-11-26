@@ -123,8 +123,11 @@ class SecurityConfigTest {
         }
 
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/open", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/ID001/events", Access.STAFF));
 
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/alerts/active", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/ID001/events", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/high-risk", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
 

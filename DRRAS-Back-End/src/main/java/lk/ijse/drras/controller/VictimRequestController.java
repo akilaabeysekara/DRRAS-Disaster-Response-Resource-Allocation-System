@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -66,6 +67,15 @@ public class VictimRequestController {
                         victimRequests
                 )
         );
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<VictimRequestEventDTO>>> getEvents(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Victim request history retrieved successfully",
+                victimRequestService.getEvents(id)
+        ));
     }
 
     //Get victim request by id

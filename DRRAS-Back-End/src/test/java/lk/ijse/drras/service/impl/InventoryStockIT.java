@@ -10,6 +10,7 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.enums.RequestStatus;
@@ -21,13 +22,18 @@ import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
+import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.InventoryService;
+import lk.ijse.drras.support.StaffSessions;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.support.MySqlIntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -50,6 +56,17 @@ class InventoryStockIT extends MySqlIntegrationTest {
     @Autowired private InventoryRepository inventoryRepository;
     @Autowired private ResourceRepository resourceRepository;
     @Autowired private VictimRequestRepository victimRequestRepository;
+    @Autowired private UserRepository userRepository;
+
+    @BeforeEach
+    void signInOfficer() {
+        StaffSessions.signIn(userRepository, "inventory-officer@drras.test", "inventory_officer");
+    }
+
+    @AfterEach
+    void clearOfficer() {
+        SecurityContextHolder.clearContext();
+    }
     @Autowired private DisasterEventRepository disasterEventRepository;
     @Autowired private GeoLocationRepository geoLocationRepository;
 
@@ -304,7 +321,7 @@ class InventoryStockIT extends MySqlIntegrationTest {
         event.setDisasterType(EmergencyType.FLOOD);
         event.setDescription("River flood");
         event.setStartTime(LocalDateTime.of(2026, 1, 1, 6, 0));
-        event.setActive(true);
+        event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(location);
         event = disasterEventRepository.save(event);
 

@@ -11,6 +11,7 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.RescueMission;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.RescueStatus;
@@ -22,7 +23,9 @@ import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.ResourceRepository;
+import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
+import lk.ijse.drras.support.StaffSessions;
 import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.service.RescueMissionService;
@@ -30,8 +33,11 @@ import lk.ijse.drras.service.RescueTeamService;
 import lk.ijse.drras.service.RescueUpdateService;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.support.MySqlIntegrationTest;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -56,6 +62,17 @@ class RescueMissionIT extends MySqlIntegrationTest {
     @Autowired private InventoryStockService inventoryStockService;
     @Autowired private RescueMissionRepository rescueMissionRepository;
     @Autowired private VictimRequestRepository victimRequestRepository;
+    @Autowired private UserRepository userRepository;
+
+    @BeforeEach
+    void signInOfficer() {
+        StaffSessions.signIn(userRepository, "rescue-officer@drras.test", "rescue_officer");
+    }
+
+    @AfterEach
+    void clearOfficer() {
+        SecurityContextHolder.clearContext();
+    }
     @Autowired private ResourceRepository resourceRepository;
     @Autowired private DisasterEventRepository disasterEventRepository;
     @Autowired private GeoLocationRepository geoLocationRepository;
@@ -275,7 +292,7 @@ class RescueMissionIT extends MySqlIntegrationTest {
         event.setDisasterType(EmergencyType.FLOOD);
         event.setDescription("River flood");
         event.setStartTime(LocalDateTime.of(2026, 1, 1, 6, 0));
-        event.setActive(true);
+        event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(location);
         event = disasterEventRepository.save(event);
 

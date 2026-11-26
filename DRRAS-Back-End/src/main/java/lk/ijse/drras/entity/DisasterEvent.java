@@ -3,6 +3,8 @@ package lk.ijse.drras.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lk.ijse.drras.enums.DisasterSeverity;
+import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lombok.Getter;
 import lombok.Setter;
@@ -33,9 +35,16 @@ public class DisasterEvent extends BaseEntity {
     @Column(nullable = false)
     private LocalDateTime startTime;
 
+    private LocalDateTime endTime;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private DisasterSeverity severity;
+
     @NotNull
-    @Column(nullable = false)
-    private Boolean active;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DisasterStatus status;
 
     @NotNull
     @ManyToOne
