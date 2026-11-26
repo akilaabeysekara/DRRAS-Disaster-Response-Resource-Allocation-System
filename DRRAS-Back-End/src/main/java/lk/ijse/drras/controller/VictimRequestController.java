@@ -53,6 +53,21 @@ public class VictimRequestController {
         );
     }
 
+    //Open requests, highest priority first
+    @GetMapping("/open")
+    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getOpenVictimRequestsByPriority() {
+
+        List<VictimRequestDTO> victimRequests = victimRequestService.getOpenVictimRequestsByPriority();
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Open victim requests retrieved successfully",
+                        victimRequests
+                )
+        );
+    }
+
     //Get victim request by id
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<VictimRequestDTO>> getVictimRequestById(@PathVariable UUID id) {

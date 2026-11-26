@@ -1,0 +1,313 @@
+package lk.ijse.drras.service.impl;
+
+import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.entity.DisasterEvent;
+import lk.ijse.drras.entity.GeoLocation;
+import lk.ijse.drras.entity.VictimRequest;
+import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.EmergencyType;
+import lk.ijse.drras.enums.PriorityLevel;
+import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.VictimCondition;
+import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.repository.DisasterEventRepository;
+import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.VictimRequestRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class VictimRequestServiceImplTest {
+
+    @Mock private VictimRequestRepository victimRequestRepository;
+    @Mock private DisasterEventRepository disasterEventRepository;
+    @Mock private GeoLocationRepository geoLocationRepository;
+
+    private VictimRequestServiceImpl service;
+
+    private final UUID eventId = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1");
+    private final UUID locationId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1");
+    private final UUID requestId = UUID.fromString("cccccccc-cccc-cccc-cccc-ccccccccccc1");
+
+    @BeforeEach
+    void setUp() {
+        ModelMapper modelMapper = new ModelMapper();
+        modelMapper.getConfiguration().setPropertyCondition(
+                context -> !UUID.class.equals(context.getDestinationType()));
+        service = new VictimRequestServiceImpl(
+                victimRequestRepository,
+                disasterEventRepository,
+                geoLocationRepository,
+                new SeverityScoringServiceImpl(),
+                modelMapper
+        );
+    }
+
+    @Test
+    void createIgnoresClientScorePriorityAndStatus() {
+        stubReferences();
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> {
+            VictimRequest request = invocation.getArgument(0);
+            if (request.getId() == null) {
+                request.setId(UUID.randomUUID());
+            }
+            return request;
+        });
+
+        VictimRequestDTO dto = requestDto();
+        dto.setSeverityScore(99.0);
+        dto.setPriorityLevel(PriorityLevel.CRITICAL);
+        dto.setStatus(RequestStatus.COMPLETED);
+
+        VictimRequestDTO created = service.createVictimRequest(dto);
+
+        assertThat(created.getStatus()).isEqualTo(RequestStatus.PENDING);
+        assertThat(created.getSeverityScore()).isEqualTo(30.0);
+        assertThat(created.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+
+        ArgumentCaptor<VictimRequest> saved = ArgumentCaptor.forClass(VictimRequest.class);
+        verify(victimRequestRepository).save(saved.capture());
+        assertThat(saved.getValue().getStatus()).isEqualTo(RequestStatus.PENDING);
+        assertThat(saved.getValue().getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+        assertThat(saved.getValue().getSeverityScore()).isEqualTo(30.0);
+    }
+
+    @Test
+    void createRejectsMissingOrNonPositiveHeadcount() {
+        VictimRequestDTO missing = requestDto();
+        missing.setNumberOfPeople(null);
+        assertThatThrownBy(() -> service.createVictimRequest(missing))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Emergency type, victim condition, and number of people are required");
+
+        VictimRequestDTO zero = requestDto();
+        zero.setNumberOfPeople(0);
+        assertThatThrownBy(() -> service.createVictimRequest(zero))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Number of people must be positive");
+
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void updateFollowsTheResponseWorkflow() {
+        VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThat(service.updateVictimRequest(requestId, statusUpdate(RequestStatus.ASSIGNED)).getStatus())
+                .isEqualTo(RequestStatus.ASSIGNED);
+        assertThat(service.updateVictimRequest(requestId, statusUpdate(RequestStatus.IN_PROGRESS)).getStatus())
+                .isEqualTo(RequestStatus.IN_PROGRESS);
+        VictimRequestDTO completed = service.updateVictimRequest(requestId, statusUpdate(RequestStatus.COMPLETED));
+
+        assertThat(completed.getStatus()).isEqualTo(RequestStatus.COMPLETED);
+        assertThat(completed.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+    }
+
+    @Test
+    void updateAllowsCancellationBeforeTheRequestIsClosed() {
+        VictimRequest stored = storedRequest(RequestStatus.ASSIGNED, VictimCondition.INJURED, EmergencyType.FLOOD, 10);
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VictimRequestDTO cancelled = service.updateVictimRequest(requestId, statusUpdate(RequestStatus.CANCELLED));
+
+        assertThat(cancelled.getStatus()).isEqualTo(RequestStatus.CANCELLED);
+        assertThat(cancelled.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+    }
+
+    @Test
+    void updateRejectsSkippedAndBackwardTransitionsWithoutPersisting() {
+        VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        stored.setDescription("original");
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+
+        VictimRequestDTO dto = statusUpdate(RequestStatus.COMPLETED);
+        dto.setDescription("should not stick");
+        dto.setCondition(VictimCondition.CRITICAL);
+        dto.setPriorityLevel(PriorityLevel.CRITICAL);
+        dto.setSeverityScore(100.0);
+
+        assertThatThrownBy(() -> service.updateVictimRequest(requestId, dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Invalid victim request status transition from PENDING to COMPLETED");
+
+        assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.IN_PROGRESS)))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Invalid victim request status transition from PENDING to IN_PROGRESS");
+
+        assertThat(stored.getStatus()).isEqualTo(RequestStatus.PENDING);
+        assertThat(stored.getDescription()).isEqualTo("original");
+        assertThat(stored.getCondition()).isEqualTo(VictimCondition.STABLE);
+        assertThat(stored.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void updateRejectsChangesToAClosedRequest() {
+        VictimRequest stored = storedRequest(RequestStatus.COMPLETED, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.PENDING)))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Invalid victim request status transition from COMPLETED to PENDING");
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void updateKeepsClientPriorityAndRecalculatesWhenSeverityInputsChange() {
+        VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        VictimRequestDTO sameStatus = statusUpdate(RequestStatus.PENDING);
+        sameStatus.setDescription("Updated note");
+        sameStatus.setPriorityLevel(PriorityLevel.CRITICAL);
+        sameStatus.setSeverityScore(100.0);
+
+        VictimRequestDTO unchanged = service.updateVictimRequest(requestId, sameStatus);
+        assertThat(unchanged.getDescription()).isEqualTo("Updated note");
+        assertThat(unchanged.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+        assertThat(unchanged.getSeverityScore()).isEqualTo(30.0);
+        assertThat(unchanged.getStatus()).isEqualTo(RequestStatus.PENDING);
+
+        VictimRequestDTO escalated = statusUpdate(RequestStatus.ASSIGNED);
+        escalated.setCondition(VictimCondition.CRITICAL);
+        escalated.setEmergencyType(EmergencyType.TSUNAMI);
+        escalated.setNumberOfPeople(20);
+        escalated.setPriorityLevel(PriorityLevel.LOW);
+        escalated.setSeverityScore(1.0);
+
+        VictimRequestDTO updated = service.updateVictimRequest(requestId, escalated);
+        assertThat(updated.getStatus()).isEqualTo(RequestStatus.ASSIGNED);
+        assertThat(updated.getSeverityScore()).isEqualTo(100.0);
+        assertThat(updated.getPriorityLevel()).isEqualTo(PriorityLevel.CRITICAL);
+    }
+
+    @Test
+    void openListOrdersByUrgencyThenRegistrationTimeThenId() {
+        LocalDateTime earlier = LocalDateTime.of(2026, 1, 1, 8, 0);
+        LocalDateTime later = earlier.plusHours(2);
+        UUID lowId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID highId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        UUID criticalId = UUID.fromString("00000000-0000-0000-0000-000000000003");
+        UUID sameTimeLowerId = UUID.fromString("00000000-0000-0000-0000-000000000004");
+        UUID sameTimeHigherId = UUID.fromString("00000000-0000-0000-0000-000000000005");
+
+        VictimRequest olderLow = openRequest(lowId, PriorityLevel.LOW, earlier, RequestStatus.PENDING);
+        VictimRequest newerCritical = openRequest(criticalId, PriorityLevel.CRITICAL, later, RequestStatus.IN_PROGRESS);
+        VictimRequest newerHigh = openRequest(highId, PriorityLevel.HIGH, later, RequestStatus.ASSIGNED);
+        VictimRequest tiedLowerId = openRequest(sameTimeLowerId, PriorityLevel.MEDIUM, earlier, RequestStatus.PENDING);
+        VictimRequest tiedHigherId = openRequest(sameTimeHigherId, PriorityLevel.MEDIUM, earlier, RequestStatus.ASSIGNED);
+        VictimRequest closed = openRequest(UUID.randomUUID(), PriorityLevel.CRITICAL, earlier, RequestStatus.COMPLETED);
+        VictimRequest missingPriority = openRequest(UUID.randomUUID(), null, earlier, RequestStatus.PENDING);
+
+        when(victimRequestRepository.findByStatusIn(List.of(
+                RequestStatus.PENDING, RequestStatus.ASSIGNED, RequestStatus.IN_PROGRESS)))
+                .thenReturn(List.of(olderLow, closed, tiedHigherId, newerHigh, missingPriority, tiedLowerId, newerCritical));
+
+        List<String> orderedIds = service.getOpenVictimRequestsByPriority().stream()
+                .map(VictimRequestDTO::getId)
+                .toList();
+
+        assertThat(orderedIds).containsExactly(
+                criticalId.toString(),
+                highId.toString(),
+                sameTimeLowerId.toString(),
+                sameTimeHigherId.toString(),
+                lowId.toString(),
+                missingPriority.getId().toString()
+        );
+    }
+
+    private void stubReferences() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        GeoLocation location = new GeoLocation();
+        location.setId(locationId);
+        when(disasterEventRepository.findById(eventId)).thenReturn(Optional.of(event));
+        when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(location));
+    }
+
+    private VictimRequestDTO requestDto() {
+        VictimRequestDTO dto = new VictimRequestDTO();
+        dto.setEmergencyType(EmergencyType.OTHER);
+        dto.setAssistanceType(AssistanceType.RESCUE);
+        dto.setDescription("One person needs assistance");
+        dto.setNumberOfPeople(1);
+        dto.setCondition(VictimCondition.STABLE);
+        dto.setContactName("Nimal Perera");
+        dto.setContactNumber("0712345678");
+        dto.setStatus(RequestStatus.PENDING);
+        dto.setDisasterEventId(eventId.toString());
+        dto.setLocationId(locationId.toString());
+        return dto;
+    }
+
+    private VictimRequestDTO statusUpdate(RequestStatus status) {
+        VictimRequestDTO dto = new VictimRequestDTO();
+        dto.setStatus(status);
+        return dto;
+    }
+
+    private VictimRequest storedRequest(
+            RequestStatus status,
+            VictimCondition condition,
+            EmergencyType emergencyType,
+            int numberOfPeople
+    ) {
+        VictimRequest request = openRequest(requestId, null, LocalDateTime.of(2026, 1, 1, 9, 0), status);
+        request.setCondition(condition);
+        request.setEmergencyType(emergencyType);
+        request.setNumberOfPeople(numberOfPeople);
+        request.setSeverityScore(30.0);
+        request.setPriorityLevel(PriorityLevel.LOW);
+        return request;
+    }
+
+    private VictimRequest openRequest(
+            UUID id,
+            PriorityLevel priorityLevel,
+            LocalDateTime createdAt,
+            RequestStatus status
+    ) {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        GeoLocation location = new GeoLocation();
+        location.setId(locationId);
+
+        VictimRequest request = new VictimRequest();
+        request.setId(id);
+        request.setEmergencyType(EmergencyType.FLOOD);
+        request.setAssistanceType(AssistanceType.RESCUE);
+        request.setDescription("Help needed");
+        request.setNumberOfPeople(2);
+        request.setCondition(VictimCondition.INJURED);
+        request.setContactName("Kamal Silva");
+        request.setContactNumber("0771234567");
+        request.setPriorityLevel(priorityLevel);
+        request.setStatus(status);
+        request.setCreatedAt(createdAt);
+        request.setDisasterEvent(event);
+        request.setLocation(location);
+        return request;
+    }
+}

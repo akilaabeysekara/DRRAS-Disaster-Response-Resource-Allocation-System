@@ -5,6 +5,7 @@ import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.PriorityLevel;
+import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
@@ -29,9 +31,22 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final SeverityScoringService severityScoringService;
     private final ModelMapper modelMapper;
 
+    private static final List<RequestStatus> OPEN_STATUSES = List.of(
+            RequestStatus.PENDING,
+            RequestStatus.ASSIGNED,
+            RequestStatus.IN_PROGRESS
+    );
+
+    private static final Comparator<VictimRequest> OPEN_REQUEST_ORDER = Comparator
+            .comparingInt(VictimRequestServiceImpl::urgencyRank)
+            .thenComparing(VictimRequest::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(VictimRequest::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
     //Create victim request
     @Override
     public VictimRequestDTO createVictimRequest(VictimRequestDTO dto) {
+
+        requireSeverityInputs(dto);
 
         //Validate disaster event exists
         DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
@@ -45,18 +60,9 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
-
-        //Calculate severity score
-        double score = severityScoringService.calculateSeverity(
-                dto.getEmergencyType(),
-                dto.getCondition(),
-                dto.getNumberOfPeople()
-        );
-        victimRequest.setSeverityScore(score);
-
-        //Calculate priority
-        PriorityLevel priority = severityScoringService.calculatePriority(score);
-        victimRequest.setPriorityLevel(priority);
+        // Client values for score, priority, and status are ignored.
+        victimRequest.setStatus(RequestStatus.PENDING);
+        applySeverity(victimRequest);
 
         VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
 
@@ -70,10 +76,24 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         VictimRequest victimRequest = victimRequestRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Victim request not found"));
 
+        // Reject an illegal move before any field is changed, so a failed update persists nothing.
+        if (dto.getStatus() != null && dto.getStatus() != victimRequest.getStatus()) {
+            if (victimRequest.getStatus() == null || !victimRequest.getStatus().canTransitionTo(dto.getStatus())) {
+                throw new CustomException(
+                        "Invalid victim request status transition from "
+                                + victimRequest.getStatus() + " to " + dto.getStatus()
+                );
+            }
+        }
+
+        if (dto.getNumberOfPeople() != null && dto.getNumberOfPeople() <= 0) {
+            throw new CustomException("Number of people must be positive");
+        }
+
         //Track if severity-affecting fields are updated
         boolean recalculateSeverity = false;
 
-        //Update fields safely
+        //Update fields safely. Score and priority are never copied from the client.
         if (dto.getEmergencyType() != null) {
             victimRequest.setEmergencyType(dto.getEmergencyType());
             recalculateSeverity = true;
@@ -105,10 +125,6 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             victimRequest.setContactNumber(dto.getContactNumber());
         }
 
-        if (dto.getStatus() != null) {
-            victimRequest.setStatus(dto.getStatus());
-        }
-
         //Update disaster event if provided
         if (dto.getDisasterEventId() != null && !dto.getDisasterEventId().equals(victimRequest.getDisasterEvent().getId().toString())) {
             DisasterEvent disasterEvent = disasterEventRepository.findById(UUID.fromString(dto.getDisasterEventId()))
@@ -123,17 +139,12 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             victimRequest.setLocation(location);
         }
 
-        //Recalculate severity score and priority if relevant fields changed
         if (recalculateSeverity) {
-            double score = severityScoringService.calculateSeverity(
-                    victimRequest.getEmergencyType(),
-                    victimRequest.getCondition(),
-                    victimRequest.getNumberOfPeople()
-            );
-            victimRequest.setSeverityScore(score);
+            applySeverity(victimRequest);
+        }
 
-            PriorityLevel priority = severityScoringService.calculatePriority(score);
-            victimRequest.setPriorityLevel(priority);
+        if (dto.getStatus() != null) {
+            victimRequest.setStatus(dto.getStatus());
         }
 
         VictimRequest updatedRequest = victimRequestRepository.save(victimRequest);
@@ -159,6 +170,18 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    //Open requests: higher urgency first, then earlier registration, then id
+    @Override
+    public List<VictimRequestDTO> getOpenVictimRequestsByPriority() {
+
+        return victimRequestRepository.findByStatusIn(OPEN_STATUSES)
+                .stream()
+                .filter(request -> request.getStatus() != null && request.getStatus().isOpen())
+                .sorted(OPEN_REQUEST_ORDER)
+                .map(this::convertToDTO)
+                .toList();
     }
 
     //Delete victim request
@@ -193,5 +216,40 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setUpdatedAt(victimRequest.getUpdatedAt());
 
         return dto;
+    }
+
+    private void requireSeverityInputs(VictimRequestDTO dto) {
+
+        if (dto.getEmergencyType() == null || dto.getCondition() == null || dto.getNumberOfPeople() == null) {
+            throw new CustomException("Emergency type, victim condition, and number of people are required");
+        }
+
+        if (dto.getNumberOfPeople() <= 0) {
+            throw new CustomException("Number of people must be positive");
+        }
+    }
+
+    private void applySeverity(VictimRequest victimRequest) {
+
+        if (victimRequest.getEmergencyType() == null
+                || victimRequest.getCondition() == null
+                || victimRequest.getNumberOfPeople() == null
+                || victimRequest.getNumberOfPeople() <= 0) {
+            throw new CustomException("Emergency type, victim condition, and number of people are required");
+        }
+
+        double score = severityScoringService.calculateSeverity(
+                victimRequest.getEmergencyType(),
+                victimRequest.getCondition(),
+                victimRequest.getNumberOfPeople()
+        );
+        victimRequest.setSeverityScore(score);
+        victimRequest.setPriorityLevel(severityScoringService.calculatePriority(score));
+    }
+
+    private static int urgencyRank(VictimRequest request) {
+
+        PriorityLevel priorityLevel = request.getPriorityLevel();
+        return priorityLevel == null ? Integer.MAX_VALUE : priorityLevel.urgencyRank();
     }
 }

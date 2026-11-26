@@ -37,7 +37,6 @@ public class VictimRequestDTO {
 
     private Double severityScore;
 
-    @NotNull(message = "Priority level is required")
     private PriorityLevel priorityLevel;
 
     @NotNull(message = "Request status is required")

@@ -15,5 +15,7 @@ public interface VictimRequestService {
 
     List<VictimRequestDTO> getAllVictimRequests();
 
+    List<VictimRequestDTO> getOpenVictimRequestsByPriority();
+
     void deleteVictimRequest(UUID id);
 }

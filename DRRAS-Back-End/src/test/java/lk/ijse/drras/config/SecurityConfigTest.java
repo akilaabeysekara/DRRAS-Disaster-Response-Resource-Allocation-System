@@ -121,6 +121,8 @@ class SecurityConfigTest {
             crud(list, staffOnly, Access.STAFF, Access.STAFF, Access.STAFF);
         }
 
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/open", Access.STAFF));
+
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/alerts/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
