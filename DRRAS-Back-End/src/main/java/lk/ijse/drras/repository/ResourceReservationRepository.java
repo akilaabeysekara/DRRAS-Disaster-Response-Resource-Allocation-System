@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,6 +25,10 @@ public interface ResourceReservationRepository extends JpaRepository<ResourceRes
     Optional<ResourceReservation> findByIdForUpdate(@Param("id") UUID id);
 
     boolean existsByVictimRequest_IdAndStatus(UUID victimRequestId, ReservationStatus status);
+
+    List<ResourceReservation> findByVictimRequest_IdAndStatusIn(
+            UUID victimRequestId,
+            Collection<ReservationStatus> statuses);
 
     boolean existsByInventory_Id(UUID inventoryId);
 }

@@ -27,13 +27,16 @@ class NotFoundExceptionServiceTest {
     @Mock private WeatherDataRepository weatherDataRepository;
     @Mock private GeoLocationRepository geoLocationRepository;
 
+    @Mock private ResourceReservationRepository resourceReservationRepository;
+
     private final ModelMapper modelMapper = new ModelMapper();
     private final UUID missingId = UUID.fromString("123e4567-e89b-42d3-a456-426614174000");
 
     @Test
     void rescueTeamNotFound() {
         when(rescueTeamRepository.findById(missingId)).thenReturn(Optional.empty());
-        RescueTeamServiceImpl service = new RescueTeamServiceImpl(rescueTeamRepository, modelMapper);
+        RescueTeamServiceImpl service = new RescueTeamServiceImpl(
+                rescueTeamRepository, rescueMissionRepository, victimRequestRepository, modelMapper);
 
         assertThatThrownBy(() -> service.getSelectedRescueTeam(missingId))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -42,9 +45,14 @@ class NotFoundExceptionServiceTest {
 
     @Test
     void rescueMissionNotFound() {
-        when(rescueMissionRepository.findById(missingId)).thenReturn(Optional.empty());
+        when(rescueMissionRepository.findTeamIdById(missingId)).thenReturn(Optional.empty());
         RescueMissionServiceImpl service = new RescueMissionServiceImpl(
-                rescueMissionRepository, rescueTeamRepository, victimRequestRepository, modelMapper);
+                rescueMissionRepository,
+                rescueTeamRepository,
+                victimRequestRepository,
+                resourceReservationRepository,
+                rescueUpdateRepository,
+                modelMapper);
 
         assertThatThrownBy(() -> service.updateRescueMission(missingId, new RescueMissionDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)

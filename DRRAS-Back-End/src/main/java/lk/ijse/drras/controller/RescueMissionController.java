@@ -3,6 +3,7 @@ package lk.ijse.drras.controller;
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.RescueMissionDTO;
 import lk.ijse.drras.service.RescueMissionService;
+import lk.ijse.drras.service.RescueUpdateService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import java.util.UUID;
 public class RescueMissionController {
 
     private final RescueMissionService rescueMissionService;
+    private final RescueUpdateService rescueUpdateService;
 
     @PostMapping
     public ResponseEntity<?> saveRescueMission(@Valid @RequestBody RescueMissionDTO dto) {
@@ -39,6 +41,14 @@ public class RescueMissionController {
         rescueMissionService.deleteRescueMission(id);
 
         return ResponseEntity.ok("Rescue Mission Deleted Successfully");
+    }
+
+    @GetMapping("/{id}/updates")
+    public ResponseEntity<?> getMissionUpdates(@PathVariable UUID id) {
+
+        return ResponseEntity.ok(
+                rescueUpdateService.getUpdatesForMission(id)
+        );
     }
 
     @GetMapping("/{id}")

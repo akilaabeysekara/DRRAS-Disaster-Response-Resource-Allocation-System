@@ -16,4 +16,6 @@ public interface RescueUpdateService {
     RescueUpdateDTO getSelectedRescueUpdate(UUID id);
 
     List<RescueUpdateDTO> getAllRescueUpdates();
+
+    List<RescueUpdateDTO> getUpdatesForMission(UUID missionId);
 }

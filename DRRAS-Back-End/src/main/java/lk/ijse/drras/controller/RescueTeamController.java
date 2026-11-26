@@ -54,6 +54,14 @@ public class RescueTeamController {
         );
     }
 
+    @GetMapping("/available")
+    public ResponseEntity<?> getAvailableTeams(@RequestParam UUID victimRequestId) {
+
+        return ResponseEntity.ok(
+                rescueTeamService.getAvailableTeamsForRequest(victimRequestId)
+        );
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<?> getSelectedRescueTeam(
             @PathVariable UUID id

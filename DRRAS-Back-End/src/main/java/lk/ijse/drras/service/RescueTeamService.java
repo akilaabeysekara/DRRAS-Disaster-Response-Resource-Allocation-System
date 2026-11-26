@@ -16,4 +16,6 @@ public interface RescueTeamService {
     RescueTeamDTO getSelectedRescueTeam(UUID id);
 
     List<RescueTeamDTO> getAllRescueTeams();
+
+    List<RescueTeamDTO> getAvailableTeamsForRequest(UUID victimRequestId);
 }

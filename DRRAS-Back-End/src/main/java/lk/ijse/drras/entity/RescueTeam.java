@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import lk.ijse.drras.enums.TeamType;
 import lombok.Getter;
 import lombok.Setter;
@@ -36,4 +37,13 @@ public class RescueTeam extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TeamType teamType;
+
+    @NotNull
+    @Column(nullable = false)
+    private Boolean available = true;
+
+    @NotNull
+    @Positive
+    @Column(nullable = false)
+    private Integer capacity;
 }

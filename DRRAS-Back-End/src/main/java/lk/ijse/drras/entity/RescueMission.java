@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotNull;
 import lk.ijse.drras.enums.RescueStatus;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -34,4 +37,12 @@ public class RescueMission extends BaseEntity {
     @ManyToOne
     @JoinColumn(nullable = false)
     private VictimRequest victimRequest;
+
+    @ManyToMany
+    @JoinTable(
+            name = "rescue_mission_reservation",
+            joinColumns = @JoinColumn(name = "rescue_mission_id"),
+            inverseJoinColumns = @JoinColumn(name = "reservation_id")
+    )
+    private Set<ResourceReservation> reservations = new HashSet<>();
 }
