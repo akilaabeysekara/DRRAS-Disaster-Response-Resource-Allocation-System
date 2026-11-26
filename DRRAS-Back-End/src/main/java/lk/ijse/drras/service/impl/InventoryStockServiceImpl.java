@@ -138,6 +138,18 @@ public class InventoryStockServiceImpl implements InventoryStockService {
                 .toList();
     }
 
+    @Override
+    @Transactional
+    public void receive(UUID inventoryId, int quantity) {
+        if (quantity <= 0) {
+            throw new CustomException("Receipt quantity must be positive");
+        }
+        Inventory inventory = lockedInventory(inventoryId);
+        inventory.setQuantityAvailable(inventory.getQuantityAvailable() + quantity);
+        inventoryRepository.save(inventory);
+        stockLedger.record(inventory, null, null, MovementType.RECEIPT, quantity);
+    }
+
     private LockedReservation lockedReservation(UUID reservationId) {
         UUID inventoryId = resourceReservationRepository.findInventoryIdById(reservationId)
                 .orElseThrow(() -> new CustomException("Reservation not found"));

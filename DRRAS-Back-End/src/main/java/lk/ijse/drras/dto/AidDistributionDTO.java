@@ -2,6 +2,7 @@ package lk.ijse.drras.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import lk.ijse.drras.enums.DistributionStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -14,6 +15,8 @@ public class AidDistributionDTO {
     @NotNull(message = "Package count is required")
     @Positive(message = "Package count must be positive")
     private Integer packageCount;
+
+    private DistributionStatus status;
 
     @NotNull(message = "Aid package ID is required")
     private String aidPackageId;

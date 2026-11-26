@@ -3,14 +3,19 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.DonationItemDTO;
 import lk.ijse.drras.entity.Donation;
 import lk.ijse.drras.entity.DonationItem;
+import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.enums.DonationStatus;
+import lk.ijse.drras.enums.DonationType;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DonationItemRepository;
 import lk.ijse.drras.repository.DonationRepository;
+import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.DonationItemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -23,46 +28,43 @@ public class DonationItemServiceImpl implements DonationItemService {
     private final DonationItemRepository donationItemRepository;
     private final DonationRepository donationRepository;
     private final ResourceRepository resourceRepository;
+    private final InventoryRepository inventoryRepository;
 
-    //Create donation item
     @Override
+    @Transactional
     public DonationItemDTO createDonationItem(DonationItemDTO dto) {
-
-        Donation donation = donationRepository.findById(UUID.fromString(dto.getDonationId()))
-                .orElseThrow(() -> new CustomException("Donation not found"));
-
+        if (dto.getQuantity() == null || dto.getQuantity() <= 0) {
+            throw new CustomException("Quantity must be greater than zero");
+        }
+        Donation donation = openGoodsDonation(dto.getDonationId());
         Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
 
         DonationItem item = new DonationItem();
-
         item.setQuantity(dto.getQuantity());
         item.setDonation(donation);
         item.setResource(resource);
-
-        DonationItem saved = donationItemRepository.save(item);
-
-        return convertToDTO(saved);
+        item.setInventory(inventoryFor(dto.getInventoryId(), resource));
+        return convertToDTO(donationItemRepository.save(item));
     }
 
-    //Update donation item
     @Override
+    @Transactional
     public DonationItemDTO updateDonationItem(UUID id, DonationItemDTO dto) {
-
         DonationItem item = donationItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donation item not found"));
+        requirePending(item.getDonation());
 
         if (dto.getQuantity() != null) {
+            if (dto.getQuantity() <= 0) {
+                throw new CustomException("Quantity must be greater than zero");
+            }
             item.setQuantity(dto.getQuantity());
         }
 
         if (dto.getDonationId() != null &&
                 !dto.getDonationId().equals(item.getDonation().getId().toString())) {
-
-            Donation donation = donationRepository.findById(UUID.fromString(dto.getDonationId()))
-                    .orElseThrow(() -> new CustomException("Donation not found"));
-
-            item.setDonation(donation);
+            item.setDonation(openGoodsDonation(dto.getDonationId()));
         }
 
         if (dto.getResourceId() != null &&
@@ -101,11 +103,11 @@ public class DonationItemServiceImpl implements DonationItemService {
 
     //Delete
     @Override
+    @Transactional
     public void deleteDonationItem(UUID id) {
-
         DonationItem item = donationItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Donation item not found"));
-
+        requirePending(item.getDonation());
         donationItemRepository.delete(item);
     }
 
@@ -118,9 +120,38 @@ public class DonationItemServiceImpl implements DonationItemService {
         dto.setQuantity(item.getQuantity());
         dto.setDonationId(item.getDonation().getId().toString());
         dto.setResourceId(item.getResource().getId().toString());
+        dto.setInventoryId(item.getInventory() == null ? null : item.getInventory().getId().toString());
         dto.setCreatedAt(item.getCreatedAt());
         dto.setUpdatedAt(item.getUpdatedAt());
 
         return dto;
+    }
+
+    private Donation openGoodsDonation(String donationId) {
+        Donation donation = donationRepository.findById(UUID.fromString(donationId))
+                .orElseThrow(() -> new CustomException("Donation not found"));
+        if (donation.getType() != DonationType.GOODS) {
+            throw new CustomException("Physical items belong on a goods donation");
+        }
+        requirePending(donation);
+        return donation;
+    }
+
+    private Inventory inventoryFor(String inventoryId, Resource resource) {
+        if (inventoryId == null || inventoryId.isBlank()) {
+            return null;
+        }
+        Inventory inventory = inventoryRepository.findById(UUID.fromString(inventoryId))
+                .orElseThrow(() -> new CustomException("Inventory not found"));
+        if (!inventory.getResource().getId().equals(resource.getId())) {
+            throw new CustomException("Donated resource does not match the selected inventory");
+        }
+        return inventory;
+    }
+
+    private static void requirePending(Donation donation) {
+        if (donation.getStatus() != DonationStatus.PENDING) {
+            throw new CustomException("Donation items cannot change after verification");
+        }
     }
 }

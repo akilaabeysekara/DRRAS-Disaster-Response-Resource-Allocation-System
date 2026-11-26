@@ -18,4 +18,6 @@ public interface InventoryStockService {
     ResourceReservationDTO getReservation(UUID reservationId);
 
     List<ResourceMovementDTO> getMovements(UUID inventoryId);
+
+    void receive(UUID inventoryId, int quantity);
 }

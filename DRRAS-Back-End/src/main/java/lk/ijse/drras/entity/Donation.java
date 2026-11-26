@@ -2,6 +2,7 @@ package lk.ijse.drras.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import lk.ijse.drras.enums.DonationStatus;
 import lk.ijse.drras.enums.DonationType;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,6 +22,11 @@ public class Donation extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DonationType type;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DonationStatus status;
 
     @NotNull
     @ManyToOne

@@ -1,6 +1,8 @@
 package lk.ijse.drras.service;
 
 import lk.ijse.drras.dto.AidDistributionDTO;
+import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.VictimRequestDTO;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,9 +13,21 @@ public interface AidDistributionService {
 
     AidDistributionDTO updateAidDistribution(UUID id, AidDistributionDTO dto);
 
+    AidDistributionDTO dispatch(UUID id);
+
+    AidDistributionDTO deliver(UUID id);
+
+    AidDistributionDTO confirm(UUID id);
+
+    AidDistributionDTO cancel(UUID id);
+
     AidDistributionDTO getAidDistributionById(UUID id);
 
     List<AidDistributionDTO> getAllAidDistributions();
+
+    List<VictimRequestDTO> getPriorityCandidates();
+
+    List<DistributionEventDTO> getDistributionHistory(UUID id);
 
     void deleteAidDistribution(UUID id);
 }

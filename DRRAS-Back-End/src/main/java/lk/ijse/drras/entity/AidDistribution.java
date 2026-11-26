@@ -3,8 +3,12 @@ package lk.ijse.drras.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import lk.ijse.drras.enums.DistributionStatus;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -23,6 +27,11 @@ public class AidDistribution extends BaseEntity {
     private Integer packageCount;
 
     @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DistributionStatus status;
+
+    @NotNull
     @ManyToOne
     @JoinColumn(nullable = false)
     private AidPackage aidPackage;
@@ -31,4 +40,12 @@ public class AidDistribution extends BaseEntity {
     @ManyToOne
     @JoinColumn(nullable = false)
     private VictimRequest victimRequest;
+
+    @ManyToMany
+    @JoinTable(
+            name = "aid_distribution_reservation",
+            joinColumns = @JoinColumn(name = "distribution_id"),
+            inverseJoinColumns = @JoinColumn(name = "reservation_id")
+    )
+    private Set<ResourceReservation> reservations = new HashSet<>();
 }

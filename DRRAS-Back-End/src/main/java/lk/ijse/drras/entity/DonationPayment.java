@@ -36,7 +36,7 @@ public class DonationPayment extends BaseEntity {
     private PaymentMethod paymentMethod;
 
     @NotBlank
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, unique = true, length = 100)
     private String transactionReference;
 
     @NotNull

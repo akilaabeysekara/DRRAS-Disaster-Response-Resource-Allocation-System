@@ -21,6 +21,8 @@ public class DonationItemDTO {
     @NotNull(message = "Resource ID is required")
     private String resourceId;
 
+    private String inventoryId;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

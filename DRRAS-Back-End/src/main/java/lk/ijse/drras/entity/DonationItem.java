@@ -31,4 +31,8 @@ public class DonationItem extends BaseEntity {
     @ManyToOne
     @JoinColumn(nullable = false)
     private Resource resource;
+
+    @ManyToOne
+    @JoinColumn
+    private Inventory inventory;
 }

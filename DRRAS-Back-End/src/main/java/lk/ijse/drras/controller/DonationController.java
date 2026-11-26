@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.DonationDTO;
+import lk.ijse.drras.dto.DonationEventDTO;
 import lk.ijse.drras.service.DonationService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,33 @@ public class DonationController {
         );
     }
 
-    //Get by ID
+    @PostMapping("/{id}/verify")
+    public ResponseEntity<APIResponse<DonationDTO>> verifyDonation(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Donation verified successfully",
+                donationService.verifyDonation(id)
+        ));
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<APIResponse<DonationDTO>> rejectDonation(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Donation rejected successfully",
+                donationService.rejectDonation(id)
+        ));
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<DonationEventDTO>>> getHistory(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Donation history retrieved successfully",
+                donationService.getDonationHistory(id)
+        ));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<DonationDTO>> getDonationById(@PathVariable UUID id) {
 

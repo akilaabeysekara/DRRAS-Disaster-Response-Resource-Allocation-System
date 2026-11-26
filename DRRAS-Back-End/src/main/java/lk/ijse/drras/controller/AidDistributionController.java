@@ -2,6 +2,8 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.AidDistributionDTO;
+import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.service.AidDistributionService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +51,60 @@ public class AidDistributionController {
     }
 
     //Get by ID
+    @GetMapping("/candidates")
+    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getPriorityCandidates() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Priority candidates retrieved successfully",
+                aidDistributionService.getPriorityCandidates()
+        ));
+    }
+
+    @PostMapping("/{id}/dispatch")
+    public ResponseEntity<APIResponse<AidDistributionDTO>> dispatch(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid package dispatched successfully",
+                aidDistributionService.dispatch(id)
+        ));
+    }
+
+    @PostMapping("/{id}/deliver")
+    public ResponseEntity<APIResponse<AidDistributionDTO>> deliver(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid package delivered successfully",
+                aidDistributionService.deliver(id)
+        ));
+    }
+
+    @PostMapping("/{id}/confirm")
+    public ResponseEntity<APIResponse<AidDistributionDTO>> confirm(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Recipient confirmation recorded successfully",
+                aidDistributionService.confirm(id)
+        ));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<APIResponse<AidDistributionDTO>> cancel(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid distribution cancelled successfully",
+                aidDistributionService.cancel(id)
+        ));
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<DistributionEventDTO>>> getHistory(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid distribution history retrieved successfully",
+                aidDistributionService.getDistributionHistory(id)
+        ));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<AidDistributionDTO>> getById(@PathVariable UUID id) {
 
