@@ -7,8 +7,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class OpenAIServiceImpl implements OpenAIService {
 
+    static final String DEFAULT_REPLY =
+            "I am the DRRAS disaster assistant. You can ask about alerts, disaster zones, shelters, rescue requests, weather, or donations.";
+
     @Override
     public String askAI(ChatRequest request) {
+
+        if (request == null || request.getMessage() == null || request.getMessage().isBlank()) {
+            return DEFAULT_REPLY;
+        }
 
         String message = request.getMessage().toLowerCase();
 
@@ -62,8 +69,7 @@ public class OpenAIServiceImpl implements OpenAIService {
             return "During emergencies, follow evacuation instructions, move to safe shelters, and stay updated through official alerts.";
         }
 
-        // default answer
-        return "I am the DRRAS disaster assistant. You can ask about alerts, disaster zones, shelters, rescue requests, weather, or donations.";
+        return DEFAULT_REPLY;
     }
 
     private boolean contains(String message, String... keywords) {

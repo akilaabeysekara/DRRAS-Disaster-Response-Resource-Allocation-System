@@ -1,0 +1,20 @@
+package lk.ijse.drras.service.impl;
+
+import lk.ijse.drras.dto.ChatRequest;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class OpenAIServiceImplTest {
+
+    private final OpenAIServiceImpl service = new OpenAIServiceImpl();
+
+    @Test
+    void missingMessageReturnsTheDefaultReply() {
+        assertThat(service.askAI(null)).isEqualTo(OpenAIServiceImpl.DEFAULT_REPLY);
+
+        ChatRequest blank = new ChatRequest();
+        blank.setMessage("   ");
+        assertThat(service.askAI(blank)).isEqualTo(OpenAIServiceImpl.DEFAULT_REPLY);
+    }
+}
