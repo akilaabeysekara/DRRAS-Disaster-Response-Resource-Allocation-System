@@ -1,6 +1,8 @@
 package lk.ijse.drras.service;
 
 import lk.ijse.drras.dto.ShelterDTO;
+import lk.ijse.drras.dto.ShelterEventDTO;
+import lk.ijse.drras.enums.ShelterStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,9 +13,15 @@ public interface ShelterService {
 
     ShelterDTO updateShelter(UUID id, ShelterDTO dto);
 
+    ShelterDTO changeStatus(UUID id, ShelterStatus status);
+
     ShelterDTO getShelterById(UUID id);
 
     List<ShelterDTO> getAllShelters();
+
+    List<ShelterDTO> getAvailableShelters(String district, String province, Integer people);
+
+    List<ShelterEventDTO> getEvents(UUID id);
 
     void deleteShelter(UUID id);
 }

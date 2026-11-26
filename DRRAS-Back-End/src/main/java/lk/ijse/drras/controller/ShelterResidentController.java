@@ -2,6 +2,8 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.ShelterResidentDTO;
+import lk.ijse.drras.dto.ShelterResidentEventDTO;
+import lk.ijse.drras.dto.ShelterTransferDTO;
 import lk.ijse.drras.service.ShelterResidentService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
@@ -19,63 +21,72 @@ public class ShelterResidentController {
 
     private final ShelterResidentService shelterResidentService;
 
-    //Create (check-in)
     @PostMapping
     public ResponseEntity<APIResponse<ShelterResidentDTO>> create(@Valid @RequestBody ShelterResidentDTO dto) {
-
-        ShelterResidentDTO created = shelterResidentService.createShelterResident(dto);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Resident checked in successfully",
-                        created
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resident checked in successfully",
+                shelterResidentService.createShelterResident(dto)
+        ));
     }
 
-    //Get by ID
+    @PostMapping("/{id}/check-out")
+    public ResponseEntity<APIResponse<ShelterResidentDTO>> checkOut(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resident checked out successfully",
+                shelterResidentService.checkOut(id)
+        ));
+    }
+
+    @PostMapping("/{id}/transfer")
+    public ResponseEntity<APIResponse<ShelterResidentDTO>> transfer(
+            @PathVariable UUID id,
+            @Valid @RequestBody ShelterTransferDTO dto) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resident transferred successfully",
+                shelterResidentService.transfer(id, UUID.fromString(dto.getShelterId()))
+        ));
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<ShelterResidentEventDTO>>> getEvents(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Accommodation history retrieved successfully",
+                shelterResidentService.getEvents(id)
+        ));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<ShelterResidentDTO>> getById(@PathVariable UUID id) {
-
-        ShelterResidentDTO dto = shelterResidentService.getShelterResidentById(id);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Resident retrieved successfully",
-                        dto
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resident retrieved successfully",
+                shelterResidentService.getShelterResidentById(id)
+        ));
     }
 
-    //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<ShelterResidentDTO>>> getAll() {
-
-        List<ShelterResidentDTO> list = shelterResidentService.getAllShelterResidents();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Residents retrieved successfully",
-                        list
-                )
-        );
+    public ResponseEntity<APIResponse<List<ShelterResidentDTO>>> search(
+            @RequestParam(required = false) UUID shelterId,
+            @RequestParam(required = false) UUID victimRequestId,
+            @RequestParam(required = false) Boolean activeOnly) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Residents retrieved successfully",
+                shelterResidentService.search(shelterId, victimRequestId, activeOnly)
+        ));
     }
 
-    //Delete (check-out)
     @DeleteMapping("/{id}")
     public ResponseEntity<APIResponse<Object>> delete(@PathVariable UUID id) {
-
         shelterResidentService.deleteShelterResident(id);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Resident checked out successfully",
-                        null
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resident deleted successfully",
+                null
+        ));
     }
 }

@@ -1,6 +1,11 @@
 package lk.ijse.drras.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import lk.ijse.drras.enums.ShelterStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -18,13 +23,19 @@ public class ShelterDTO {
     @PositiveOrZero(message = "Capacity must be zero or positive")
     private Integer capacity;
 
-    @NotNull(message = "Current occupancy is required")
     @PositiveOrZero(message = "Current occupancy must be zero or positive")
     private Integer currentOccupancy;
+
+    private Integer availableCapacity;
 
     @NotBlank(message = "Contact number is required")
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
     private String contactNumber;
+
+    @Size(max = 500, message = "Facilities must not exceed 500 characters")
+    private String facilities;
+
+    private ShelterStatus status;
 
     @NotNull(message = "Location is required")
     private String locationId;

@@ -1,7 +1,9 @@
 package lk.ijse.drras.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import lk.ijse.drras.enums.ShelterResidentStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -11,14 +13,22 @@ public class ShelterResidentDTO {
 
     private String id;
 
-    @NotBlank(message = "Resident name is required")
+    @Size(max = 100, message = "Resident name must not exceed 100 characters")
     private String name;
 
-    @NotNull(message = "Check-in time is required")
+    @Positive(message = "People count must be positive")
+    private Integer peopleCount;
+
     private LocalDateTime checkInTime;
+
+    private LocalDateTime checkOutTime;
+
+    private ShelterResidentStatus status;
 
     @NotNull(message = "Shelter is required")
     private String shelterId;
+
+    private String victimRequestId;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

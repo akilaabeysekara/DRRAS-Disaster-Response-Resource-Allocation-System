@@ -107,7 +107,12 @@ Known problems (tracked below):
 - [ ] Disaster management (status, severity, external data hooks)
 - [ ] Risk assessment engine (documented formula, unit-tested)
 - [ ] Rescue team management (availability status)
-- [ ] Shelter management (capacity rules)
+- [x] **Shelter management** (Nov 26, 2026)
+  - Registration, status (`OPEN` / `SUSPENDED` / `CLOSED`), server-owned occupancy, and availability by district, province, and free space
+  - Check-in, check-out, and transfer with one active stay per victim request; victim-request status is unchanged
+  - Locks: shelters by UUID, then the victim request, then the stay. A stale check-out or transfer returns 409 and does not change occupancy
+  - V6 preflight refuses occupancy that does not match resident rows, negative counts, or residents above capacity. It does not rewrite those numbers. Tests apply V6; `drras_db` was not migrated
+  - Staff user id is stored on shelter and stay events. Public shelter history omits the actor
 - [ ] Medical resource management
 - [ ] Resource allocation records
 

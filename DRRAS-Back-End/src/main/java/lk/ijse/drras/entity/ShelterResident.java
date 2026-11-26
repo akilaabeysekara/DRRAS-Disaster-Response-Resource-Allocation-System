@@ -2,6 +2,8 @@ package lk.ijse.drras.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lk.ijse.drras.enums.ShelterResidentStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -26,8 +28,25 @@ public class ShelterResident extends BaseEntity {
     @Column(nullable = false)
     private LocalDateTime checkInTime;
 
+    @Column(name = "check_out_time")
+    private LocalDateTime checkOutTime;
+
+    @NotNull
+    @Positive
+    @Column(nullable = false)
+    private Integer peopleCount;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ShelterResidentStatus status;
+
     @NotNull
     @ManyToOne
     @JoinColumn(nullable = false)
     private Shelter shelter;
+
+    @ManyToOne
+    @JoinColumn(name = "victim_request_id")
+    private VictimRequest victimRequest;
 }

@@ -2,6 +2,8 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.ShelterDTO;
+import lk.ijse.drras.dto.ShelterEventDTO;
+import lk.ijse.drras.dto.ShelterStatusUpdateDTO;
 import lk.ijse.drras.service.ShelterService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
@@ -19,80 +21,83 @@ public class ShelterController {
 
     private final ShelterService shelterService;
 
-    //Create
     @PostMapping
     public ResponseEntity<APIResponse<ShelterDTO>> createShelter(@Valid @RequestBody ShelterDTO dto) {
-
-        ShelterDTO created = shelterService.createShelter(dto);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Shelter created successfully",
-                        created
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter created successfully",
+                shelterService.createShelter(dto)
+        ));
     }
 
-    //Update
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<ShelterDTO>> updateShelter(
             @PathVariable UUID id,
             @Valid @RequestBody ShelterDTO dto) {
-
-        ShelterDTO updated = shelterService.updateShelter(id, dto);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Shelter updated successfully",
-                        updated
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter updated successfully",
+                shelterService.updateShelter(id, dto)
+        ));
     }
 
-    //Get by ID
+    @PostMapping("/{id}/status")
+    public ResponseEntity<APIResponse<ShelterDTO>> changeStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody ShelterStatusUpdateDTO dto) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter status updated successfully",
+                shelterService.changeStatus(id, dto.getStatus())
+        ));
+    }
+
+    @GetMapping("/available")
+    public ResponseEntity<APIResponse<List<ShelterDTO>>> getAvailableShelters(
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) Integer people) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Available shelters retrieved successfully",
+                shelterService.getAvailableShelters(district, province, people)
+        ));
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<ShelterEventDTO>>> getEvents(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter history retrieved successfully",
+                shelterService.getEvents(id)
+        ));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<ShelterDTO>> getShelterById(@PathVariable UUID id) {
-
-        ShelterDTO dto = shelterService.getShelterById(id);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Shelter retrieved successfully",
-                        dto
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter retrieved successfully",
+                shelterService.getShelterById(id)
+        ));
     }
 
-    //Get all
     @GetMapping
     public ResponseEntity<APIResponse<List<ShelterDTO>>> getAllShelters() {
-
-        List<ShelterDTO> list = shelterService.getAllShelters();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Shelters retrieved successfully",
-                        list
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelters retrieved successfully",
+                shelterService.getAllShelters()
+        ));
     }
 
-    //Delete
     @DeleteMapping("/{id}")
     public ResponseEntity<APIResponse<Object>> deleteShelter(@PathVariable UUID id) {
-
         shelterService.deleteShelter(id);
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Shelter deleted successfully",
-                        null
-                )
-        );
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Shelter deleted successfully",
+                null
+        ));
     }
 }
