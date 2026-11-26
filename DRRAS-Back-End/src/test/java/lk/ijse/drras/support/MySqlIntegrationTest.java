@@ -7,8 +7,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Base for database integration tests ({@code *IT}, run by Failsafe during {@code mvn verify}).
@@ -19,8 +17,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * This harness migrates the private container before the Spring context starts.
  * Application startup then only validates Flyway history and refuses pending work.
  * Hibernate validates ({@code ddl-auto=validate}) after that check.
+ * <p>
+ * The container is started once and is not a JUnit {@code @Container}. Spring caches one
+ * application context for every subclass, keyed by this class's property method rather than
+ * the live JDBC URL. A {@code @Container} would be stopped after the first subclass and
+ * started again on a new port, leaving the cached pool pointed at a closed port.
  */
-@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("test")
 public abstract class MySqlIntegrationTest {
@@ -28,9 +30,12 @@ public abstract class MySqlIntegrationTest {
     // Test-only secret. Tests must not depend on the gitignored .env file.
     static final String TEST_JWT_SECRET = "integration-test-jwt-secret-32b-min!!";
 
-    @Container
     @ServiceConnection
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.0");
+
+    static {
+        MYSQL.start();
+    }
 
     @DynamicPropertySource
     static void testProperties(DynamicPropertyRegistry registry) {
