@@ -76,6 +76,7 @@ class SecurityConfigTest {
     @MockBean private DonorService donorService;
     @MockBean private GeoLocationService geoLocationService;
     @MockBean private InventoryService inventoryService;
+    @MockBean private InventoryStockService inventoryStockService;
     @MockBean private OpenAIService openAIService;
     @MockBean private RescueMissionService rescueMissionService;
     @MockBean private RescueTeamService rescueTeamService;

@@ -1,0 +1,16 @@
+package lk.ijse.drras.repository;
+
+import lk.ijse.drras.entity.ResourceMovement;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+public interface ResourceMovementRepository extends JpaRepository<ResourceMovement, UUID> {
+
+    List<ResourceMovement> findByInventory_IdOrderByCreatedAtAscIdAsc(UUID inventoryId);
+
+    boolean existsByInventory_Id(UUID inventoryId);
+}

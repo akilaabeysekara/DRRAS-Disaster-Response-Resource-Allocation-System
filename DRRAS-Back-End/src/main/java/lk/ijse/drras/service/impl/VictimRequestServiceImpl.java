@@ -6,9 +6,11 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.VictimRequestService;
@@ -30,6 +32,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final GeoLocationRepository geoLocationRepository;
     private final SeverityScoringService severityScoringService;
     private final ModelMapper modelMapper;
+    private final ResourceReservationRepository resourceReservationRepository;
 
     private static final List<RequestStatus> OPEN_STATUSES = List.of(
             RequestStatus.PENDING,
@@ -82,6 +85,13 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 throw new CustomException(
                         "Invalid victim request status transition from "
                                 + victimRequest.getStatus() + " to " + dto.getStatus()
+                );
+            }
+            if (dto.getStatus() == RequestStatus.COMPLETED
+                    && !resourceReservationRepository.existsByVictimRequest_IdAndStatus(
+                            victimRequest.getId(), ReservationStatus.ALLOCATED)) {
+                throw new CustomException(
+                        "Victim request cannot be completed without a verified resource allocation"
                 );
             }
         }

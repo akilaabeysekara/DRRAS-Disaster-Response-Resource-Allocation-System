@@ -1,19 +1,26 @@
 package lk.ijse.drras.service.impl;
 
 import jakarta.persistence.EntityManager;
+import lk.ijse.drras.dto.InventoryDTO;
+import lk.ijse.drras.dto.ReservationRequestDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
+import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.ResourceType;
 import lk.ijse.drras.enums.VictimCondition;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
+import lk.ijse.drras.service.InventoryService;
+import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.support.MySqlIntegrationTest;
 import org.hibernate.Session;
@@ -34,9 +41,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class VictimRequestWorkflowIT extends MySqlIntegrationTest {
 
     @Autowired private VictimRequestService victimRequestService;
+    @Autowired private InventoryService inventoryService;
+    @Autowired private InventoryStockService inventoryStockService;
     @Autowired private VictimRequestRepository victimRequestRepository;
     @Autowired private DisasterEventRepository disasterEventRepository;
     @Autowired private GeoLocationRepository geoLocationRepository;
+    @Autowired private ResourceRepository resourceRepository;
     @Autowired private EntityManager entityManager;
 
     @Test
@@ -104,6 +114,13 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
         assertThat(stored.getSeverityScore()).isEqualTo(100.0);
 
         victimRequestService.updateVictimRequest(id, statusOnly(RequestStatus.IN_PROGRESS));
+        assertThatThrownBy(() -> victimRequestService.updateVictimRequest(id, statusOnly(RequestStatus.COMPLETED)))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Victim request cannot be completed without a verified resource allocation");
+        flushAndClear();
+        assertThat(victimRequestRepository.findById(id).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_PROGRESS);
+
+        allocateStock(id);
         VictimRequestDTO completed = victimRequestService.updateVictimRequest(id, statusOnly(RequestStatus.COMPLETED));
         flushAndClear();
 
@@ -163,8 +180,30 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
 
     private void advance(UUID id, RequestStatus... statuses) {
         for (RequestStatus status : statuses) {
+            if (status == RequestStatus.COMPLETED) {
+                allocateStock(id);
+            }
             victimRequestService.updateVictimRequest(id, statusOnly(status));
         }
+    }
+
+    private void allocateStock(UUID victimRequestId) {
+        Resource resource = new Resource();
+        resource.setName("Water");
+        resource.setUnit("litre");
+        resource.setType(ResourceType.WATER);
+        resource = resourceRepository.save(resource);
+
+        InventoryDTO inventory = new InventoryDTO();
+        inventory.setQuantityAvailable(1);
+        inventory.setResourceId(resource.getId().toString());
+        InventoryDTO saved = inventoryService.createInventory(inventory);
+
+        ReservationRequestDTO reservation = new ReservationRequestDTO();
+        reservation.setVictimRequestId(victimRequestId.toString());
+        reservation.setQuantity(1);
+        inventoryStockService.allocate(UUID.fromString(
+                inventoryStockService.reserve(UUID.fromString(saved.getId()), reservation).getId()));
     }
 
     private VictimRequestDTO statusOnly(RequestStatus status) {

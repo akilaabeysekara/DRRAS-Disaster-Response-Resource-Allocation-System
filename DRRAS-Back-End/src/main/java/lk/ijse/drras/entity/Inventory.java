@@ -17,7 +17,12 @@ public class Inventory extends BaseEntity {
     @NotNull
     @PositiveOrZero
     @Column(nullable = false)
-    private Integer quantityAvailable ;
+    private Integer quantityAvailable;
+
+    @NotNull
+    @PositiveOrZero
+    @Column(nullable = false)
+    private Integer quantityReserved = 0;
 
     @NotNull
     @ManyToOne

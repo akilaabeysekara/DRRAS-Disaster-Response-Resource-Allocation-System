@@ -8,10 +8,12 @@ import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.enums.VictimCondition;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +41,7 @@ class VictimRequestServiceImplTest {
     @Mock private VictimRequestRepository victimRequestRepository;
     @Mock private DisasterEventRepository disasterEventRepository;
     @Mock private GeoLocationRepository geoLocationRepository;
+    @Mock private ResourceReservationRepository resourceReservationRepository;
 
     private VictimRequestServiceImpl service;
 
@@ -56,7 +59,8 @@ class VictimRequestServiceImplTest {
                 disasterEventRepository,
                 geoLocationRepository,
                 new SeverityScoringServiceImpl(),
-                modelMapper
+                modelMapper,
+                resourceReservationRepository
         );
     }
 
@@ -111,6 +115,8 @@ class VictimRequestServiceImplTest {
         VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
         when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(resourceReservationRepository.existsByVictimRequest_IdAndStatus(requestId, ReservationStatus.ALLOCATED))
+                .thenReturn(true);
 
         assertThat(service.updateVictimRequest(requestId, statusUpdate(RequestStatus.ASSIGNED)).getStatus())
                 .isEqualTo(RequestStatus.ASSIGNED);
@@ -120,6 +126,19 @@ class VictimRequestServiceImplTest {
 
         assertThat(completed.getStatus()).isEqualTo(RequestStatus.COMPLETED);
         assertThat(completed.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+    }
+
+    @Test
+    void updateRejectsCompletionWithoutAVerifiedAllocation() {
+        VictimRequest stored = storedRequest(RequestStatus.IN_PROGRESS, VictimCondition.INJURED, EmergencyType.FLOOD, 5);
+        when(victimRequestRepository.findById(requestId)).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.COMPLETED)))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Victim request cannot be completed without a verified resource allocation");
+
+        assertThat(stored.getStatus()).isEqualTo(RequestStatus.IN_PROGRESS);
+        verify(victimRequestRepository, never()).save(any());
     }
 
     @Test

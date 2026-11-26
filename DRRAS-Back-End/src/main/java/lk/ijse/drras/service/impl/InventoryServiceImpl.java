@@ -3,12 +3,16 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.InventoryDTO;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.InventoryRepository;
+import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceRepository;
+import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -20,37 +24,59 @@ public class InventoryServiceImpl implements InventoryService {
 
     private final InventoryRepository inventoryRepository;
     private final ResourceRepository resourceRepository;
+    private final ResourceReservationRepository resourceReservationRepository;
+    private final ResourceMovementRepository resourceMovementRepository;
+    private final StockLedger stockLedger;
 
     //Create inventory
     @Override
+    @Transactional
     public InventoryDTO createInventory(InventoryDTO dto) {
 
+        int quantity = requireOnHandQuantity(dto.getQuantityAvailable());
         Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
 
         Inventory inventory = new Inventory();
-
-        inventory.setQuantityAvailable(dto.getQuantityAvailable());
+        inventory.setQuantityAvailable(quantity);
+        inventory.setQuantityReserved(0);
         inventory.setResource(resource);
 
         Inventory saved = inventoryRepository.save(inventory);
+        if (quantity > 0) {
+            stockLedger.record(saved, null, null, MovementType.RECEIPT, quantity);
+        }
 
         return convertToDTO(saved);
     }
 
     //Update inventory
     @Override
+    @Transactional
     public InventoryDTO updateInventory(UUID id, InventoryDTO dto) {
 
-        Inventory inventory = inventoryRepository.findById(id)
+        Inventory inventory = inventoryRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new CustomException("Inventory not found"));
 
         if (dto.getQuantityAvailable() != null) {
-            inventory.setQuantityAvailable(dto.getQuantityAvailable());
+            int quantity = requireOnHandQuantity(dto.getQuantityAvailable());
+            int reserved = reserved(inventory);
+            if (quantity < reserved) {
+                throw new CustomException("On-hand quantity cannot fall below reserved stock");
+            }
+            int previous = inventory.getQuantityAvailable();
+            inventory.setQuantityAvailable(quantity);
+            if (quantity != previous) {
+                stockLedger.record(inventory, null, null, MovementType.ADJUST, Math.abs(quantity - previous));
+            }
         }
 
         if (dto.getResourceId() != null &&
                 !dto.getResourceId().equals(inventory.getResource().getId().toString())) {
+
+            if (reserved(inventory) > 0) {
+                throw new CustomException("Reserved stock must be released before the resource is changed");
+            }
 
             Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                     .orElseThrow(() -> new CustomException("Resource not found"));
@@ -85,10 +111,19 @@ public class InventoryServiceImpl implements InventoryService {
 
     //Delete
     @Override
+    @Transactional
     public void deleteInventory(UUID id) {
 
-        Inventory inventory = inventoryRepository.findById(id)
+        Inventory inventory = inventoryRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new CustomException("Inventory not found"));
+
+        if (reserved(inventory) > 0) {
+            throw new CustomException("Reserved stock must be released before the inventory record is deleted");
+        }
+        if (resourceReservationRepository.existsByInventory_Id(id)
+                || resourceMovementRepository.existsByInventory_Id(id)) {
+            throw new CustomException("Inventory with recorded stock movements cannot be deleted");
+        }
 
         inventoryRepository.delete(inventory);
     }
@@ -100,8 +135,23 @@ public class InventoryServiceImpl implements InventoryService {
 
         dto.setId(inventory.getId().toString());
         dto.setQuantityAvailable(inventory.getQuantityAvailable());
+        dto.setQuantityReserved(reserved(inventory));
         dto.setResourceId(inventory.getResource().getId().toString());
 
         return dto;
+    }
+
+    private static int requireOnHandQuantity(Integer quantity) {
+        if (quantity == null) {
+            throw new CustomException("Quantity is required");
+        }
+        if (quantity < 0) {
+            throw new CustomException("Quantity cannot be negative");
+        }
+        return quantity;
+    }
+
+    private static int reserved(Inventory inventory) {
+        return inventory.getQuantityReserved() == null ? 0 : inventory.getQuantityReserved();
     }
 }

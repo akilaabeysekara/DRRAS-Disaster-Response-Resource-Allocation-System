@@ -1,0 +1,20 @@
+package lk.ijse.drras.dto;
+
+import lk.ijse.drras.enums.MovementType;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class ResourceMovementDTO {
+
+    private String id;
+    private MovementType movementType;
+    private Integer quantity;
+    private Integer quantityAvailableAfter;
+    private Integer quantityReservedAfter;
+    private String inventoryId;
+    private String victimRequestId;
+    private String reservationId;
+    private LocalDateTime createdAt;
+}

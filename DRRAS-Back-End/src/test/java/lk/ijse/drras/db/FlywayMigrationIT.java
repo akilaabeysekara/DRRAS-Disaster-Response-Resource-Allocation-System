@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("2");
-        assertThat(current.getDescription()).isEqualTo("uuid primary keys");
+        assertThat(current.getVersion().getVersion()).isEqualTo("3");
+        assertThat(current.getDescription()).isEqualTo("resource stock movements");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())
@@ -55,7 +55,7 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
             assertThat(count(connection,
                     "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = ? AND table_name <> 'flyway_schema_history'",
-                    connection.getCatalog())).isEqualTo(22);
+                    connection.getCatalog())).isEqualTo(24);
             assertThat(count(connection, "SELECT COUNT(*) FROM users")).isZero();
         }
     }

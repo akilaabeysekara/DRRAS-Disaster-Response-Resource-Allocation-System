@@ -13,6 +13,8 @@ public class InventoryDTO {
     @PositiveOrZero(message = "Quantity cannot be negative")
     private Integer quantityAvailable;
 
+    private Integer quantityReserved;
+
     @NotNull(message = "Resource ID is required")
     private String resourceId;
 }
