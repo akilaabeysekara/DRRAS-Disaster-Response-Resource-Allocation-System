@@ -27,7 +27,7 @@ public class RescueTeamDTO {
 
     @NotBlank(message = "Phone number is required")
     @Pattern(
-            regexp = "^\\\\+?[0-9]{10}$",
+            regexp = "^\\+?[0-9]{10}$",
             message = "Invalid phone number format"
     )
     private String phone;

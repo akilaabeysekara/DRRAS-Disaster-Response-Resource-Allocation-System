@@ -17,6 +17,7 @@ import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestEventRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
@@ -44,6 +45,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final SeverityScoringService severityScoringService;
     private final ModelMapper modelMapper;
     private final ResourceReservationRepository resourceReservationRepository;
+    private final RescueMissionRepository rescueMissionRepository;
     private final VictimRequestEventRepository victimRequestEventRepository;
     private final ActingUser actingUser;
     private final EntityManager entityManager;
@@ -121,6 +123,11 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                                 + victimRequest.getStatus() + " to " + dto.getStatus()
                 );
             }
+            if (dto.getStatus() == RequestStatus.CANCELLED && hasActiveMission(victimRequest.getId())) {
+                throw new CustomException(
+                        "Victim request cannot be cancelled while a rescue mission is active"
+                );
+            }
             if (dto.getStatus() == RequestStatus.COMPLETED
                     && !resourceReservationRepository.existsByVictimRequest_IdAndStatus(
                             victimRequest.getId(), ReservationStatus.ALLOCATED)) {
@@ -181,12 +188,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         VictimRequest updatedRequest = victimRequestRepository.save(victimRequest);
         if (statusChanged) {
-            record(
-                    updatedRequest,
-                    VictimRequestEventType.STATUS_CHANGED,
-                    "Status changed from " + previousStatus + " to " + updatedRequest.getStatus() + ".",
-                    actor
-            );
+            recordStatusChange(updatedRequest, previousStatus, updatedRequest.getStatus(), actor);
         }
         return convertToDTO(updatedRequest);
     }
@@ -242,6 +244,24 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         if (disasterEvent.getStatus() == null || !disasterEvent.getStatus().isActive()) {
             throw new CustomException("Victim requests can only be registered for an active disaster");
         }
+    }
+
+    /**
+     * Sees missions committed while this transaction waited for the request lock.
+     * A plain exists() can miss them under repeatable read. The query locks mission
+     * rows only, after the request lock, so it does not take the team lock.
+     */
+    private boolean hasActiveMission(UUID requestId) {
+        return !rescueMissionRepository.lockActiveIds(requestId).isEmpty();
+    }
+
+    void recordStatusChange(VictimRequest request, RequestStatus previous, RequestStatus next, User actor) {
+        record(
+                request,
+                VictimRequestEventType.STATUS_CHANGED,
+                "Status changed from " + previous + " to " + next + ".",
+                actor
+        );
     }
 
     private void record(VictimRequest request, VictimRequestEventType type, String message, User actor) {

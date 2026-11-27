@@ -27,6 +27,14 @@ public interface RescueMissionRepository extends JpaRepository<RescueMission, UU
 
     boolean existsByRescueTeam_IdAndStatusIn(UUID teamId, Collection<RescueStatus> statuses);
 
+    @Query(value = """
+            select id from rescue_mission
+            where victim_request_id = :requestId
+              and status in ('PENDING', 'IN_PROGRESS')
+            for update
+            """, nativeQuery = true)
+    List<byte[]> lockActiveIds(@Param("requestId") UUID requestId);
+
     boolean existsByVictimRequest_IdAndStatusIn(UUID requestId, Collection<RescueStatus> statuses);
 
     List<RescueMission> findByVictimRequest_IdAndStatusIn(UUID requestId, Collection<RescueStatus> statuses);

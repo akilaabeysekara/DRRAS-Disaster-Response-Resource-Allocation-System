@@ -4,6 +4,7 @@ import lk.ijse.drras.dto.RescueMissionDTO;
 import lk.ijse.drras.entity.RescueMission;
 import lk.ijse.drras.entity.RescueTeam;
 import lk.ijse.drras.entity.RescueUpdate;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.RequestStatus;
@@ -31,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,8 +46,11 @@ class RescueMissionServiceImplTest {
     @Mock private VictimRequestRepository victimRequestRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
     @Mock private RescueUpdateRepository rescueUpdateRepository;
+    @Mock private VictimRequestServiceImpl victimRequestService;
+    @Mock private ActingUser actingUser;
 
     private RescueMissionServiceImpl service;
+    private final User actor = actor();
 
     private final UUID teamId = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private final UUID requestId = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -59,7 +64,9 @@ class RescueMissionServiceImplTest {
                 victimRequestRepository,
                 resourceReservationRepository,
                 rescueUpdateRepository,
-                new ModelMapper()
+                new ModelMapper(),
+                victimRequestService,
+                actingUser
         );
     }
 
@@ -84,6 +91,7 @@ class RescueMissionServiceImplTest {
         ArgumentCaptor<RescueUpdate> history = ArgumentCaptor.forClass(RescueUpdate.class);
         verify(rescueUpdateRepository).save(history.capture());
         assertThat(history.getValue().getMessage()).isEqualTo("Rescue team assigned. Victim request is ASSIGNED.");
+        verify(victimRequestService).recordStatusChange(request, RequestStatus.PENDING, RequestStatus.ASSIGNED, actor);
     }
 
     @Test
@@ -134,6 +142,7 @@ class RescueMissionServiceImplTest {
         service.updateRescueMission(missionId, missionDto(RescueStatus.IN_PROGRESS));
         assertThat(mission.getStatus()).isEqualTo(RescueStatus.IN_PROGRESS);
         assertThat(request.getStatus()).isEqualTo(RequestStatus.IN_PROGRESS);
+        verify(victimRequestService).recordStatusChange(request, RequestStatus.ASSIGNED, RequestStatus.IN_PROGRESS, actor);
 
         service.updateRescueMission(missionId, missionDto(RescueStatus.COMPLETED));
         assertThat(mission.getStatus()).isEqualTo(RescueStatus.COMPLETED);
@@ -160,6 +169,21 @@ class RescueMissionServiceImplTest {
 
         assertThat(mission.getStatus()).isEqualTo(RescueStatus.FAILED);
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ASSIGNED);
+        verify(victimRequestService, never()).recordStatusChange(any(), any(), any(), any());
+    }
+
+    @Test
+    void assignmentRollsBackWhenTheStatusEventCannotBeRecorded() {
+        RescueTeam team = team(TeamType.MEDICAL, 5, true);
+        VictimRequest request = request(RequestStatus.PENDING, AssistanceType.MEDICAL, 5);
+        stubAssignment(team, request);
+        doThrow(new RuntimeException("event failed")).when(victimRequestService)
+                .recordStatusChange(any(), any(), any(), any());
+
+        assertThatThrownBy(() -> service.saveRescueMission(missionDto(RescueStatus.PENDING)))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("event failed");
+        verify(rescueMissionRepository, never()).save(any());
     }
 
     private void stubAssignment(RescueTeam team, VictimRequest request) {
@@ -167,6 +191,7 @@ class RescueMissionServiceImplTest {
         when(victimRequestRepository.findByIdForUpdate(requestId)).thenReturn(Optional.of(request));
         when(resourceReservationRepository.findByVictimRequest_IdAndStatusIn(any(), any())).thenReturn(List.of());
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(actingUser.require()).thenReturn(actor);
     }
 
     private void stubUpdate(RescueTeam team, VictimRequest request, RescueMission mission) {
@@ -176,6 +201,7 @@ class RescueMissionServiceImplTest {
         when(victimRequestRepository.findByIdForUpdate(requestId)).thenReturn(Optional.of(request));
         when(rescueMissionRepository.findByIdForUpdate(missionId)).thenReturn(Optional.of(mission));
         lenient().when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(actingUser.require()).thenReturn(actor);
         when(rescueMissionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -186,6 +212,12 @@ class RescueMissionServiceImplTest {
         dto.setVictimRequestId(requestId.toString());
         dto.setNotes("Night search");
         return dto;
+    }
+
+    private static User actor() {
+        User user = new User();
+        user.setId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+        return user;
     }
 
     private RescueTeam team(TeamType type, int capacity, boolean available) {

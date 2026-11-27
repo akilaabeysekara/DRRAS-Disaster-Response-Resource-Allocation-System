@@ -6,6 +6,7 @@ import lk.ijse.drras.dto.RescueMissionDTO;
 import lk.ijse.drras.dto.RescueTeamDTO;
 import lk.ijse.drras.dto.RescueUpdateDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.RescueMission;
@@ -18,7 +19,9 @@ import lk.ijse.drras.enums.RescueStatus;
 import lk.ijse.drras.enums.ResourceType;
 import lk.ijse.drras.enums.TeamType;
 import lk.ijse.drras.enums.VictimCondition;
+import lk.ijse.drras.enums.VictimRequestEventType;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.RescueMissionRepository;
@@ -36,8 +39,12 @@ import lk.ijse.drras.support.MySqlIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -63,6 +70,8 @@ class RescueMissionIT extends MySqlIntegrationTest {
     @Autowired private RescueMissionRepository rescueMissionRepository;
     @Autowired private VictimRequestRepository victimRequestRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private EntityManager entityManager;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void signInOfficer() {
@@ -185,9 +194,10 @@ class RescueMissionIT extends MySqlIntegrationTest {
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         try {
+            Authentication officer = SecurityContextHolder.getContext().getAuthentication();
             List<Future<Attempt>> futures = List.of(
-                    executor.submit(() -> attemptAssign(ready, start, teamId, firstRequest)),
-                    executor.submit(() -> attemptAssign(ready, start, teamId, secondRequest))
+                    executor.submit(() -> attemptAssign(officer, ready, start, teamId, firstRequest)),
+                    executor.submit(() -> attemptAssign(officer, ready, start, teamId, secondRequest))
             );
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
@@ -208,8 +218,132 @@ class RescueMissionIT extends MySqlIntegrationTest {
         }
     }
 
-    private Attempt attemptAssign(CountDownLatch ready, CountDownLatch start, UUID teamId, UUID requestId) {
+    @Test
+    void missionStatusChangesAreRecordedAndCancellationWaitsUntilTheMissionFails() {
+        UUID requestId = openRequest(AssistanceType.MEDICAL, 4);
+        UUID teamId = team("History clinic", TeamType.MEDICAL, 6, true);
+        UUID officerId = userRepository.findByEmail("rescue-officer@drras.test").orElseThrow().getId();
+        try {
+            UUID missionId = assign(teamId, requestId, RescueStatus.PENDING);
+            assertThat(victimRequestService.getEvents(requestId))
+                    .filteredOn(event -> event.getEventType() == VictimRequestEventType.STATUS_CHANGED)
+                    .singleElement()
+                    .satisfies(event -> {
+                        assertThat(event.getMessage()).isEqualTo("Status changed from PENDING to ASSIGNED.");
+                        assertThat(event.getActorId()).isEqualTo(officerId);
+                    });
+
+            assertThatThrownBy(() -> victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED)))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Victim request cannot be cancelled while a rescue mission is active");
+            assertThat(victimRequestRepository.findById(requestId).orElseThrow().getStatus())
+                    .isEqualTo(RequestStatus.ASSIGNED);
+
+            update(missionId, teamId, requestId, RescueStatus.IN_PROGRESS);
+            assertThat(victimRequestService.getEvents(requestId))
+                    .filteredOn(event -> event.getEventType() == VictimRequestEventType.STATUS_CHANGED)
+                    .extracting(VictimRequestEventDTO::getMessage)
+                    .containsExactly(
+                            "Status changed from PENDING to ASSIGNED.",
+                            "Status changed from ASSIGNED to IN_PROGRESS.");
+            assertThat(victimRequestService.getEvents(requestId))
+                    .filteredOn(event -> event.getEventType() == VictimRequestEventType.STATUS_CHANGED)
+                    .extracting(VictimRequestEventDTO::getActorId)
+                    .containsOnly(officerId);
+
+            assertThatThrownBy(() -> victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED)))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Victim request cannot be cancelled while a rescue mission is active");
+            assertThat(victimRequestRepository.findById(requestId).orElseThrow().getStatus())
+                    .isEqualTo(RequestStatus.IN_PROGRESS);
+
+            update(missionId, teamId, requestId, RescueStatus.FAILED);
+            victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED));
+            assertThat(victimRequestRepository.findById(requestId).orElseThrow().getStatus())
+                    .isEqualTo(RequestStatus.CANCELLED);
+            assertThat(rescueMissionRepository.findById(missionId).orElseThrow().getStatus())
+                    .isEqualTo(RescueStatus.FAILED);
+            assertThat(victimRequestService.getEvents(requestId))
+                    .filteredOn(event -> event.getEventType() == VictimRequestEventType.STATUS_CHANGED)
+                    .extracting(VictimRequestEventDTO::getMessage)
+                    .containsExactly(
+                            "Status changed from PENDING to ASSIGNED.",
+                            "Status changed from ASSIGNED to IN_PROGRESS.",
+                            "Status changed from IN_PROGRESS to CANCELLED.");
+        } finally {
+            closeAll();
+        }
+    }
+
+    @Test
+    void assignmentRollsBackWhenTheStatusEventCannotBeRecorded() {
+        UUID requestId = openRequest(AssistanceType.RESCUE, 2);
+        UUID teamId = team("Rollback unit", TeamType.FIRE_RESCUE, 4, true);
+        removeSignedInOfficer();
+        try {
+            assertThatThrownBy(() -> assign(teamId, requestId, RescueStatus.PENDING))
+                    .isInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("User not found");
+            assertThat(victimRequestRepository.findById(requestId).orElseThrow().getStatus())
+                    .isEqualTo(RequestStatus.PENDING);
+            assertThat(rescueMissionRepository.findByVictimRequest_IdAndStatusIn(
+                    requestId,
+                    List.of(RescueStatus.PENDING, RescueStatus.IN_PROGRESS, RescueStatus.COMPLETED, RescueStatus.FAILED)))
+                    .isEmpty();
+            assertThat(victimRequestService.getEvents(requestId))
+                    .extracting(VictimRequestEventDTO::getEventType)
+                    .containsExactly(VictimRequestEventType.CREATED);
+        } finally {
+            StaffSessions.signIn(userRepository, "rescue-officer@drras.test", "rescue_officer");
+            closeAll();
+        }
+    }
+
+    @Test
+    void assignmentAndCancellationCannotBothSucceed() throws Exception {
+        UUID teamId = team("Race unit", TeamType.MEDICAL, 8, true);
+        UUID requestId = openRequest(AssistanceType.MEDICAL, 3);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Authentication officer = SecurityContextHolder.getContext().getAuthentication();
+        try {
+            Future<Attempt> assignment = executor.submit(() -> attemptAssign(officer, ready, start, teamId, requestId));
+            Future<Attempt> cancellation = executor.submit(() -> attemptCancel(officer, ready, start, requestId));
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            Attempt assigned = assignment.get(20, TimeUnit.SECONDS);
+            Attempt cancelled = cancellation.get(20, TimeUnit.SECONDS);
+
+            boolean missionActive = !rescueMissionRepository.findByVictimRequest_IdAndStatusIn(
+                    requestId, List.of(RescueStatus.PENDING, RescueStatus.IN_PROGRESS)).isEmpty();
+            RequestStatus status = victimRequestRepository.findById(requestId).orElseThrow().getStatus();
+            if (assigned.assigned()) {
+                assertThat(cancelled.assigned()).isFalse();
+                assertThat(cancelled.error()).isEqualTo("Victim request cannot be cancelled while a rescue mission is active");
+                assertThat(missionActive).isTrue();
+                assertThat(status).isEqualTo(RequestStatus.ASSIGNED);
+            } else {
+                assertThat(cancelled.assigned()).isTrue();
+                assertThat(assigned.error()).isEqualTo("Rescue teams can only be assigned to an open victim request");
+                assertThat(missionActive).isFalse();
+                assertThat(status).isEqualTo(RequestStatus.CANCELLED);
+            }
+        } finally {
+            executor.shutdownNow();
+            closeAll();
+        }
+    }
+
+    private Attempt attemptAssign(
+            Authentication officer,
+            CountDownLatch ready,
+            CountDownLatch start,
+            UUID teamId,
+            UUID requestId
+    ) {
         ready.countDown();
+        asOfficer(officer);
         try {
             if (!start.await(10, TimeUnit.SECONDS)) {
                 return new Attempt(false, "Timed out waiting to assign");
@@ -220,7 +354,45 @@ class RescueMissionIT extends MySqlIntegrationTest {
             return new Attempt(false, exception.getMessage());
         } catch (Exception exception) {
             return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
         }
+    }
+
+    private Attempt attemptCancel(Authentication officer, CountDownLatch ready, CountDownLatch start, UUID requestId) {
+        ready.countDown();
+        asOfficer(officer);
+        try {
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                return new Attempt(false, "Timed out waiting to cancel");
+            }
+            victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED));
+            return new Attempt(true, null);
+        } catch (CustomException exception) {
+            return new Attempt(false, exception.getMessage());
+        } catch (Exception exception) {
+            return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static void asOfficer(Authentication officer) {
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(officer);
+        SecurityContextHolder.setContext(context);
+    }
+
+    private void removeSignedInOfficer() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            userRepository.findByEmail("rescue-officer@drras.test").ifPresent(officer -> {
+                entityManager.createQuery("update VictimRequestEvent e set e.actor = null where e.actor.id = :id")
+                        .setParameter("id", officer.getId())
+                        .executeUpdate();
+                entityManager.clear();
+                userRepository.deleteById(officer.getId());
+            });
+        });
     }
 
     private UUID assign(UUID teamId, UUID requestId, RescueStatus submittedStatus) {
@@ -321,9 +493,14 @@ class RescueMissionIT extends MySqlIntegrationTest {
     private void closeAll() {
         for (UUID requestId : openRequests) {
             victimRequestRepository.findById(requestId).ifPresent(request -> {
-                if (request.getStatus() != null && request.getStatus().isOpen()) {
-                    victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED));
+                if (request.getStatus() == null || !request.getStatus().isOpen()) {
+                    return;
                 }
+                for (RescueMission mission : rescueMissionRepository.findByVictimRequest_IdAndStatusIn(
+                        requestId, List.of(RescueStatus.PENDING, RescueStatus.IN_PROGRESS))) {
+                    update(mission.getId(), mission.getRescueTeam().getId(), requestId, RescueStatus.FAILED);
+                }
+                victimRequestService.updateVictimRequest(requestId, status(RequestStatus.CANCELLED));
             });
         }
         openRequests.clear();

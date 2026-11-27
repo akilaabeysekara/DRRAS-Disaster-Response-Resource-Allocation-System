@@ -5,6 +5,7 @@ import lk.ijse.drras.entity.RescueMission;
 import lk.ijse.drras.entity.RescueTeam;
 import lk.ijse.drras.entity.RescueUpdate;
 import lk.ijse.drras.entity.ResourceReservation;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
@@ -45,6 +46,8 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     private final ResourceReservationRepository resourceReservationRepository;
     private final RescueUpdateRepository rescueUpdateRepository;
     private final ModelMapper modelMapper;
+    private final VictimRequestServiceImpl victimRequestService;
+    private final ActingUser actingUser;
 
     @Override
     @Transactional
@@ -212,7 +215,8 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     }
 
     private RequestStatus moveRequest(VictimRequest request, RequestStatus target, boolean allowCompletion) {
-        RequestStatus status = request.getStatus();
+        RequestStatus previous = request.getStatus();
+        RequestStatus status = previous;
         if (status == null || status == target || !status.isOpen()) {
             return status;
         }
@@ -232,8 +236,13 @@ public class RescueMissionServiceImpl implements RescueMissionService {
             }
             status = step;
         }
+        if (status == previous) {
+            return status;
+        }
         request.setStatus(status);
         victimRequestRepository.save(request);
+        User actor = actingUser.require();
+        victimRequestService.recordStatusChange(request, previous, status, actor);
         return status;
     }
 

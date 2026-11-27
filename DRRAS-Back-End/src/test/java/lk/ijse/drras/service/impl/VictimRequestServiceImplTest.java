@@ -16,6 +16,7 @@ import lk.ijse.drras.enums.VictimCondition;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestEventRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,6 +48,7 @@ class VictimRequestServiceImplTest {
     @Mock private DisasterEventRepository disasterEventRepository;
     @Mock private GeoLocationRepository geoLocationRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
+    @Mock private RescueMissionRepository rescueMissionRepository;
     @Mock private VictimRequestEventRepository victimRequestEventRepository;
     @Mock private ActingUser actingUser;
     @Mock private EntityManager entityManager;
@@ -68,6 +71,7 @@ class VictimRequestServiceImplTest {
                 new SeverityScoringServiceImpl(),
                 modelMapper,
                 resourceReservationRepository,
+                rescueMissionRepository,
                 victimRequestEventRepository,
                 actingUser,
                 entityManager
@@ -175,6 +179,20 @@ class VictimRequestServiceImplTest {
 
         assertThat(cancelled.getStatus()).isEqualTo(RequestStatus.CANCELLED);
         assertThat(cancelled.getPriorityLevel()).isEqualTo(PriorityLevel.LOW);
+    }
+
+    @Test
+    void updateRejectsCancellationWhileARescueMissionIsActive() {
+        VictimRequest stored = storedRequest(RequestStatus.ASSIGNED, VictimCondition.INJURED, EmergencyType.FLOOD, 10);
+        stubLocked(stored);
+        when(rescueMissionRepository.lockActiveIds(requestId)).thenReturn(List.of(new byte[16]));
+
+        assertThatThrownBy(() -> service.updateVictimRequest(requestId, statusUpdate(RequestStatus.CANCELLED)))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Victim request cannot be cancelled while a rescue mission is active");
+
+        assertThat(stored.getStatus()).isEqualTo(RequestStatus.ASSIGNED);
+        verify(victimRequestRepository, never()).save(any());
     }
 
     @Test
@@ -295,6 +313,7 @@ class VictimRequestServiceImplTest {
         when(victimRequestRepository.findDisasterIdById(requestId)).thenReturn(Optional.of(eventId));
         when(actingUser.require()).thenReturn(actor());
         when(victimRequestRepository.findByIdForUpdate(requestId)).thenReturn(Optional.of(stored));
+        lenient().when(rescueMissionRepository.lockActiveIds(requestId)).thenReturn(List.of());
     }
 
     private User actor() {

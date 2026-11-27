@@ -52,7 +52,9 @@ class NotFoundExceptionServiceTest {
                 victimRequestRepository,
                 resourceReservationRepository,
                 rescueUpdateRepository,
-                modelMapper);
+                modelMapper,
+                null,
+                null);
 
         assertThatThrownBy(() -> service.updateRescueMission(missingId, new RescueMissionDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)
