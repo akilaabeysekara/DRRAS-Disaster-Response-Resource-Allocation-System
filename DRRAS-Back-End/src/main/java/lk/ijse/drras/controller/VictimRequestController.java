@@ -1,6 +1,7 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.service.VictimRequestService;
@@ -35,6 +36,25 @@ public class VictimRequestController {
                         createdVictimRequest
                 )
         );
+    }
+
+    @PostMapping("/emergency")
+    public ResponseEntity<APIResponse<VictimRequestDTO>> registerEmergency(
+            @Valid @RequestBody EmergencyRegistrationDTO dto) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Emergency registration created successfully",
+                victimRequestService.registerEmergency(dto)
+        ));
+    }
+
+    @GetMapping("/located")
+    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getLocatedVictimRequests() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Located victim requests retrieved successfully",
+                victimRequestService.getLocatedVictimRequests()
+        ));
     }
 
     //Update victim request

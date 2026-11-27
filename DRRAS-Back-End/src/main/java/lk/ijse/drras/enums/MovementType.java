@@ -5,5 +5,6 @@ public enum MovementType {
     RESERVE,
     RELEASE,
     ALLOCATE,
-    ADJUST
+    ADJUST,
+    WRITE_OFF
 }

@@ -1,0 +1,47 @@
+package lk.ijse.drras.dto;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.EmergencyType;
+import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.VictimCondition;
+import lombok.Data;
+
+@Data
+public class EmergencyRegistrationDTO {
+
+    @NotNull(message = "Disaster event is required")
+    private String disasterEventId;
+
+    private String locationId;
+
+    @NotNull(message = "Location accuracy is required")
+    private LocationAccuracy locationAccuracy;
+
+    @NotNull(message = "Emergency type is required")
+    private EmergencyType emergencyType;
+
+    @NotNull(message = "Assistance type is required")
+    private AssistanceType assistanceType;
+
+    @NotNull(message = "Description is required")
+    @Size(min = 1, message = "Description is required")
+    private String description;
+
+    @NotNull(message = "Number of people is required")
+    @Positive(message = "Number of people must be positive")
+    private Integer numberOfPeople;
+
+    @NotNull(message = "Victim condition is required")
+    private VictimCondition condition;
+
+    @Size(max = 50, message = "Contact name must not exceed 50 characters")
+    private String contactName;
+
+    @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
+    private String contactNumber;
+}

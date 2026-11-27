@@ -71,26 +71,52 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     @Transactional
     public ResourceReservationDTO allocate(UUID reservationId) {
         LockedReservation locked = lockedReservation(reservationId);
+        applySettlement(locked, locked.reservation().getQuantity(), 0, 0);
+        return toReservationDto(locked.reservation(), locked.inventory());
+    }
+
+    // Settle one reservation into delivered, returned, and written-off quantities.
+    @Override
+    @Transactional
+    public void settleReservation(UUID reservationId, int delivered, int returned, int writtenOff) {
+        applySettlement(lockedReservation(reservationId), delivered, returned, writtenOff);
+    }
+
+    private void applySettlement(LockedReservation locked, int delivered, int returned, int writtenOff) {
         ResourceReservation reservation = locked.reservation();
         Inventory inventory = locked.inventory();
-
         if (reservation.getStatus() != ReservationStatus.ACTIVE) {
             throw new CustomException("Only an active reservation can be allocated");
         }
-
-        int quantity = reservation.getQuantity();
-        if (reserved(inventory) < quantity || inventory.getQuantityAvailable() < quantity) {
+        if (delivered < 0 || returned < 0 || writtenOff < 0) {
+            throw new CustomException("Handover quantities cannot be negative");
+        }
+        int planned = reservation.getQuantity();
+        if (delivered + returned + writtenOff != planned) {
+            throw new CustomException("Handover quantities must account for the reserved quantity");
+        }
+        int leavingStock = delivered + writtenOff;
+        if (reserved(inventory) < planned || inventory.getQuantityAvailable() < leavingStock) {
             throw new CustomException("Insufficient stock");
         }
 
-        inventory.setQuantityReserved(reserved(inventory) - quantity);
-        inventory.setQuantityAvailable(inventory.getQuantityAvailable() - quantity);
+        if (delivered > 0) {
+            inventory.setQuantityAvailable(inventory.getQuantityAvailable() - delivered);
+            inventory.setQuantityReserved(reserved(inventory) - delivered);
+            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.ALLOCATE, delivered);
+        }
+        if (returned > 0) {
+            inventory.setQuantityReserved(reserved(inventory) - returned);
+            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.RELEASE, returned);
+        }
+        if (writtenOff > 0) {
+            inventory.setQuantityAvailable(inventory.getQuantityAvailable() - writtenOff);
+            inventory.setQuantityReserved(reserved(inventory) - writtenOff);
+            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.WRITE_OFF, writtenOff);
+        }
         reservation.setStatus(ReservationStatus.ALLOCATED);
         inventoryRepository.save(inventory);
         resourceReservationRepository.save(reservation);
-
-        stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.ALLOCATE, quantity);
-        return toReservationDto(reservation, inventory);
     }
 
     // Release held stock. Allocated stock has already been consumed and stays consumed.

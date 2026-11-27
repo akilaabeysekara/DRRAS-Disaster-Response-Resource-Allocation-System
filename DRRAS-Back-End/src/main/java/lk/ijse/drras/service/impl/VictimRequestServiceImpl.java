@@ -1,6 +1,7 @@
 package lk.ijse.drras.service.impl;
 
 import jakarta.persistence.EntityManager;
+import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.entity.DisasterEvent;
@@ -8,6 +9,7 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.entity.VictimRequestEvent;
+import lk.ijse.drras.enums.LocationAccuracy;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
@@ -73,17 +75,74 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
         requireOpenDisaster(disasterEvent);
 
-        GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
-                .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
+        LocationAccuracy accuracy = dto.getLocationAccuracy() == null
+                ? LocationAccuracy.EXACT
+                : dto.getLocationAccuracy();
+        if (accuracy != LocationAccuracy.EXACT) {
+            throw new CustomException("Public registration requires an exact location");
+        }
+        if (dto.getContactName() == null || dto.getContactName().isBlank()
+                || dto.getContactNumber() == null || dto.getContactNumber().isBlank()) {
+            throw new CustomException("Contact name and phone are required");
+        }
+        GeoLocation location = resolveVictimLocation(accuracy, dto.getLocationId(), disasterEvent);
 
         VictimRequest victimRequest = modelMapper.map(dto, VictimRequest.class);
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
+        victimRequest.setLocationAccuracy(accuracy);
+        victimRequest.setContactName(dto.getContactName().trim());
+        victimRequest.setContactNumber(dto.getContactNumber().trim());
         victimRequest.setStatus(RequestStatus.PENDING);
         applySeverity(victimRequest);
 
         VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
         record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", null);
+        return convertToDTO(savedRequest);
+    }
+
+    @Override
+    @Transactional
+    public VictimRequestDTO registerEmergency(EmergencyRegistrationDTO dto) {
+        if (dto.getEmergencyType() == null || dto.getCondition() == null || dto.getNumberOfPeople() == null) {
+            throw new CustomException("Emergency type, victim condition, and number of people are required");
+        }
+        if (dto.getNumberOfPeople() <= 0) {
+            throw new CustomException("Number of people must be positive");
+        }
+        if (dto.getLocationAccuracy() == null) {
+            throw new CustomException("Location accuracy is required");
+        }
+        if (dto.getDescription() == null || dto.getDescription().isBlank()) {
+            throw new CustomException("Description is required");
+        }
+        if (dto.getAssistanceType() == null) {
+            throw new CustomException("Assistance type is required");
+        }
+
+        User actor = actingUser.require();
+        DisasterEvent disasterEvent = disasterEventRepository
+                .findByIdForUpdate(parseId(dto.getDisasterEventId(), "Disaster event is required"))
+                .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
+        requireOpenDisaster(disasterEvent);
+        GeoLocation location = resolveVictimLocation(dto.getLocationAccuracy(), dto.getLocationId(), disasterEvent);
+
+        VictimRequest victimRequest = new VictimRequest();
+        victimRequest.setDisasterEvent(disasterEvent);
+        victimRequest.setLocation(location);
+        victimRequest.setLocationAccuracy(dto.getLocationAccuracy());
+        victimRequest.setEmergencyType(dto.getEmergencyType());
+        victimRequest.setAssistanceType(dto.getAssistanceType());
+        victimRequest.setDescription(dto.getDescription().trim());
+        victimRequest.setNumberOfPeople(dto.getNumberOfPeople());
+        victimRequest.setCondition(dto.getCondition());
+        victimRequest.setContactName(blankToNull(dto.getContactName()));
+        victimRequest.setContactNumber(blankToNull(dto.getContactNumber()));
+        victimRequest.setStatus(RequestStatus.PENDING);
+        applySeverity(victimRequest);
+
+        VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
+        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", actor);
         return convertToDTO(savedRequest);
     }
 
@@ -171,10 +230,16 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         if (changingDisaster) {
             victimRequest.setDisasterEvent(destination);
         }
-        if (dto.getLocationId() != null && !dto.getLocationId().equals(victimRequest.getLocation().getId().toString())) {
-            GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
-                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
-            victimRequest.setLocation(location);
+        boolean locationChanged = applyLocationUpdate(victimRequest, dto, destination == null
+                ? victimRequest.getDisasterEvent()
+                : destination);
+        if (victimRequest.getLocation() != null
+                && victimRequest.getLocationAccuracy() != null
+                && victimRequest.getLocationAccuracy().needsPoint()
+                && victimRequest.getDisasterEvent().getLocation() != null
+                && victimRequest.getDisasterEvent().getLocation().getId().equals(victimRequest.getLocation().getId())
+                && (locationChanged || changingDisaster)) {
+            throw new CustomException("Victim location must not reuse the disaster location");
         }
         if (recalculateSeverity) {
             applySeverity(victimRequest);
@@ -189,6 +254,10 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         VictimRequest updatedRequest = victimRequestRepository.save(victimRequest);
         if (statusChanged) {
             recordStatusChange(updatedRequest, previousStatus, updatedRequest.getStatus(), actor);
+        }
+        if (locationChanged) {
+            record(updatedRequest, VictimRequestEventType.LOCATION_CHANGED,
+                    "Location updated to " + updatedRequest.getLocationAccuracy() + ".", actor);
         }
         return convertToDTO(updatedRequest);
     }
@@ -213,6 +282,17 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 .stream()
                 .filter(request -> request.getStatus() != null && request.getStatus().isOpen())
                 .sorted(OPEN_REQUEST_ORDER)
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VictimRequestDTO> getLocatedVictimRequests() {
+        return victimRequestRepository.findByLocationAccuracyInAndLocationIsNotNull(List.of(
+                        LocationAccuracy.EXACT,
+                        LocationAccuracy.APPROXIMATE))
+                .stream()
                 .map(this::convertToDTO)
                 .toList();
     }
@@ -287,7 +367,8 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setPriorityLevel(victimRequest.getPriorityLevel());
         dto.setStatus(victimRequest.getStatus());
         dto.setDisasterEventId(victimRequest.getDisasterEvent().getId().toString());
-        dto.setLocationId(victimRequest.getLocation().getId().toString());
+        dto.setLocationId(victimRequest.getLocation() == null ? null : victimRequest.getLocation().getId().toString());
+        dto.setLocationAccuracy(victimRequest.getLocationAccuracy());
         dto.setCreatedAt(victimRequest.getCreatedAt());
         dto.setUpdatedAt(victimRequest.getUpdatedAt());
         return dto;
@@ -333,6 +414,61 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private static int urgencyRank(VictimRequest request) {
         PriorityLevel priorityLevel = request.getPriorityLevel();
         return priorityLevel == null ? Integer.MAX_VALUE : priorityLevel.urgencyRank();
+    }
+
+    private boolean applyLocationUpdate(VictimRequest victimRequest, VictimRequestDTO dto, DisasterEvent disaster) {
+        boolean accuracySpecified = dto.getLocationAccuracy() != null;
+        boolean locationSpecified = dto.getLocationId() != null && !dto.getLocationId().isBlank();
+        if (!accuracySpecified && !locationSpecified) {
+            return false;
+        }
+        LocationAccuracy previousAccuracy = victimRequest.getLocationAccuracy();
+        UUID previousLocationId = victimRequest.getLocation() == null ? null : victimRequest.getLocation().getId();
+        LocationAccuracy nextAccuracy = accuracySpecified
+                ? dto.getLocationAccuracy()
+                : (previousAccuracy == null ? LocationAccuracy.EXACT : previousAccuracy);
+        String requestedLocationId = locationSpecified
+                ? dto.getLocationId()
+                : (previousLocationId == null ? null : previousLocationId.toString());
+        if (!nextAccuracy.needsPoint()) {
+            requestedLocationId = null;
+            if (locationSpecified) {
+                throw new CustomException("A disaster-area or unknown location cannot store a victim pin");
+            }
+        }
+        GeoLocation location = resolveVictimLocation(nextAccuracy, requestedLocationId, disaster);
+        UUID nextLocationId = location == null ? null : location.getId();
+        boolean changed = previousAccuracy != nextAccuracy
+                || (previousLocationId == null ? nextLocationId != null : !previousLocationId.equals(nextLocationId));
+        victimRequest.setLocationAccuracy(nextAccuracy);
+        victimRequest.setLocation(location);
+        return changed;
+    }
+
+    private GeoLocation resolveVictimLocation(LocationAccuracy accuracy, String locationId, DisasterEvent disaster) {
+        boolean hasId = locationId != null && !locationId.isBlank();
+        if (!accuracy.needsPoint()) {
+            if (hasId) {
+                throw new CustomException("A disaster-area or unknown location cannot store a victim pin");
+            }
+            return null;
+        }
+        if (!hasId) {
+            throw new CustomException("Location is required");
+        }
+        GeoLocation location = geoLocationRepository.findById(parseId(locationId, "Location is required"))
+                .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
+        if (disaster.getLocation() != null && disaster.getLocation().getId().equals(location.getId())) {
+            throw new CustomException("Victim location must not reuse the disaster location");
+        }
+        return location;
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 
     private static UUID parseId(String value, String message) {

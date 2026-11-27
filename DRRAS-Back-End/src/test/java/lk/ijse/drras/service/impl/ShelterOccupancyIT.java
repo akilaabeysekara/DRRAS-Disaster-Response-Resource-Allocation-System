@@ -246,6 +246,13 @@ class ShelterOccupancyIT extends MySqlIntegrationTest {
         location.setDistrict("Kandy");
         location.setProvince("Central");
         location = geoLocationRepository.save(location);
+        GeoLocation victimLocation = new GeoLocation();
+        victimLocation.setLatitude(7.21);
+        victimLocation.setLongitude(80.61);
+        victimLocation.setAddress("Victim point");
+        victimLocation.setDistrict("Kandy");
+        victimLocation.setProvince("Central");
+        victimLocation = geoLocationRepository.save(victimLocation);
 
         DisasterEvent event = new DisasterEvent();
         event.setDisasterType(EmergencyType.FLOOD);
@@ -265,7 +272,7 @@ class ShelterOccupancyIT extends MySqlIntegrationTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.COMPLETED);
         dto.setDisasterEventId(event.getId().toString());
-        dto.setLocationId(location.getId().toString());
+        dto.setLocationId(victimLocation.getId().toString());
         UUID id = UUID.fromString(victimRequestService.createVictimRequest(dto).getId());
         openRequests.add(id);
         return id;

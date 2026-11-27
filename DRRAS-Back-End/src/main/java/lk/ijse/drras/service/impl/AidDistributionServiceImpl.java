@@ -4,6 +4,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lk.ijse.drras.dto.AidDistributionDTO;
 import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.DistributionLineDTO;
+import lk.ijse.drras.dto.HandoverConfirmDTO;
 import lk.ijse.drras.dto.ReservationRequestDTO;
 import lk.ijse.drras.dto.ResourceReservationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
@@ -11,17 +13,30 @@ import lk.ijse.drras.entity.AidDistribution;
 import lk.ijse.drras.entity.AidPackage;
 import lk.ijse.drras.entity.AidPackageItem;
 import lk.ijse.drras.entity.DistributionEvent;
+import lk.ijse.drras.entity.DistributionLine;
+import lk.ijse.drras.entity.Household;
 import lk.ijse.drras.entity.Inventory;
+import lk.ijse.drras.entity.Person;
 import lk.ijse.drras.entity.ResourceReservation;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
+import lk.ijse.drras.enums.AcknowledgementType;
 import lk.ijse.drras.enums.DistributionEventType;
 import lk.ijse.drras.enums.DistributionStatus;
+import lk.ijse.drras.enums.HandoverReason;
+import lk.ijse.drras.enums.RemainderDisposition;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.AidDistributionRepository;
 import lk.ijse.drras.repository.AidPackageRepository;
 import lk.ijse.drras.repository.DistributionEventRepository;
+import lk.ijse.drras.repository.DistributionLineRepository;
+import lk.ijse.drras.repository.HouseholdMemberRepository;
+import lk.ijse.drras.repository.HouseholdRepository;
 import lk.ijse.drras.repository.InventoryRepository;
+import lk.ijse.drras.repository.PersonRepository;
+import lk.ijse.drras.repository.RequestPersonRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.AidDistributionService;
@@ -33,8 +48,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -47,13 +64,20 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     private final InventoryRepository inventoryRepository;
     private final ResourceReservationRepository resourceReservationRepository;
     private final DistributionEventRepository distributionEventRepository;
+    private final DistributionLineRepository distributionLineRepository;
+    private final PersonRepository personRepository;
+    private final HouseholdRepository householdRepository;
+    private final HouseholdMemberRepository householdMemberRepository;
+    private final RequestPersonRepository requestPersonRepository;
     private final InventoryStockService inventoryStockService;
     private final VictimRequestService victimRequestService;
+    private final ActingUser actingUser;
     private final EntityManager entityManager;
 
     @Override
     @Transactional
     public AidDistributionDTO createAidDistribution(AidDistributionDTO dto) {
+        User actor = actingUser.require();
         int packageCount = requireCount(dto.getPackageCount());
         UUID packageId = UUID.fromString(dto.getAidPackageId());
         UUID requestId = UUID.fromString(dto.getVictimRequestId());
@@ -76,6 +100,7 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         if (request.getStatus() == null || !request.getStatus().isOpen()) {
             throw new CustomException("Aid can only be allocated to an open victim request");
         }
+        Recipient recipient = resolveRecipient(dto, request);
         List<AidPackageItem> items = lockedItems(packageId);
         if (items.isEmpty()) {
             throw new CustomException("Aid package has no contents");
@@ -103,11 +128,14 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         distribution.setStatus(DistributionStatus.ALLOCATED);
         distribution.setAidPackage(aidPackage);
         distribution.setVictimRequest(request);
+        distribution.setHousehold(recipient.household());
+        distribution.setPerson(recipient.person());
         distribution.setReservations(new HashSet<>(reservations));
         AidDistribution saved = aidDistributionRepository.save(distribution);
         String priority = request.getPriorityLevel() == null ? "unset" : request.getPriorityLevel().name();
         record(saved, DistributionEventType.ALLOCATED,
-                "Aid package allocated to the victim request. Priority is " + priority + ".");
+                "Aid package allocated to the victim request. Priority is " + priority + ".",
+                actor, null, null);
         return convertToDTO(saved);
     }
 
@@ -125,6 +153,14 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         }
         if (dto.getPackageCount() != null && !dto.getPackageCount().equals(distribution.getPackageCount())) {
             throw new CustomException("Aid distribution quantity cannot be changed");
+        }
+        if (recipientChanged(dto.getHouseholdId(), distribution.getHousehold() == null
+                ? null : distribution.getHousehold().getId())) {
+            throw new CustomException("Aid distribution recipient cannot be changed");
+        }
+        if (recipientChanged(dto.getPersonId(), distribution.getPerson() == null
+                ? null : distribution.getPerson().getId())) {
+            throw new CustomException("Aid distribution recipient cannot be changed");
         }
         return convertToDTO(distribution);
     }
@@ -144,22 +180,76 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     @Override
     @Transactional
     public AidDistributionDTO confirm(UUID id) {
+        return confirm(id, null);
+    }
+
+    @Override
+    @Transactional
+    public AidDistributionDTO confirm(UUID id, HandoverConfirmDTO handover) {
+        User actor = actingUser.require();
         AidDistribution distribution = locked(id);
         requireTransition(distribution, DistributionStatus.CONFIRMED);
-        for (ResourceReservation reservation : reservationsInInventoryOrder(distribution)) {
-            if (reservation.getStatus() == ReservationStatus.ACTIVE) {
-                inventoryStockService.allocate(reservation.getId());
-            }
+        AcknowledgementType acknowledgement = handover == null || handover.getAcknowledgement() == null
+                ? AcknowledgementType.RECIPIENT
+                : handover.getAcknowledgement();
+        String reason = handover == null ? null : blankToNull(handover.getReason());
+        if (acknowledgement == AcknowledgementType.OFFICER_AUTHORIZED && reason == null) {
+            throw new CustomException("An authorized handover requires a reason");
+        }
+
+        List<ResourceReservation> reservations = reservationsInInventoryOrder(distribution).stream()
+                .filter(reservation -> reservation.getStatus() == ReservationStatus.ACTIVE)
+                .toList();
+        if (reservations.isEmpty()) {
+            throw new CustomException("Aid distribution has no active reservation to confirm");
+        }
+        Map<UUID, HandoverConfirmDTO.Line> specified = handoverLines(handover, reservations);
+        List<Settlement> plan = new ArrayList<>();
+        for (ResourceReservation reservation : reservations) {
+            plan.add(settlement(reservation, specified.get(reservation.getId())));
+        }
+        if (plan.stream().allMatch(line -> line.delivered() == 0 && line.writtenOff() == 0)) {
+            throw new CustomException("Confirm a handover or cancel the distribution");
+        }
+        boolean fullDelivery = plan.stream().allMatch(line ->
+                line.delivered() == line.planned() && line.writtenOff() == 0 && line.returned() == 0);
+        for (int index = 0; index < reservations.size(); index++) {
+            ResourceReservation reservation = reservations.get(index);
+            Settlement line = plan.get(index);
+            inventoryStockService.settleReservation(
+                    reservation.getId(), line.delivered(), line.returned(), line.writtenOff());
+            DistributionLine stored = new DistributionLine();
+            stored.setDistribution(distribution);
+            stored.setReservation(reservation);
+            stored.setResource(reservation.getInventory().getResource());
+            stored.setPlannedQuantity(line.planned());
+            stored.setDeliveredQuantity(line.delivered());
+            stored.setReturnedQuantity(line.returned());
+            stored.setWrittenOffQuantity(line.writtenOff());
+            stored.setReason(line.reason());
+            distributionLineRepository.save(stored);
         }
         distribution.setStatus(DistributionStatus.CONFIRMED);
-        record(distribution, DistributionEventType.CONFIRMED,
-                "Recipient confirmed delivery and stock was consumed.");
+        String message = confirmationMessage(acknowledgement, reason, fullDelivery);
+        record(distribution, DistributionEventType.CONFIRMED, message, actor, acknowledgement, reason);
         return convertToDTO(aidDistributionRepository.save(distribution));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DistributionLineDTO> getLines(UUID id) {
+        if (!aidDistributionRepository.existsById(id)) {
+            throw new CustomException("Aid distribution not found");
+        }
+        return distributionLineRepository.findByDistribution_IdOrderByResource_IdAsc(id).stream()
+                .map(this::toLineDto)
+                .toList();
     }
 
     @Override
     @Transactional
     public AidDistributionDTO cancel(UUID id) {
+        User actor = actingUser.require();
         AidDistribution distribution = locked(id);
         requireTransition(distribution, DistributionStatus.CANCELLED);
         List<ResourceReservation> reservations = reservationsInInventoryOrder(distribution);
@@ -173,7 +263,8 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         }
         distribution.setStatus(DistributionStatus.CANCELLED);
         record(distribution, DistributionEventType.CANCELLED,
-                "Distribution cancelled and reserved stock was released.");
+                "Distribution cancelled and reserved stock was released.",
+                actor, null, null);
         return convertToDTO(aidDistributionRepository.save(distribution));
     }
 
@@ -225,10 +316,11 @@ public class AidDistributionServiceImpl implements AidDistributionService {
             DistributionEventType eventType,
             String message
     ) {
+        User actor = actingUser.require();
         AidDistribution distribution = locked(id);
         requireTransition(distribution, status);
         distribution.setStatus(status);
-        record(distribution, eventType, message);
+        record(distribution, eventType, message, actor, null, null);
         return convertToDTO(aidDistributionRepository.save(distribution));
     }
 
@@ -287,11 +379,21 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         }
     }
 
-    private void record(AidDistribution distribution, DistributionEventType type, String message) {
+    private void record(
+            AidDistribution distribution,
+            DistributionEventType type,
+            String message,
+            User actor,
+            AcknowledgementType acknowledgement,
+            String acknowledgementReason
+    ) {
         DistributionEvent event = new DistributionEvent();
         event.setDistribution(distribution);
         event.setEventType(type);
         event.setMessage(message);
+        event.setActor(actor);
+        event.setAcknowledgement(acknowledgement);
+        event.setAcknowledgementReason(acknowledgementReason);
         distributionEventRepository.save(event);
     }
 
@@ -302,6 +404,8 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         dto.setStatus(distribution.getStatus());
         dto.setAidPackageId(distribution.getAidPackage().getId().toString());
         dto.setVictimRequestId(distribution.getVictimRequest().getId().toString());
+        dto.setHouseholdId(distribution.getHousehold() == null ? null : distribution.getHousehold().getId().toString());
+        dto.setPersonId(distribution.getPerson() == null ? null : distribution.getPerson().getId().toString());
         dto.setCreatedAt(distribution.getCreatedAt());
         dto.setUpdatedAt(distribution.getUpdatedAt());
         return dto;
@@ -313,10 +417,174 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         dto.setEventType(event.getEventType());
         dto.setMessage(event.getMessage());
         dto.setDistributionId(event.getDistribution().getId().toString());
+        dto.setActorId(event.getActor() == null ? null : event.getActor().getId());
+        dto.setAcknowledgement(event.getAcknowledgement());
+        dto.setAcknowledgementReason(event.getAcknowledgementReason());
         dto.setCreatedAt(event.getCreatedAt());
         return dto;
     }
 
+    private Recipient resolveRecipient(AidDistributionDTO dto, VictimRequest request) {
+        String householdId = blankToNull(dto.getHouseholdId());
+        String personId = blankToNull(dto.getPersonId());
+        if (householdId != null && personId != null) {
+            throw new CustomException("Aid has one recipient");
+        }
+        Household household = null;
+        Person person = null;
+        if (personId != null) {
+            person = personRepository.findById(parseId(personId, "Person is required"))
+                    .orElseThrow(() -> new ResourceNotFoundException("Person not found"));
+            if (!requestPersonRepository.existsByVictimRequest_IdAndPerson_Id(request.getId(), person.getId())) {
+                throw new CustomException("Recipient is not linked to this victim request");
+            }
+        }
+        if (householdId != null) {
+            household = householdRepository.findById(parseId(householdId, "Household is required"))
+                    .orElseThrow(() -> new ResourceNotFoundException("Household not found"));
+            boolean linked = householdMemberRepository.findByHousehold_IdAndLeftAtIsNull(household.getId()).stream()
+                    .anyMatch(member -> requestPersonRepository.existsByVictimRequest_IdAndPerson_Id(
+                            request.getId(), member.getPerson().getId()));
+            if (!linked) {
+                throw new CustomException("Household has no member linked to this victim request");
+            }
+        }
+        return new Recipient(household, person);
+    }
+
+    private Map<UUID, HandoverConfirmDTO.Line> handoverLines(
+            HandoverConfirmDTO handover,
+            List<ResourceReservation> reservations
+    ) {
+        Map<UUID, HandoverConfirmDTO.Line> specified = new HashMap<>();
+        if (handover == null || handover.getLines() == null) {
+            return specified;
+        }
+        for (HandoverConfirmDTO.Line line : handover.getLines()) {
+            if (line == null || line.getReservationId() == null) {
+                throw new CustomException("Reservation is required");
+            }
+            UUID reservationId = parseId(line.getReservationId(), "Reservation is required");
+            if (specified.put(reservationId, line) != null) {
+                throw new CustomException("Handover line is duplicated");
+            }
+            boolean known = reservations.stream().anyMatch(reservation -> reservation.getId().equals(reservationId));
+            if (!known) {
+                throw new CustomException("Reservation is not part of this distribution");
+            }
+        }
+        return specified;
+    }
+
+    static Settlement settlement(ResourceReservation reservation, HandoverConfirmDTO.Line line) {
+        int planned = reservation.getQuantity();
+        if (line == null) {
+            return new Settlement(planned, planned, 0, 0, HandoverReason.NONE);
+        }
+        if (line.getDeliveredQuantity() == null || line.getDeliveredQuantity() < 0) {
+            throw new CustomException("Delivered quantity cannot be negative");
+        }
+        int delivered = line.getDeliveredQuantity();
+        if (delivered > planned) {
+            throw new CustomException("Delivered quantity cannot exceed the reserved quantity");
+        }
+        boolean explicit = line.getReturnedQuantity() != null || line.getWrittenOffQuantity() != null;
+        if (explicit && line.getRemainder() != null) {
+            throw new CustomException(
+                    "Specify either a remainder disposition or separate returned and written-off quantities");
+        }
+        int returned;
+        int writtenOff;
+        if (explicit) {
+            returned = line.getReturnedQuantity() == null ? 0 : line.getReturnedQuantity();
+            writtenOff = line.getWrittenOffQuantity() == null ? 0 : line.getWrittenOffQuantity();
+            if (returned < 0 || writtenOff < 0) {
+                throw new CustomException("Handover quantities cannot be negative");
+            }
+            if (delivered + returned + writtenOff != planned) {
+                throw new CustomException("Handover quantities must account for the reserved quantity");
+            }
+        } else {
+            int remainder = planned - delivered;
+            returned = 0;
+            writtenOff = 0;
+            if (remainder > 0) {
+                if (line.getRemainder() == null) {
+                    throw new CustomException("Remainder disposition is required");
+                }
+                if (line.getRemainder() == RemainderDisposition.RETURN_TO_STOCK) {
+                    returned = remainder;
+                } else {
+                    writtenOff = remainder;
+                }
+            }
+        }
+        HandoverReason reason = line.getReason() == null
+                ? (returned + writtenOff == 0 ? HandoverReason.NONE : HandoverReason.OTHER)
+                : line.getReason();
+        return new Settlement(planned, delivered, returned, writtenOff, reason);
+    }
+
+    private static String confirmationMessage(
+            AcknowledgementType acknowledgement,
+            String reason,
+            boolean fullDelivery
+    ) {
+        if (acknowledgement == AcknowledgementType.OFFICER_AUTHORIZED) {
+            return "Officer authorized the handover. " + reason;
+        }
+        if (fullDelivery) {
+            return "Recipient confirmed delivery and stock was consumed.";
+        }
+        return "Recipient confirmed a partial handover and stock was settled.";
+    }
+
+    private DistributionLineDTO toLineDto(DistributionLine line) {
+        DistributionLineDTO dto = new DistributionLineDTO();
+        dto.setId(line.getId().toString());
+        dto.setDistributionId(line.getDistribution().getId().toString());
+        dto.setReservationId(line.getReservation().getId().toString());
+        dto.setResourceId(line.getResource().getId().toString());
+        dto.setResourceName(line.getResource().getName());
+        dto.setPlannedQuantity(line.getPlannedQuantity());
+        dto.setDeliveredQuantity(line.getDeliveredQuantity());
+        dto.setReturnedQuantity(line.getReturnedQuantity());
+        dto.setWrittenOffQuantity(line.getWrittenOffQuantity());
+        dto.setReason(line.getReason());
+        return dto;
+    }
+
+    private static boolean recipientChanged(String requestedId, UUID currentId) {
+        if (requestedId == null || requestedId.isBlank()) {
+            return false;
+        }
+        return currentId == null || !currentId.toString().equals(requestedId);
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private static UUID parseId(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new CustomException(message);
+        }
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            throw new CustomException(message);
+        }
+    }
+
     private record StockLine(Inventory inventory, int quantity) {
+    }
+
+    private record Recipient(Household household, Person person) {
+    }
+
+    record Settlement(int planned, int delivered, int returned, int writtenOff, HandoverReason reason) {
     }
 }

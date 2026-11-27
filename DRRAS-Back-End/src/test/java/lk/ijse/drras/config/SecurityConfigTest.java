@@ -68,6 +68,7 @@ class SecurityConfigTest {
     @MockBean private AlertService alertService;
     @MockBean private AuthService authService;
     @MockBean private DamageReportService damageReportService;
+    @MockBean private DisasterReportService disasterReportService;
     @MockBean private DisasterEventService disasterEventService;
     @MockBean private DisasterZoneService disasterZoneService;
     @MockBean private DonationItemService donationItemService;
@@ -75,9 +76,11 @@ class SecurityConfigTest {
     @MockBean private DonationService donationService;
     @MockBean private DonorService donorService;
     @MockBean private GeoLocationService geoLocationService;
+    @MockBean private HouseholdService householdService;
     @MockBean private InventoryService inventoryService;
     @MockBean private InventoryStockService inventoryStockService;
     @MockBean private OpenAIService openAIService;
+    @MockBean private PersonService personService;
     @MockBean private RescueMissionService rescueMissionService;
     @MockBean private RescueTeamService rescueTeamService;
     @MockBean private RescueUpdateService rescueUpdateService;
@@ -118,12 +121,26 @@ class SecurityConfigTest {
                 "/api/v1/aid-distributions", "/api/v1/aid-packages", "/api/v1/aid-package-items",
                 "/api/v1/donation-items", "/api/v1/geo-locations", "/api/v1/inventory",
                 "/api/v1/rescue-missions", "/api/v1/rescue-teams", "/api/v1/rescue-updates",
-                "/api/v1/resources", "/api/v1/shelter-residents")) {
+                "/api/v1/resources", "/api/v1/shelter-residents",
+                "/api/v1/people", "/api/v1/households")) {
             crud(list, staffOnly, Access.STAFF, Access.STAFF, Access.STAFF);
         }
 
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/open", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/located", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/victim-requests/emergency", Access.STAFF));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/victim-requests/ID001/events", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/victim-requests/ID001/people", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/victim-requests/ID001/link-person", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/people/possible-matches", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/reports/disasters/ID001", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/aid-distributions/ID001/lines", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/aid-distributions/ID001/events", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/aid-distributions/ID001/dispatch", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/aid-distributions/ID001/deliver", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/aid-distributions/ID001/confirm", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/aid-distributions/ID001/cancel", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/people/ID001/residencies/history", Access.STAFF));
 
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/alerts/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/ID001/events", Access.EVERYONE));

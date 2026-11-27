@@ -1,5 +1,6 @@
 package lk.ijse.drras.service;
 
+import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.VictimRequestEventDTO;
 
@@ -10,6 +11,8 @@ public interface VictimRequestService {
 
     VictimRequestDTO createVictimRequest(VictimRequestDTO dto);
 
+    VictimRequestDTO registerEmergency(EmergencyRegistrationDTO dto);
+
     VictimRequestDTO updateVictimRequest(UUID id, VictimRequestDTO dto);
 
     VictimRequestDTO getVictimRequestById(UUID id);
@@ -17,6 +20,8 @@ public interface VictimRequestService {
     List<VictimRequestDTO> getAllVictimRequests();
 
     List<VictimRequestDTO> getOpenVictimRequestsByPriority();
+
+    List<VictimRequestDTO> getLocatedVictimRequests();
 
     List<VictimRequestEventDTO> getEvents(UUID id);
 

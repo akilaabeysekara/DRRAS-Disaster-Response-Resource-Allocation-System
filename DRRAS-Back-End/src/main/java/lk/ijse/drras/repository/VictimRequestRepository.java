@@ -1,6 +1,7 @@
 package lk.ijse.drras.repository;
 
 import lk.ijse.drras.entity.VictimRequest;
+import lk.ijse.drras.enums.LocationAccuracy;
 import lk.ijse.drras.enums.RequestStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,10 @@ import java.util.UUID;
 public interface VictimRequestRepository extends JpaRepository<VictimRequest, UUID> {
 
     List<VictimRequest> findByStatusIn(Collection<RequestStatus> statuses);
+
+    List<VictimRequest> findByDisasterEvent_Id(UUID disasterEventId);
+
+    List<VictimRequest> findByLocationAccuracyInAndLocationIsNotNull(Collection<LocationAccuracy> accuracies);
 
     boolean existsByDisasterEvent_Id(UUID disasterEventId);
 

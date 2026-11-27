@@ -24,6 +24,9 @@ public class AidDistributionDTO {
     @NotNull(message = "Victim request ID is required")
     private String victimRequestId;
 
+    private String householdId;
+    private String personId;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

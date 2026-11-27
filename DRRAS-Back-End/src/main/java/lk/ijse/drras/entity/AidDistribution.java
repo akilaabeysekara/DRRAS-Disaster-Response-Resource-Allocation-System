@@ -41,6 +41,14 @@ public class AidDistribution extends BaseEntity {
     @JoinColumn(nullable = false)
     private VictimRequest victimRequest;
 
+    @ManyToOne
+    @JoinColumn(name = "household_id")
+    private Household household;
+
+    @ManyToOne
+    @JoinColumn(name = "person_id")
+    private Person person;
+
     @ManyToMany
     @JoinTable(
             name = "aid_distribution_reservation",

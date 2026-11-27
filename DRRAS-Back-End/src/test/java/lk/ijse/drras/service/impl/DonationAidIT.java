@@ -3,6 +3,8 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.AidDistributionDTO;
 import lk.ijse.drras.dto.AidPackageItemDTO;
 import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.DistributionLineDTO;
+import lk.ijse.drras.dto.HandoverConfirmDTO;
 import lk.ijse.drras.dto.DonationDTO;
 import lk.ijse.drras.dto.DonationEventDTO;
 import lk.ijse.drras.dto.DonationItemDTO;
@@ -15,8 +17,11 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.entity.ResourceReservation;
+import lk.ijse.drras.enums.AcknowledgementType;
 import lk.ijse.drras.enums.AidPackageType;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.DistributionEventType;
+import lk.ijse.drras.enums.HandoverReason;
 import lk.ijse.drras.enums.CurrencyType;
 import lk.ijse.drras.enums.DistributionStatus;
 import lk.ijse.drras.enums.DonationStatus;
@@ -67,6 +72,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 class DonationAidIT extends MySqlIntegrationTest {
 
@@ -189,12 +195,14 @@ class DonationAidIT extends MySqlIntegrationTest {
                             "Stock received: 4 Water.",
                             "Donation verified and physical stock received.");
             assertThat(aidDistributionService.getDistributionHistory(UUID.fromString(allocated.getId())))
-                    .extracting(DistributionEventDTO::getMessage)
-                    .contains(
-                            "Aid package allocated to the victim request. Priority is LOW.",
-                            "Aid package dispatched.",
-                            "Aid package delivered.",
-                            "Recipient confirmed delivery and stock was consumed.");
+                    .extracting(DistributionEventDTO::getEventType, DistributionEventDTO::getActorId, DistributionEventDTO::getMessage)
+                    .containsExactly(
+                            tuple(DistributionEventType.ALLOCATED, officerId(),
+                                    "Aid package allocated to the victim request. Priority is LOW."),
+                            tuple(DistributionEventType.DISPATCHED, officerId(), "Aid package dispatched."),
+                            tuple(DistributionEventType.DELIVERED, officerId(), "Aid package delivered."),
+                            tuple(DistributionEventType.CONFIRMED, officerId(),
+                                    "Recipient confirmed delivery and stock was consumed."));
             assertThat(inventoryStockService.getMovements(stock.getId()))
                     .extracting(movement -> movement.getMovementType())
                     .contains(MovementType.RECEIPT, MovementType.RESERVE, MovementType.ALLOCATE);
@@ -232,6 +240,11 @@ class DonationAidIT extends MySqlIntegrationTest {
             Inventory released = inventoryRepository.findById(inventoryId).orElseThrow();
             assertThat(released.getQuantityAvailable()).isEqualTo(2);
             assertThat(released.getQuantityReserved()).isZero();
+            assertThat(aidDistributionService.getDistributionHistory(UUID.fromString(allocated.getId())))
+                    .extracting(DistributionEventDTO::getEventType, DistributionEventDTO::getActorId)
+                    .containsExactly(
+                            tuple(DistributionEventType.ALLOCATED, officerId()),
+                            tuple(DistributionEventType.CANCELLED, officerId()));
 
             assertThatThrownBy(() -> distribute(aidPackage.getId(), requestId, 2))
                     .isInstanceOf(CustomException.class)
@@ -239,6 +252,68 @@ class DonationAidIT extends MySqlIntegrationTest {
             Inventory unchanged = inventoryRepository.findById(inventoryId).orElseThrow();
             assertThat(unchanged.getQuantityAvailable()).isEqualTo(2);
             assertThat(unchanged.getQuantityReserved()).isZero();
+        } finally {
+            closeAll();
+        }
+    }
+
+    @Test
+    void confirmCanReturnSomeItemsAndWriteOffOthersOnTheSameLine() {
+        Donor donor = donor();
+        Resource rice = resource("Ration rice", ResourceType.FOOD);
+        UUID inventoryId = receiveGoods(donor, rice, 10);
+        UUID requestId = openRequest();
+        AidPackage aidPackage = aidPackage();
+        addItem(aidPackage, rice, 5);
+        try {
+            AidDistributionDTO allocated = distribute(aidPackage.getId(), requestId, 1);
+            aidDistributionService.dispatch(UUID.fromString(allocated.getId()));
+            aidDistributionService.deliver(UUID.fromString(allocated.getId()));
+            ResourceReservation reservation = resourceReservationRepository
+                    .findByVictimRequest_IdAndStatusIn(requestId, List.of(ReservationStatus.ACTIVE))
+                    .get(0);
+
+            HandoverConfirmDTO.Line line = new HandoverConfirmDTO.Line();
+            line.setReservationId(reservation.getId().toString());
+            line.setDeliveredQuantity(3);
+            line.setReturnedQuantity(1);
+            line.setWrittenOffQuantity(1);
+            line.setReason(HandoverReason.DAMAGED);
+            HandoverConfirmDTO handover = new HandoverConfirmDTO();
+            handover.setAcknowledgement(AcknowledgementType.RECIPIENT);
+            handover.setLines(List.of(line));
+            aidDistributionService.confirm(UUID.fromString(allocated.getId()), handover);
+
+            DistributionLineDTO stored = aidDistributionService.getLines(UUID.fromString(allocated.getId())).get(0);
+            assertThat(stored.getPlannedQuantity()).isEqualTo(5);
+            assertThat(stored.getDeliveredQuantity()).isEqualTo(3);
+            assertThat(stored.getReturnedQuantity()).isEqualTo(1);
+            assertThat(stored.getWrittenOffQuantity()).isEqualTo(1);
+            assertThat(stored.getReason()).isEqualTo(HandoverReason.DAMAGED);
+            assertThat(reservation.getQuantity()).isEqualTo(5);
+            assertThat(inventoryRepository.findById(inventoryId).orElseThrow())
+                    .extracting(Inventory::getQuantityAvailable, Inventory::getQuantityReserved)
+                    .containsExactly(6, 0);
+            assertThat(inventoryStockService.getMovements(inventoryId))
+                    .filteredOn(movement -> movement.getMovementType() != MovementType.RECEIPT)
+                    .extracting(
+                            movement -> movement.getMovementType(),
+                            movement -> movement.getQuantity(),
+                            movement -> movement.getQuantityAvailableAfter(),
+                            movement -> movement.getQuantityReservedAfter())
+                    .containsExactlyInAnyOrder(
+                            tuple(MovementType.RESERVE, 5, 10, 5),
+                            tuple(MovementType.ALLOCATE, 3, 7, 2),
+                            tuple(MovementType.RELEASE, 1, 7, 1),
+                            tuple(MovementType.WRITE_OFF, 1, 6, 0));
+            assertThat(aidPackageItemService.getAllAidPackageItems())
+                    .filteredOn(item -> aidPackage.getId().toString().equals(item.getAidPackageId()))
+                    .extracting(AidPackageItemDTO::getQuantity)
+                    .containsExactly(5);
+            assertThatThrownBy(() -> aidDistributionService.confirm(UUID.fromString(allocated.getId()), handover))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Invalid aid distribution status transition from CONFIRMED to CONFIRMED");
+            assertThat(aidDistributionService.getLines(UUID.fromString(allocated.getId()))).hasSize(1);
         } finally {
             closeAll();
         }
@@ -469,6 +544,10 @@ class DonationAidIT extends MySqlIntegrationTest {
         aidPackageItemService.updateAidPackageItem(UUID.fromString(itemId), update);
     }
 
+    private UUID officerId() {
+        return userRepository.findByEmail("donation-officer@drras.test").orElseThrow().getId();
+    }
+
     private AidDistributionDTO distribute(UUID packageId, UUID requestId, int packageCount) {
         AidDistributionDTO dto = new AidDistributionDTO();
         dto.setAidPackageId(packageId.toString());
@@ -521,6 +600,13 @@ class DonationAidIT extends MySqlIntegrationTest {
         location.setDistrict("Colombo");
         location.setProvince("Western");
         location = geoLocationRepository.save(location);
+        GeoLocation victimLocation = new GeoLocation();
+        victimLocation.setLatitude(6.91);
+        victimLocation.setLongitude(79.85);
+        victimLocation.setAddress("Victim point");
+        victimLocation.setDistrict("Colombo");
+        victimLocation.setProvince("Western");
+        victimLocation = geoLocationRepository.save(victimLocation);
 
         DisasterEvent event = new DisasterEvent();
         event.setDisasterType(EmergencyType.FLOOD);
@@ -540,7 +626,7 @@ class DonationAidIT extends MySqlIntegrationTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.PENDING);
         dto.setDisasterEventId(event.getId().toString());
-        dto.setLocationId(location.getId().toString());
+        dto.setLocationId(victimLocation.getId().toString());
         UUID id = UUID.fromString(victimRequestService.createVictimRequest(dto).getId());
         openRequests.add(id);
         return id;

@@ -3,6 +3,8 @@ package lk.ijse.drras.controller;
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.AidDistributionDTO;
 import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.DistributionLineDTO;
+import lk.ijse.drras.dto.HandoverConfirmDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.service.AidDistributionService;
 import lk.ijse.drras.util.APIResponse;
@@ -79,11 +81,22 @@ public class AidDistributionController {
     }
 
     @PostMapping("/{id}/confirm")
-    public ResponseEntity<APIResponse<AidDistributionDTO>> confirm(@PathVariable UUID id) {
+    public ResponseEntity<APIResponse<AidDistributionDTO>> confirm(
+            @PathVariable UUID id,
+            @RequestBody(required = false) @Valid HandoverConfirmDTO handover) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Recipient confirmation recorded successfully",
-                aidDistributionService.confirm(id)
+                aidDistributionService.confirm(id, handover)
+        ));
+    }
+
+    @GetMapping("/{id}/lines")
+    public ResponseEntity<APIResponse<List<DistributionLineDTO>>> getLines(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid distribution lines retrieved successfully",
+                aidDistributionService.getLines(id)
         ));
     }
 

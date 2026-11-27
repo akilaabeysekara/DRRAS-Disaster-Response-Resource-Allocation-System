@@ -13,6 +13,8 @@ public interface InventoryStockService {
 
     ResourceReservationDTO allocate(UUID reservationId);
 
+    void settleReservation(UUID reservationId, int delivered, int returned, int writtenOff);
+
     ResourceReservationDTO cancel(UUID reservationId);
 
     ResourceReservationDTO getReservation(UUID reservationId);

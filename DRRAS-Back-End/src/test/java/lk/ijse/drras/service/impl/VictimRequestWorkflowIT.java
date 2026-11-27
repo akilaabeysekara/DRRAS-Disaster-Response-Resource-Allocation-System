@@ -259,6 +259,13 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
         location.setDistrict("Colombo");
         location.setProvince("Western");
         location = geoLocationRepository.save(location);
+        GeoLocation victimLocation = new GeoLocation();
+        victimLocation.setLatitude(6.91);
+        victimLocation.setLongitude(79.85);
+        victimLocation.setAddress("Victim point");
+        victimLocation.setDistrict("Colombo");
+        victimLocation.setProvince("Western");
+        victimLocation = geoLocationRepository.save(victimLocation);
 
         DisasterEvent event = new DisasterEvent();
         event.setDisasterType(EmergencyType.FLOOD);
@@ -267,7 +274,7 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
         event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(location);
         event = disasterEventRepository.save(event);
-        return new References(event.getId(), location.getId());
+        return new References(event.getId(), victimLocation.getId());
     }
 
     private void setCreatedAt(UUID id, LocalDateTime createdAt) {

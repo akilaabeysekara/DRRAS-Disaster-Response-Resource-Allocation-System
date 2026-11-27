@@ -2,6 +2,8 @@ package lk.ijse.drras.service;
 
 import lk.ijse.drras.dto.AidDistributionDTO;
 import lk.ijse.drras.dto.DistributionEventDTO;
+import lk.ijse.drras.dto.DistributionLineDTO;
+import lk.ijse.drras.dto.HandoverConfirmDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 
 import java.util.List;
@@ -18,6 +20,10 @@ public interface AidDistributionService {
     AidDistributionDTO deliver(UUID id);
 
     AidDistributionDTO confirm(UUID id);
+
+    AidDistributionDTO confirm(UUID id, HandoverConfirmDTO handover);
+
+    List<DistributionLineDTO> getLines(UUID id);
 
     AidDistributionDTO cancel(UUID id);
 

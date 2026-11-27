@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lk.ijse.drras.enums.AcknowledgementType;
 import lk.ijse.drras.enums.DistributionEventType;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,4 +41,15 @@ public class DistributionEvent extends BaseEntity {
     @ManyToOne
     @JoinColumn(name = "distribution_id", nullable = false)
     private AidDistribution distribution;
+
+    @ManyToOne
+    @JoinColumn(name = "actor_id")
+    private User actor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private AcknowledgementType acknowledgement;
+
+    @Column(length = 255)
+    private String acknowledgementReason;
 }

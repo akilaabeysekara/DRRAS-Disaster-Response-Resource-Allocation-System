@@ -45,8 +45,9 @@ public class VictimRequestDTO {
     @NotNull(message = "Disaster event is required")
     private String disasterEventId;
 
-    @NotNull(message = "Location is required")
     private String locationId;
+
+    private LocationAccuracy locationAccuracy;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

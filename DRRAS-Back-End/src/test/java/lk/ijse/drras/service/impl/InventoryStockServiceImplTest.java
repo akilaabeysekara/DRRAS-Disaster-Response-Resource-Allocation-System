@@ -125,7 +125,70 @@ class InventoryStockServiceImplTest {
                 .isInstanceOf(CustomException.class)
                 .hasMessage("Only an active reservation can be allocated");
         assertThat(inventory.getQuantityAvailable()).isEqualTo(6);
+    }
+
+    @Test
+    void settleSplitsAReservationIntoDeliveryReturnAndWriteOff() {
+        Inventory inventory = inventory(10, 5);
+        VictimRequest request = request(RequestStatus.IN_PROGRESS);
+        ResourceReservation reservation = reservation(inventory, request, ReservationStatus.ACTIVE, 5);
+        stubLocked(inventory, reservation);
+
+        service.settleReservation(reservationId, 2, 1, 2);
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ALLOCATED);
+        assertThat(reservation.getQuantity()).isEqualTo(5);
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(6);
         assertThat(inventory.getQuantityReserved()).isEqualTo(0);
+        ArgumentCaptor<lk.ijse.drras.entity.ResourceMovement> movement =
+                ArgumentCaptor.forClass(lk.ijse.drras.entity.ResourceMovement.class);
+        verify(resourceMovementRepository, org.mockito.Mockito.times(3)).save(movement.capture());
+        assertThat(movement.getAllValues()).extracting(lk.ijse.drras.entity.ResourceMovement::getMovementType)
+                .containsExactly(MovementType.ALLOCATE, MovementType.RELEASE, MovementType.WRITE_OFF);
+        assertThat(movement.getAllValues()).extracting(lk.ijse.drras.entity.ResourceMovement::getQuantity)
+                .containsExactly(2, 1, 2);
+    }
+
+    @Test
+    void settleRecordsDeliveryReturnAndWriteOffOnOneReservation() {
+        Inventory inventory = inventory(10, 5);
+        VictimRequest request = request(RequestStatus.IN_PROGRESS);
+        ResourceReservation reservation = reservation(inventory, request, ReservationStatus.ACTIVE, 5);
+        stubLocked(inventory, reservation);
+
+        service.settleReservation(reservationId, 3, 1, 1);
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ALLOCATED);
+        assertThat(reservation.getQuantity()).isEqualTo(5);
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(6);
+        assertThat(inventory.getQuantityReserved()).isZero();
+        ArgumentCaptor<lk.ijse.drras.entity.ResourceMovement> movement =
+                ArgumentCaptor.forClass(lk.ijse.drras.entity.ResourceMovement.class);
+        verify(resourceMovementRepository, org.mockito.Mockito.times(3)).save(movement.capture());
+        assertThat(movement.getAllValues()).extracting(
+                lk.ijse.drras.entity.ResourceMovement::getMovementType,
+                lk.ijse.drras.entity.ResourceMovement::getQuantity,
+                lk.ijse.drras.entity.ResourceMovement::getQuantityAvailableAfter,
+                lk.ijse.drras.entity.ResourceMovement::getQuantityReservedAfter
+        ).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(MovementType.ALLOCATE, 3, 7, 2),
+                org.assertj.core.groups.Tuple.tuple(MovementType.RELEASE, 1, 7, 1),
+                org.assertj.core.groups.Tuple.tuple(MovementType.WRITE_OFF, 1, 6, 0)
+        );
+    }
+
+    @Test
+    void settleRejectsQuantitiesThatDoNotMatchTheReservation() {
+        Inventory inventory = inventory(10, 5);
+        ResourceReservation reservation = reservation(
+                inventory, request(RequestStatus.PENDING), ReservationStatus.ACTIVE, 5);
+        stubLocked(inventory, reservation);
+
+        assertThatThrownBy(() -> service.settleReservation(reservationId, 6, 0, 0))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Handover quantities must account for the reserved quantity");
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(10);
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
     }
 
     @Test

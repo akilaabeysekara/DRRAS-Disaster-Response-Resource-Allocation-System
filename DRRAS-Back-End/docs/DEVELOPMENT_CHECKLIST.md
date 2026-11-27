@@ -142,6 +142,14 @@ Known problems (tracked below):
 - [ ] OpenAPI documentation
 - [ ] Frontend integration
 
+## Progressive registration and aid handover
+
+Staff `POST /api/v1/victim-requests/emergency` may omit name, phone, and a victim pin. `locationAccuracy` is `EXACT`, `APPROXIMATE`, `UNKNOWN`, or `DISASTER_AREA`. Unknown and disaster-area requests store no victim coordinates. Public `POST /api/v1/victim-requests` still requires a name, phone, and an exact location that is not the disaster's own pin. The request UUID is the registration reference.
+
+People (`/api/v1/people`) have no login. Households are `FAMILY` or `SINGLE_PERSON`. A person has at most one open membership; closing it keeps the row. Identity verification and household composition verification are separate and do not cascade. Residency is stored per person and disaster and does not block aid.
+
+Aid confirm accepts a body with `acknowledgement` and per-reservation `deliveredQuantity`. Omitted lines deliver the full reservation. A remainder can be `RETURN_TO_STOCK` or `WRITE_OFF`, or the line can set `returnedQuantity` and `writtenOffQuantity` together. Delivered, returned, and written-off quantities must add up to the reserved quantity. Package contents stay unchanged. Allocation, dispatch, delivery, cancellation, and confirmation record the signed-in officer. Existing events keep a null actor. `GET /api/v1/aid-distributions/{id}` stays staff-only; a QR code carries that id and is not a credential. `GET /api/v1/people/possible-matches` returns hints. Linking is an explicit `POST /api/v1/victim-requests/{id}/link-person`. Residency stays one row per person and disaster. Each change is appended to `GET /api/v1/people/{id}/residencies/history` with the officer and the previous and new classification. `GET /api/v1/reports/disasters/{id}` keeps declared headcount and registered people separate.
+
 ## Phase 7 — Quality and deployment
 
 - [ ] Integration tests (Testcontainers MySQL)

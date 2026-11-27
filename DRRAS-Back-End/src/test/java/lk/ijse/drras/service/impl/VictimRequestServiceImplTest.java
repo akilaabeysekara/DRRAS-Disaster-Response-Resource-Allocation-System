@@ -2,11 +2,13 @@ package lk.ijse.drras.service.impl;
 
 import jakarta.persistence.EntityManager;
 import lk.ijse.drras.dto.VictimRequestDTO;
+import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.enums.LocationAccuracy;
 import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
@@ -136,6 +138,100 @@ class VictimRequestServiceImplTest {
                 .hasMessage("Victim requests can only be registered for an active disaster");
 
         verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void createRejectsAVictimPinThatIsTheDisasterLocation() {
+        stubReferences();
+        GeoLocation shared = new GeoLocation();
+        shared.setId(locationId);
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
+        event.setLocation(shared);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+        assertThatThrownBy(() -> service.createVictimRequest(requestDto()))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Victim location must not reuse the disaster location");
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void emergencyRegistrationAllowsMissingIdentityAndOmitsTheDisasterPin() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+        when(actingUser.require()).thenReturn(actor());
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> {
+            VictimRequest request = invocation.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
+
+        EmergencyRegistrationDTO dto = new EmergencyRegistrationDTO();
+        dto.setDisasterEventId(eventId.toString());
+        dto.setLocationAccuracy(LocationAccuracy.DISASTER_AREA);
+        dto.setEmergencyType(EmergencyType.FLOOD);
+        dto.setAssistanceType(AssistanceType.BASIC_NEEDS);
+        dto.setDescription("Names not yet taken");
+        dto.setNumberOfPeople(4);
+        dto.setCondition(VictimCondition.INJURED);
+
+        VictimRequestDTO created = service.registerEmergency(dto);
+
+        assertThat(created.getId()).isEqualTo(requestId.toString());
+        assertThat(created.getStatus()).isEqualTo(RequestStatus.PENDING);
+        assertThat(created.getContactName()).isNull();
+        assertThat(created.getContactNumber()).isNull();
+        assertThat(created.getLocationId()).isNull();
+        assertThat(created.getLocationAccuracy()).isEqualTo(LocationAccuracy.DISASTER_AREA);
+        verify(geoLocationRepository, never()).findById(any());
+    }
+
+    @Test
+    void emergencyRegistrationRejectsAnUnknownLocationThatAlsoSendsAPin() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+        when(actingUser.require()).thenReturn(actor());
+        EmergencyRegistrationDTO dto = new EmergencyRegistrationDTO();
+        dto.setDisasterEventId(eventId.toString());
+        dto.setLocationId(locationId.toString());
+        dto.setLocationAccuracy(LocationAccuracy.UNKNOWN);
+        dto.setEmergencyType(EmergencyType.FLOOD);
+        dto.setAssistanceType(AssistanceType.RESCUE);
+        dto.setDescription("Pin and unknown");
+        dto.setNumberOfPeople(1);
+        dto.setCondition(VictimCondition.STABLE);
+
+        assertThatThrownBy(() -> service.registerEmergency(dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("A disaster-area or unknown location cannot store a victim pin");
+    }
+
+    @Test
+    void updateFromDisasterAreaToExactRecordsTheLocationChange() {
+        VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        stored.setLocation(null);
+        stored.setLocationAccuracy(LocationAccuracy.DISASTER_AREA);
+        stubLocked(stored);
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        GeoLocation point = new GeoLocation();
+        point.setId(locationId);
+        when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(point));
+
+        VictimRequestDTO dto = statusUpdate(RequestStatus.PENDING);
+        dto.setLocationAccuracy(LocationAccuracy.EXACT);
+        dto.setLocationId(locationId.toString());
+
+        VictimRequestDTO updated = service.updateVictimRequest(requestId, dto);
+
+        assertThat(updated.getLocationAccuracy()).isEqualTo(LocationAccuracy.EXACT);
+        assertThat(updated.getLocationId()).isEqualTo(locationId.toString());
+        verify(victimRequestEventRepository).save(any());
     }
 
     @Test

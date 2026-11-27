@@ -44,13 +44,11 @@ public class VictimRequest extends BaseEntity {
     @Column(name = "victim_condition", nullable = false, length = 20)
     private VictimCondition condition;
 
-    @NotBlank
-    @Column(nullable = false, length = 50)
+    @Column(length = 50)
     private String contactName;
 
-    @NotBlank
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
-    @Column(nullable = false, length = 20)
+    @Column(length = 20)
     private String contactNumber;
 
     private Double severityScore;
@@ -70,8 +68,11 @@ public class VictimRequest extends BaseEntity {
     @JoinColumn(nullable = false)
     private DisasterEvent disasterEvent;
 
-    @NotNull
     @ManyToOne
-    @JoinColumn(nullable = false)
     private GeoLocation location;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private LocationAccuracy locationAccuracy;
 }
