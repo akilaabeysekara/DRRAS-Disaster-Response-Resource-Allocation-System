@@ -21,6 +21,8 @@ public interface DisasterZoneRepository extends JpaRepository<DisasterZone, UUID
 
     boolean existsByDisasterEvent_Id(UUID disasterEventId);
 
+    long countByLocation_Id(UUID locationId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select z from DisasterZone z where z.id = :id")
     Optional<DisasterZone> findByIdForUpdate(@Param("id") UUID id);

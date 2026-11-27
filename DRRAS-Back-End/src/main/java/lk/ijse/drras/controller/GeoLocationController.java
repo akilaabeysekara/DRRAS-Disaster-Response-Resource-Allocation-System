@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.GeoLocationDTO;
+import lk.ijse.drras.dto.GeoLocationEventDTO;
 import lk.ijse.drras.service.GeoLocationService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -51,6 +52,15 @@ public class GeoLocationController {
                         updatedGeoLocation
                 )
         );
+    }
+
+    @GetMapping("/{id}/events")
+    public ResponseEntity<APIResponse<List<GeoLocationEventDTO>>> getEvents(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Geo location history retrieved successfully",
+                geoLocationService.getEvents(id)
+        ));
     }
 
     //Get geo location by id

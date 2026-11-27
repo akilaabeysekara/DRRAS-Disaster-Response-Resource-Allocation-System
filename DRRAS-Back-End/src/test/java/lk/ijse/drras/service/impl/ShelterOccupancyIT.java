@@ -272,7 +272,12 @@ class ShelterOccupancyIT extends MySqlIntegrationTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.COMPLETED);
         dto.setDisasterEventId(event.getId().toString());
-        dto.setLocationId(victimLocation.getId().toString());
+        dto.setLatitude(victimLocation.getLatitude());
+        dto.setLongitude(victimLocation.getLongitude());
+        dto.setAddress(victimLocation.getAddress());
+        dto.setDistrict(victimLocation.getDistrict());
+        dto.setProvince(victimLocation.getProvince());
+        dto.setLocationSource(lk.ijse.drras.enums.LocationSource.DEVICE_GPS);
         UUID id = UUID.fromString(victimRequestService.createVictimRequest(dto).getId());
         openRequests.add(id);
         return id;

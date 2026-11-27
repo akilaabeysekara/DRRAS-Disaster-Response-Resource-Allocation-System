@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("8");
-        assertThat(current.getDescription()).isEqualTo("progressive registration and aid handover");
+        assertThat(current.getVersion().getVersion()).isEqualTo("9");
+        assertThat(current.getDescription()).isEqualTo("geographical locations");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())
@@ -55,8 +55,25 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
             assertThat(count(connection,
                     "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = ? AND table_name <> 'flyway_schema_history'",
-                    connection.getCatalog())).isEqualTo(40);
+                    connection.getCatalog())).isEqualTo(42);
+            assertThat(nullable(connection, "victim_request_event", "actor_id")).isEqualTo("YES");
+            assertThat(nullable(connection, "geo_location_event", "actor_id")).isEqualTo("NO");
+            assertThat(nullable(connection, "zone_risk_event", "actor_id")).isEqualTo("NO");
             assertThat(count(connection, "SELECT COUNT(*) FROM users")).isZero();
+        }
+    }
+
+    private static String nullable(Connection connection, String table, String column) throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT IS_NULLABLE FROM information_schema.COLUMNS "
+                        + "WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?")) {
+            statement.setString(1, connection.getCatalog());
+            statement.setString(2, table);
+            statement.setString(3, column);
+            try (ResultSet result = statement.executeQuery()) {
+                assertThat(result.next()).isTrue();
+                return result.getString(1);
+            }
         }
     }
 

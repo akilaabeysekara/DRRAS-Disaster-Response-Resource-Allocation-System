@@ -514,7 +514,12 @@ class InventoryStockIT extends MySqlIntegrationTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.PENDING);
         dto.setDisasterEventId(event.getId().toString());
-        dto.setLocationId(victimLocation.getId().toString());
+        dto.setLatitude(victimLocation.getLatitude());
+        dto.setLongitude(victimLocation.getLongitude());
+        dto.setAddress(victimLocation.getAddress());
+        dto.setDistrict(victimLocation.getDistrict());
+        dto.setProvince(victimLocation.getProvince());
+        dto.setLocationSource(lk.ijse.drras.enums.LocationSource.DEVICE_GPS);
         return UUID.fromString(victimRequestService.createVictimRequest(dto).getId());
     }
 

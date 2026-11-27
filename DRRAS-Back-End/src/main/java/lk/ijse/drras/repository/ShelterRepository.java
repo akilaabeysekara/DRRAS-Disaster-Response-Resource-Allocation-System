@@ -19,6 +19,8 @@ public interface ShelterRepository extends JpaRepository<Shelter, UUID> {
     @Query("select s from Shelter s where s.id = :id")
     Optional<Shelter> findByIdForUpdate(@Param("id") UUID id);
 
+    long countByLocation_Id(UUID locationId);
+
     @Query("""
             select s from Shelter s
             join s.location location

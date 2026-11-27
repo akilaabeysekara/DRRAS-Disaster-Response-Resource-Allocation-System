@@ -75,4 +75,9 @@ public class VictimRequest extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LocationAccuracy locationAccuracy;
+
+    /** How the first pin was captured. Staff corrections do not change this value. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LocationSource captureSource;
 }

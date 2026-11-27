@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.VictimCondition;
 import lombok.Data;
 
@@ -18,6 +19,21 @@ public class EmergencyRegistrationDTO {
     private String disasterEventId;
 
     private String locationId;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    @Size(max = 255, message = "Address must not exceed 255 characters")
+    private String address;
+
+    @Size(max = 100, message = "District must not exceed 100 characters")
+    private String district;
+
+    @Size(max = 100, message = "Province must not exceed 100 characters")
+    private String province;
+
+    private LocationSource locationSource;
 
     @NotNull(message = "Location accuracy is required")
     private LocationAccuracy locationAccuracy;

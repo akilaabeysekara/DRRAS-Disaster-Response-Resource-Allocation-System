@@ -8,7 +8,10 @@ import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
+import lk.ijse.drras.entity.VictimRequestEvent;
 import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.LocationChangeKind;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
@@ -141,17 +144,82 @@ class VictimRequestServiceImplTest {
     }
 
     @Test
-    void createRejectsAVictimPinThatIsTheDisasterLocation() {
+    void publicRegistrationRejectsAnExistingLocationId() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+
+        VictimRequestDTO dto = requestDto();
+        dto.setLocationId(locationId.toString());
+
+        assertThatThrownBy(() -> service.createVictimRequest(dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Public registration cannot use an existing location");
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void publicRegistrationRecordsANullActorAndTheCaptureSource() {
         stubReferences();
-        GeoLocation shared = new GeoLocation();
-        shared.setId(locationId);
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> {
+            VictimRequest request = invocation.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
+
+        VictimRequestDTO created = service.createVictimRequest(requestDto());
+
+        assertThat(created.getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
+        assertThat(created.getLatitude()).isEqualTo(6.91);
+        assertThat(created.getLongitude()).isEqualTo(79.85);
+        ArgumentCaptor<VictimRequestEvent> event = ArgumentCaptor.forClass(VictimRequestEvent.class);
+        verify(victimRequestEventRepository).save(event.capture());
+        assertThat(event.getValue().getActor()).isNull();
+        assertThat(event.getValue().getChangeKind()).isEqualTo(LocationChangeKind.INITIAL_CAPTURE);
+        assertThat(event.getValue().getNewLatitude()).isEqualTo(6.91);
+        assertThat(event.getValue().getNewLongitude()).isEqualTo(79.85);
+        assertThat(event.getValue().getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
+    }
+
+    @Test
+    void publicRegistrationRejectsAnOutOfRangeCoordinate() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.ACTIVE);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+        VictimRequestDTO dto = requestDto();
+        dto.setLatitude(90.1);
+
+        assertThatThrownBy(() -> service.createVictimRequest(dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Latitude must be between -90 and 90 and longitude between -180 and 180");
+        verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void emergencyRegistrationRejectsTheDisasterLocation() {
+        GeoLocation shared = locatedPin(locationId, 6.9, 79.8);
         DisasterEvent event = new DisasterEvent();
         event.setId(eventId);
         event.setStatus(DisasterStatus.ACTIVE);
         event.setLocation(shared);
         when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+        when(actingUser.require()).thenReturn(actor());
+        when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(shared));
 
-        assertThatThrownBy(() -> service.createVictimRequest(requestDto()))
+        EmergencyRegistrationDTO dto = new EmergencyRegistrationDTO();
+        dto.setDisasterEventId(eventId.toString());
+        dto.setLocationId(locationId.toString());
+        dto.setLocationAccuracy(LocationAccuracy.EXACT);
+        dto.setLocationSource(LocationSource.DEVICE_GPS);
+        dto.setEmergencyType(EmergencyType.FLOOD);
+        dto.setAssistanceType(AssistanceType.RESCUE);
+        dto.setDescription("Uses the disaster pin");
+        dto.setNumberOfPeople(1);
+        dto.setCondition(VictimCondition.STABLE);
+
+        assertThatThrownBy(() -> service.registerEmergency(dto))
                 .isInstanceOf(CustomException.class)
                 .hasMessage("Victim location must not reuse the disaster location");
         verify(victimRequestRepository, never()).save(any());
@@ -187,7 +255,12 @@ class VictimRequestServiceImplTest {
         assertThat(created.getContactNumber()).isNull();
         assertThat(created.getLocationId()).isNull();
         assertThat(created.getLocationAccuracy()).isEqualTo(LocationAccuracy.DISASTER_AREA);
+        assertThat(created.getCaptureSource()).isNull();
         verify(geoLocationRepository, never()).findById(any());
+        ArgumentCaptor<VictimRequestEvent> recorded = ArgumentCaptor.forClass(VictimRequestEvent.class);
+        verify(victimRequestEventRepository).save(recorded.capture());
+        assertThat(recorded.getValue().getActor().getId()).isEqualTo(actor().getId());
+        assertThat(recorded.getValue().getChangeKind()).isNull();
     }
 
     @Test
@@ -221,17 +294,82 @@ class VictimRequestServiceImplTest {
         when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         GeoLocation point = new GeoLocation();
         point.setId(locationId);
+        point.setLatitude(6.95);
+        point.setLongitude(79.95);
+        point.setAddress("Junction");
+        point.setDistrict("Colombo");
+        point.setProvince("Western");
         when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(point));
+        UUID ownedId = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee1");
+        when(geoLocationRepository.save(any(GeoLocation.class))).thenAnswer(invocation -> {
+            GeoLocation copy = invocation.getArgument(0);
+            copy.setId(ownedId);
+            return copy;
+        });
 
         VictimRequestDTO dto = statusUpdate(RequestStatus.PENDING);
         dto.setLocationAccuracy(LocationAccuracy.EXACT);
         dto.setLocationId(locationId.toString());
+        dto.setLocationSource(LocationSource.MANUAL_MAP);
+        dto.setLocationChangeReason("Officer corrected the pin");
 
         VictimRequestDTO updated = service.updateVictimRequest(requestId, dto);
 
         assertThat(updated.getLocationAccuracy()).isEqualTo(LocationAccuracy.EXACT);
-        assertThat(updated.getLocationId()).isEqualTo(locationId.toString());
-        verify(victimRequestEventRepository).save(any());
+        assertThat(updated.getLocationId()).isEqualTo(ownedId.toString());
+        assertThat(updated.getLocationId()).isNotEqualTo(locationId.toString());
+        assertThat(updated.getCaptureSource()).isEqualTo(LocationSource.MANUAL_MAP);
+        assertThat(updated.getLatitude()).isEqualTo(6.95);
+        assertThat(updated.getLongitude()).isEqualTo(79.95);
+        ArgumentCaptor<VictimRequestEvent> event = ArgumentCaptor.forClass(VictimRequestEvent.class);
+        verify(victimRequestEventRepository).save(event.capture());
+        assertThat(event.getValue().getChangeKind()).isEqualTo(LocationChangeKind.STAFF_CORRECTION);
+        assertThat(event.getValue().getActor().getId()).isEqualTo(actor().getId());
+        assertThat(event.getValue().getPreviousLatitude()).isNull();
+        assertThat(event.getValue().getPreviousLongitude()).isNull();
+        assertThat(event.getValue().getPreviousAccuracy()).isEqualTo(LocationAccuracy.DISASTER_AREA);
+        assertThat(event.getValue().getNewLatitude()).isEqualTo(6.95);
+        assertThat(event.getValue().getNewLongitude()).isEqualTo(79.95);
+        assertThat(event.getValue().getNewAccuracy()).isEqualTo(LocationAccuracy.EXACT);
+        assertThat(event.getValue().getCaptureSource()).isEqualTo(LocationSource.MANUAL_MAP);
+        assertThat(event.getValue().getReason()).isEqualTo("Officer corrected the pin");
+    }
+
+    @Test
+    void correctionKeepsTheOriginalCaptureSource() {
+        VictimRequest stored = storedRequest(RequestStatus.PENDING, VictimCondition.STABLE, EmergencyType.OTHER, 1);
+        GeoLocation current = locatedPin(locationId, 6.91, 79.85);
+        stored.setLocation(current);
+        stored.setLocationAccuracy(LocationAccuracy.EXACT);
+        stored.setCaptureSource(LocationSource.DEVICE_GPS);
+        stubLocked(stored);
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        UUID ownedId = UUID.fromString("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2");
+        when(geoLocationRepository.save(any(GeoLocation.class))).thenAnswer(invocation -> {
+            GeoLocation copy = invocation.getArgument(0);
+            copy.setId(ownedId);
+            return copy;
+        });
+
+        VictimRequestDTO dto = statusUpdate(RequestStatus.PENDING);
+        dto.setLatitude(6.96);
+        dto.setLongitude(79.96);
+        dto.setAddress("Corrected junction");
+        dto.setDistrict("Colombo");
+        dto.setProvince("Western");
+        dto.setLocationSource(LocationSource.MANUAL_MAP);
+        dto.setLocationChangeReason("GPS was on the wrong side of the road");
+
+        VictimRequestDTO updated = service.updateVictimRequest(requestId, dto);
+
+        assertThat(updated.getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
+        assertThat(updated.getLatitude()).isEqualTo(6.96);
+        ArgumentCaptor<VictimRequestEvent> event = ArgumentCaptor.forClass(VictimRequestEvent.class);
+        verify(victimRequestEventRepository).save(event.capture());
+        assertThat(event.getValue().getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
+        assertThat(event.getValue().getPreviousLatitude()).isEqualTo(6.91);
+        assertThat(event.getValue().getNewLatitude()).isEqualTo(6.96);
+        assertThat(event.getValue().getActor().getId()).isEqualTo(actor().getId());
     }
 
     @Test
@@ -399,10 +537,14 @@ class VictimRequestServiceImplTest {
         DisasterEvent event = new DisasterEvent();
         event.setId(eventId);
         event.setStatus(DisasterStatus.ACTIVE);
-        GeoLocation location = new GeoLocation();
-        location.setId(locationId);
         when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
-        when(geoLocationRepository.findById(locationId)).thenReturn(Optional.of(location));
+        when(geoLocationRepository.save(any(GeoLocation.class))).thenAnswer(invocation -> {
+            GeoLocation location = invocation.getArgument(0);
+            if (location.getId() == null) {
+                location.setId(UUID.randomUUID());
+            }
+            return location;
+        });
     }
 
     private void stubLocked(VictimRequest stored) {
@@ -429,8 +571,24 @@ class VictimRequestServiceImplTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.PENDING);
         dto.setDisasterEventId(eventId.toString());
-        dto.setLocationId(locationId.toString());
+        dto.setLatitude(6.91);
+        dto.setLongitude(79.85);
+        dto.setAddress("Junction");
+        dto.setDistrict("Colombo");
+        dto.setProvince("Western");
+        dto.setLocationSource(LocationSource.DEVICE_GPS);
         return dto;
+    }
+
+    private GeoLocation locatedPin(UUID id, double latitude, double longitude) {
+        GeoLocation location = new GeoLocation();
+        location.setId(id);
+        location.setLatitude(latitude);
+        location.setLongitude(longitude);
+        location.setAddress("Junction");
+        location.setDistrict("Colombo");
+        location.setProvince("Western");
+        return location;
     }
 
     private VictimRequestDTO statusUpdate(RequestStatus status) {

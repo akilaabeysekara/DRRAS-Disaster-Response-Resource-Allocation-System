@@ -11,6 +11,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.LocationChangeKind;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.VictimRequestEventType;
 import lombok.Getter;
 import lombok.Setter;
@@ -41,7 +44,38 @@ public class VictimRequestEvent extends BaseEntity {
     @JoinColumn(nullable = false)
     private VictimRequest victimRequest;
 
+    /**
+     * Null for a public registration. Staff registration and staff corrections store the officer.
+     * {@code STAFF_CORRECTION} rows are also rejected by the database when this is null.
+     */
     @ManyToOne
-    @JoinColumn(name = "actor_id")
+    @JoinColumn(name = "actor_id", nullable = true)
     private User actor;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LocationChangeKind changeKind;
+
+    private Double previousLatitude;
+
+    private Double previousLongitude;
+
+    private Double newLatitude;
+
+    private Double newLongitude;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LocationAccuracy previousAccuracy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LocationAccuracy newAccuracy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private LocationSource captureSource;
+
+    @Column(length = 255)
+    private String reason;
 }

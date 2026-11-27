@@ -23,6 +23,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
 
     boolean existsByResource_Id(UUID resourceId);
 
+    long countByLocation_Id(UUID locationId);
+
     @Query("""
             select i from Inventory i
             where i.quantityAvailable - coalesce(i.quantityReserved, 0) <= :threshold

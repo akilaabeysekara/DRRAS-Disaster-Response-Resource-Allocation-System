@@ -7,6 +7,9 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lk.ijse.drras.enums.VulnerabilityLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.util.UUID;
 
 @Entity
@@ -39,4 +42,9 @@ public class DisasterZone extends BaseEntity {
     @ManyToOne
     @JoinColumn(nullable = false)
     private GeoLocation location;
+
+    /** Optional GeoJSON polygon. Validation is added in Phase 3. Null preserves a pin-only zone. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "boundary_geojson", columnDefinition = "json")
+    private String boundaryGeoJson;
 }

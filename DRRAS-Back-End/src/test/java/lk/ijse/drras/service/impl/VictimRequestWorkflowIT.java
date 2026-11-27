@@ -11,6 +11,7 @@ import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ResourceType;
@@ -247,7 +248,13 @@ class VictimRequestWorkflowIT extends MySqlIntegrationTest {
         dto.setContactNumber("0712345678");
         dto.setStatus(RequestStatus.PENDING);
         dto.setDisasterEventId(references.eventId().toString());
-        dto.setLocationId(references.locationId().toString());
+        GeoLocation pin = geoLocationRepository.findById(references.locationId()).orElseThrow();
+        dto.setLatitude(pin.getLatitude());
+        dto.setLongitude(pin.getLongitude());
+        dto.setAddress(pin.getAddress());
+        dto.setDistrict(pin.getDistrict());
+        dto.setProvince(pin.getProvince());
+        dto.setLocationSource(LocationSource.MANUAL_MAP);
         return dto;
     }
 

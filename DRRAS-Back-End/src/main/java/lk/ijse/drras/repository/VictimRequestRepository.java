@@ -26,6 +26,8 @@ public interface VictimRequestRepository extends JpaRepository<VictimRequest, UU
 
     boolean existsByDisasterEvent_Id(UUID disasterEventId);
 
+    long countByLocation_Id(UUID locationId);
+
     @Query("select v.disasterEvent.id from VictimRequest v where v.id = :id")
     Optional<UUID> findDisasterIdById(@Param("id") UUID id);
 

@@ -19,6 +19,8 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, UU
 
     List<DisasterEvent> findByStatusInOrderByStartTimeDescIdAsc(Collection<DisasterStatus> statuses);
 
+    long countByLocation_Id(UUID locationId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from DisasterEvent d where d.id = :id")
     Optional<DisasterEvent> findByIdForUpdate(@Param("id") UUID id);

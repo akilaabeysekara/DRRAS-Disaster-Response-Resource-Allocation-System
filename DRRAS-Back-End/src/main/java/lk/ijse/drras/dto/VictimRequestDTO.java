@@ -1,5 +1,6 @@
 package lk.ijse.drras.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import lk.ijse.drras.enums.*;
 import lombok.Data;
@@ -48,6 +49,29 @@ public class VictimRequestDTO {
     private String locationId;
 
     private LocationAccuracy locationAccuracy;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(max = 255, message = "Address must not exceed 255 characters")
+    private String address;
+
+    @Size(max = 100, message = "District must not exceed 100 characters")
+    private String district;
+
+    @Size(max = 100, message = "Province must not exceed 100 characters")
+    private String province;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private LocationSource locationSource;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(max = 255, message = "Location change reason must not exceed 255 characters")
+    private String locationChangeReason;
+
+    private LocationSource captureSource;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

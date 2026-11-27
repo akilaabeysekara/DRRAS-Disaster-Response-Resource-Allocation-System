@@ -29,4 +29,8 @@ public class Inventory extends BaseEntity {
     @JoinColumn(nullable = false)
     private Resource resource;
 
+    @ManyToOne
+    @JoinColumn(name = "location_id")
+    private GeoLocation location;
+
 }

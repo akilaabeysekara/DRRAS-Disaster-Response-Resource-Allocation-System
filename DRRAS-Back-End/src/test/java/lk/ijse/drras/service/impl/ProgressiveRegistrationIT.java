@@ -17,6 +17,7 @@ import lk.ijse.drras.dto.PersonDTO;
 import lk.ijse.drras.dto.PersonMatchDTO;
 import lk.ijse.drras.dto.ResidencyEventDTO;
 import lk.ijse.drras.dto.VerificationUpdateDTO;
+import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.entity.DisasterEvent;
 import lk.ijse.drras.entity.GeoLocation;
@@ -31,6 +32,8 @@ import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.HandoverReason;
 import lk.ijse.drras.enums.HouseholdType;
 import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.LocationChangeKind;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.MembershipReason;
 import lk.ijse.drras.enums.MembershipRole;
 import lk.ijse.drras.enums.MovementType;
@@ -148,6 +151,7 @@ class ProgressiveRegistrationIT extends MySqlIntegrationTest {
         exact.setDisasterEventId(disaster.getId().toString());
         exact.setLocationId(disasterPoint.getId().toString());
         exact.setLocationAccuracy(LocationAccuracy.EXACT);
+        exact.setLocationSource(LocationSource.DEVICE_GPS);
         exact.setEmergencyType(EmergencyType.FLOOD);
         exact.setAssistanceType(AssistanceType.RESCUE);
         exact.setDescription("Uses the disaster pin");
@@ -160,9 +164,29 @@ class ProgressiveRegistrationIT extends MySqlIntegrationTest {
         VictimRequestDTO corrected = new VictimRequestDTO();
         corrected.setLocationAccuracy(LocationAccuracy.APPROXIMATE);
         corrected.setLocationId(victimPoint.getId().toString());
+        corrected.setLocationSource(LocationSource.MANUAL_MAP);
+        corrected.setLocationChangeReason("Officer corrected the pin");
         VictimRequestDTO located = victimRequestService.updateVictimRequest(UUID.fromString(request.getId()), corrected);
         assertThat(located.getLocationAccuracy()).isEqualTo(LocationAccuracy.APPROXIMATE);
-        assertThat(located.getLocationId()).isEqualTo(victimPoint.getId().toString());
+        assertThat(located.getLocationId()).isNotEqualTo(victimPoint.getId().toString());
+        assertThat(located.getLatitude()).isEqualTo(6.95);
+        assertThat(located.getLongitude()).isEqualTo(79.95);
+        assertThat(located.getCaptureSource()).isEqualTo(LocationSource.MANUAL_MAP);
+        VictimRequestEventDTO correction = victimRequestService.getEvents(UUID.fromString(request.getId())).stream()
+                .filter(event -> event.getChangeKind() == LocationChangeKind.STAFF_CORRECTION)
+                .findFirst()
+                .orElseThrow();
+        assertThat(correction.getActorId())
+                .isEqualTo(userRepository.findByEmail("registration-officer@drras.test").orElseThrow().getId());
+        assertThat(correction.getPreviousLatitude()).isNull();
+        assertThat(correction.getPreviousAccuracy()).isEqualTo(LocationAccuracy.DISASTER_AREA);
+        assertThat(correction.getNewLatitude()).isEqualTo(6.95);
+        assertThat(correction.getNewLongitude()).isEqualTo(79.95);
+        assertThat(correction.getNewAccuracy()).isEqualTo(LocationAccuracy.APPROXIMATE);
+        assertThat(correction.getCaptureSource()).isEqualTo(LocationSource.MANUAL_MAP);
+        assertThat(correction.getReason()).isEqualTo("Officer corrected the pin");
+        assertThat(victimRequestService.getEvents(UUID.fromString(request.getId())).get(0).getActorId())
+                .isEqualTo(correction.getActorId());
         assertThat(victimRequestService.getLocatedVictimRequests())
                 .extracting(VictimRequestDTO::getId)
                 .contains(request.getId());
@@ -397,6 +421,39 @@ class ProgressiveRegistrationIT extends MySqlIntegrationTest {
         assertThat(report.getApproximateLocations()).isEqualTo(1);
         assertThat(report.getDelivered()).singleElement().extracting(quantity -> quantity.getQuantity()).isEqualTo(3);
         assertThat(report.getWrittenOff()).isEmpty();
+    }
+
+    @Test
+    void publicRegistrationStoresItsOwnPinAndANullActor() {
+        DisasterEvent disaster = disaster(location("Disaster centre", 6.90, 79.90));
+        VictimRequestDTO registration = new VictimRequestDTO();
+        registration.setDisasterEventId(disaster.getId().toString());
+        registration.setLatitude(6.94);
+        registration.setLongitude(79.94);
+        registration.setAddress("GPS position");
+        registration.setDistrict("Colombo");
+        registration.setProvince("Western");
+        registration.setLocationSource(LocationSource.DEVICE_GPS);
+        registration.setEmergencyType(EmergencyType.FLOOD);
+        registration.setAssistanceType(AssistanceType.RESCUE);
+        registration.setDescription("Water in the house");
+        registration.setNumberOfPeople(2);
+        registration.setCondition(VictimCondition.INJURED);
+        registration.setContactName("Nimal Perera");
+        registration.setContactNumber("0712345678");
+        registration.setStatus(RequestStatus.PENDING);
+
+        VictimRequestDTO created = victimRequestService.createVictimRequest(registration);
+        openRequests.add(UUID.fromString(created.getId()));
+
+        assertThat(created.getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
+        assertThat(created.getLatitude()).isEqualTo(6.94);
+        assertThat(created.getLocationId()).isNotEqualTo(disaster.getLocation().getId().toString());
+        VictimRequestEventDTO createdEvent = victimRequestService.getEvents(UUID.fromString(created.getId())).get(0);
+        assertThat(createdEvent.getActorId()).isNull();
+        assertThat(createdEvent.getChangeKind()).isEqualTo(LocationChangeKind.INITIAL_CAPTURE);
+        assertThat(createdEvent.getNewLatitude()).isEqualTo(6.94);
+        assertThat(createdEvent.getCaptureSource()).isEqualTo(LocationSource.DEVICE_GPS);
     }
 
     private PersonDTO named(String name) {

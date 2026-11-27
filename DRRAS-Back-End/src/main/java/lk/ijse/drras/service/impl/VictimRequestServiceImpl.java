@@ -10,6 +10,8 @@ import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.entity.VictimRequestEvent;
 import lk.ijse.drras.enums.LocationAccuracy;
+import lk.ijse.drras.enums.LocationChangeKind;
+import lk.ijse.drras.enums.LocationSource;
 import lk.ijse.drras.enums.PriorityLevel;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
@@ -78,26 +80,25 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         LocationAccuracy accuracy = dto.getLocationAccuracy() == null
                 ? LocationAccuracy.EXACT
                 : dto.getLocationAccuracy();
-        if (accuracy != LocationAccuracy.EXACT) {
-            throw new CustomException("Public registration requires an exact location");
-        }
         if (dto.getContactName() == null || dto.getContactName().isBlank()
                 || dto.getContactNumber() == null || dto.getContactNumber().isBlank()) {
             throw new CustomException("Contact name and phone are required");
         }
-        GeoLocation location = resolveVictimLocation(accuracy, dto.getLocationId(), disasterEvent);
+        GeoLocation location = resolveRegistrationPin(accuracy, pinFrom(dto), disasterEvent, true);
 
         VictimRequest victimRequest = modelMapper.map(dto, VictimRequest.class);
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
         victimRequest.setLocationAccuracy(accuracy);
+        victimRequest.setCaptureSource(location == null ? null : dto.getLocationSource());
         victimRequest.setContactName(dto.getContactName().trim());
         victimRequest.setContactNumber(dto.getContactNumber().trim());
         victimRequest.setStatus(RequestStatus.PENDING);
         applySeverity(victimRequest);
 
         VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
-        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", null);
+        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", null,
+                initialCapture(savedRequest));
         return convertToDTO(savedRequest);
     }
 
@@ -125,12 +126,14 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 .findByIdForUpdate(parseId(dto.getDisasterEventId(), "Disaster event is required"))
                 .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
         requireOpenDisaster(disasterEvent);
-        GeoLocation location = resolveVictimLocation(dto.getLocationAccuracy(), dto.getLocationId(), disasterEvent);
+        GeoLocation location = resolveRegistrationPin(
+                dto.getLocationAccuracy(), pinFrom(dto), disasterEvent, false);
 
         VictimRequest victimRequest = new VictimRequest();
         victimRequest.setDisasterEvent(disasterEvent);
         victimRequest.setLocation(location);
         victimRequest.setLocationAccuracy(dto.getLocationAccuracy());
+        victimRequest.setCaptureSource(location == null ? null : dto.getLocationSource());
         victimRequest.setEmergencyType(dto.getEmergencyType());
         victimRequest.setAssistanceType(dto.getAssistanceType());
         victimRequest.setDescription(dto.getDescription().trim());
@@ -142,7 +145,8 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         applySeverity(victimRequest);
 
         VictimRequest savedRequest = victimRequestRepository.save(victimRequest);
-        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", actor);
+        record(savedRequest, VictimRequestEventType.CREATED, "Victim request registered.", actor,
+                initialCapture(savedRequest));
         return convertToDTO(savedRequest);
     }
 
@@ -230,7 +234,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         if (changingDisaster) {
             victimRequest.setDisasterEvent(destination);
         }
-        boolean locationChanged = applyLocationUpdate(victimRequest, dto, destination == null
+        LocationUpdate locationUpdate = applyLocationUpdate(victimRequest, dto, destination == null
                 ? victimRequest.getDisasterEvent()
                 : destination);
         if (victimRequest.getLocation() != null
@@ -238,7 +242,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
                 && victimRequest.getLocationAccuracy().needsPoint()
                 && victimRequest.getDisasterEvent().getLocation() != null
                 && victimRequest.getDisasterEvent().getLocation().getId().equals(victimRequest.getLocation().getId())
-                && (locationChanged || changingDisaster)) {
+                && (locationUpdate != null || changingDisaster)) {
             throw new CustomException("Victim location must not reuse the disaster location");
         }
         if (recalculateSeverity) {
@@ -255,9 +259,10 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         if (statusChanged) {
             recordStatusChange(updatedRequest, previousStatus, updatedRequest.getStatus(), actor);
         }
-        if (locationChanged) {
+        if (locationUpdate != null) {
             record(updatedRequest, VictimRequestEventType.LOCATION_CHANGED,
-                    "Location updated to " + updatedRequest.getLocationAccuracy() + ".", actor);
+                    "Location updated to " + updatedRequest.getLocationAccuracy() + ".", actor,
+                    locationUpdate.toCapture(updatedRequest.getCaptureSource()));
         }
         return convertToDTO(updatedRequest);
     }
@@ -345,11 +350,35 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     }
 
     private void record(VictimRequest request, VictimRequestEventType type, String message, User actor) {
+        record(request, type, message, actor, null);
+    }
+
+    private void record(
+            VictimRequest request,
+            VictimRequestEventType type,
+            String message,
+            User actor,
+            LocationCapture capture
+    ) {
+        if (capture != null && capture.kind() == LocationChangeKind.STAFF_CORRECTION && actor == null) {
+            throw new CustomException("Authenticated staff user is required");
+        }
         VictimRequestEvent event = new VictimRequestEvent();
         event.setVictimRequest(request);
         event.setEventType(type);
         event.setMessage(message);
         event.setActor(actor);
+        if (capture != null) {
+            event.setChangeKind(capture.kind());
+            event.setPreviousLatitude(capture.previousLatitude());
+            event.setPreviousLongitude(capture.previousLongitude());
+            event.setNewLatitude(capture.newLatitude());
+            event.setNewLongitude(capture.newLongitude());
+            event.setPreviousAccuracy(capture.previousAccuracy());
+            event.setNewAccuracy(capture.newAccuracy());
+            event.setCaptureSource(capture.captureSource());
+            event.setReason(capture.reason());
+        }
         victimRequestEventRepository.save(event);
     }
 
@@ -369,6 +398,13 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setDisasterEventId(victimRequest.getDisasterEvent().getId().toString());
         dto.setLocationId(victimRequest.getLocation() == null ? null : victimRequest.getLocation().getId().toString());
         dto.setLocationAccuracy(victimRequest.getLocationAccuracy());
+        dto.setCaptureSource(victimRequest.getCaptureSource());
+        if (victimRequest.getLocation() != null) {
+            dto.setLatitude(victimRequest.getLocation().getLatitude());
+            dto.setLongitude(victimRequest.getLocation().getLongitude());
+            dto.setDistrict(victimRequest.getLocation().getDistrict());
+            dto.setProvince(victimRequest.getLocation().getProvince());
+        }
         dto.setCreatedAt(victimRequest.getCreatedAt());
         dto.setUpdatedAt(victimRequest.getUpdatedAt());
         return dto;
@@ -381,6 +417,15 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         dto.setMessage(event.getMessage());
         dto.setVictimRequestId(event.getVictimRequest().getId().toString());
         dto.setActorId(event.getActor() == null ? null : event.getActor().getId());
+        dto.setChangeKind(event.getChangeKind());
+        dto.setPreviousLatitude(event.getPreviousLatitude());
+        dto.setPreviousLongitude(event.getPreviousLongitude());
+        dto.setNewLatitude(event.getNewLatitude());
+        dto.setNewLongitude(event.getNewLongitude());
+        dto.setPreviousAccuracy(event.getPreviousAccuracy());
+        dto.setNewAccuracy(event.getNewAccuracy());
+        dto.setCaptureSource(event.getCaptureSource());
+        dto.setReason(event.getReason());
         dto.setCreatedAt(event.getCreatedAt());
         dto.setUpdatedAt(event.getUpdatedAt());
         return dto;
@@ -416,52 +461,282 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         return priorityLevel == null ? Integer.MAX_VALUE : priorityLevel.urgencyRank();
     }
 
-    private boolean applyLocationUpdate(VictimRequest victimRequest, VictimRequestDTO dto, DisasterEvent disaster) {
+    private LocationUpdate applyLocationUpdate(VictimRequest victimRequest, VictimRequestDTO dto, DisasterEvent disaster) {
         boolean accuracySpecified = dto.getLocationAccuracy() != null;
-        boolean locationSpecified = dto.getLocationId() != null && !dto.getLocationId().isBlank();
-        if (!accuracySpecified && !locationSpecified) {
-            return false;
+        boolean locationSpecified = hasText(dto.getLocationId());
+        boolean coordinatesSpecified = dto.getLatitude() != null || dto.getLongitude() != null;
+        boolean textSpecified = hasText(dto.getAddress()) || hasText(dto.getDistrict()) || hasText(dto.getProvince());
+        boolean sourceSpecified = dto.getLocationSource() != null;
+        if (!accuracySpecified && !locationSpecified && !coordinatesSpecified && !textSpecified && !sourceSpecified) {
+            return null;
         }
+
         LocationAccuracy previousAccuracy = victimRequest.getLocationAccuracy();
-        UUID previousLocationId = victimRequest.getLocation() == null ? null : victimRequest.getLocation().getId();
+        GeoLocation previousLocation = victimRequest.getLocation();
+        UUID previousLocationId = previousLocation == null ? null : previousLocation.getId();
         LocationAccuracy nextAccuracy = accuracySpecified
                 ? dto.getLocationAccuracy()
                 : (previousAccuracy == null ? LocationAccuracy.EXACT : previousAccuracy);
-        String requestedLocationId = locationSpecified
-                ? dto.getLocationId()
-                : (previousLocationId == null ? null : previousLocationId.toString());
+
         if (!nextAccuracy.needsPoint()) {
-            requestedLocationId = null;
-            if (locationSpecified) {
+            if (locationSpecified || coordinatesSpecified || textSpecified || sourceSpecified) {
                 throw new CustomException("A disaster-area or unknown location cannot store a victim pin");
             }
+            if (previousAccuracy == nextAccuracy && previousLocation == null) {
+                return null;
+            }
+            String reason = requireReason(dto.getLocationChangeReason());
+            victimRequest.setLocationAccuracy(nextAccuracy);
+            victimRequest.setLocation(null);
+            return new LocationUpdate(previousLocation, null, previousAccuracy, nextAccuracy, reason);
         }
-        GeoLocation location = resolveVictimLocation(nextAccuracy, requestedLocationId, disaster);
-        UUID nextLocationId = location == null ? null : location.getId();
+
+        if (coordinatesSpecified && locationSpecified) {
+            throw new CustomException("Send either an existing location or inline coordinates");
+        }
+
+        GeoLocation nextLocation = previousLocation;
+        if (coordinatesSpecified) {
+            GeoLocationServiceImpl.requireCoordinate(dto.getLatitude(), dto.getLongitude());
+            if (previousLocation != null && samePoint(previousLocation, dto.getLatitude(), dto.getLongitude())) {
+                nextLocation = previousLocation;
+            } else {
+                nextLocation = savePin(
+                        dto.getLatitude(),
+                        dto.getLongitude(),
+                        dto.getAddress(),
+                        dto.getDistrict(),
+                        dto.getProvince()
+                );
+            }
+        } else if (locationSpecified) {
+            GeoLocation source = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
+                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
+            if (disaster.getLocation() != null && disaster.getLocation().getId().equals(source.getId())) {
+                throw new CustomException("Victim location must not reuse the disaster location");
+            }
+            if (previousLocationId != null && previousLocationId.equals(source.getId())) {
+                nextLocation = previousLocation;
+            } else {
+                nextLocation = copyPin(source);
+            }
+        } else if (previousLocation == null) {
+            throw new CustomException("Location is required");
+        }
+
+        UUID nextLocationId = nextLocation == null ? null : nextLocation.getId();
         boolean changed = previousAccuracy != nextAccuracy
                 || (previousLocationId == null ? nextLocationId != null : !previousLocationId.equals(nextLocationId));
+        if (!changed) {
+            return null;
+        }
+        if (victimRequest.getCaptureSource() == null) {
+            if (dto.getLocationSource() == null) {
+                throw new CustomException("Location source is required");
+            }
+            victimRequest.setCaptureSource(dto.getLocationSource());
+        }
+        String reason = requireReason(dto.getLocationChangeReason());
         victimRequest.setLocationAccuracy(nextAccuracy);
-        victimRequest.setLocation(location);
-        return changed;
+        victimRequest.setLocation(nextLocation);
+        return new LocationUpdate(previousLocation, nextLocation, previousAccuracy, nextAccuracy, reason);
     }
 
-    private GeoLocation resolveVictimLocation(LocationAccuracy accuracy, String locationId, DisasterEvent disaster) {
-        boolean hasId = locationId != null && !locationId.isBlank();
+    private GeoLocation resolveRegistrationPin(
+            LocationAccuracy accuracy,
+            PinInput pin,
+            DisasterEvent disaster,
+            boolean publicRegistration
+    ) {
+        if (publicRegistration && pin.hasLocationId() && accuracy.needsPoint()) {
+            throw new CustomException("Public registration cannot use an existing location");
+        }
         if (!accuracy.needsPoint()) {
-            if (hasId) {
+            if (pin.hasAnyPinField()) {
                 throw new CustomException("A disaster-area or unknown location cannot store a victim pin");
             }
             return null;
         }
-        if (!hasId) {
+        if (pin.locationSource() == null) {
+            throw new CustomException("Location source is required");
+        }
+        if (pin.hasLocationId() && pin.hasCoordinates()) {
+            throw new CustomException("Send either an existing location or inline coordinates");
+        }
+        if (pin.hasLocationId()) {
+            GeoLocation source = geoLocationRepository.findById(parseId(pin.locationId(), "Location is required"))
+                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
+            if (disaster.getLocation() != null && disaster.getLocation().getId().equals(source.getId())) {
+                throw new CustomException("Victim location must not reuse the disaster location");
+            }
+            return copyPin(source);
+        }
+        if (!pin.hasCoordinates()) {
             throw new CustomException("Location is required");
         }
-        GeoLocation location = geoLocationRepository.findById(parseId(locationId, "Location is required"))
-                .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
-        if (disaster.getLocation() != null && disaster.getLocation().getId().equals(location.getId())) {
-            throw new CustomException("Victim location must not reuse the disaster location");
+        return savePin(pin.latitude(), pin.longitude(), pin.address(), pin.district(), pin.province());
+    }
+
+    private GeoLocation savePin(
+            Double latitude,
+            Double longitude,
+            String address,
+            String district,
+            String province
+    ) {
+        GeoLocationServiceImpl.requireCoordinate(latitude, longitude);
+        GeoLocation location = new GeoLocation();
+        location.setLatitude(latitude);
+        location.setLongitude(longitude);
+        location.setAddress(requirePiece(address, "Address is required", "Address must not exceed 255 characters", 255));
+        location.setDistrict(requirePiece(district, "District is required", "District and province must not exceed 100 characters", 100));
+        location.setProvince(requirePiece(province, "Province is required", "District and province must not exceed 100 characters", 100));
+        return geoLocationRepository.save(location);
+    }
+
+    private GeoLocation copyPin(GeoLocation source) {
+        GeoLocationServiceImpl.requireCoordinate(source.getLatitude(), source.getLongitude());
+        GeoLocation copy = new GeoLocation();
+        copy.setLatitude(source.getLatitude());
+        copy.setLongitude(source.getLongitude());
+        copy.setAddress(source.getAddress());
+        copy.setDistrict(source.getDistrict());
+        copy.setProvince(source.getProvince());
+        return geoLocationRepository.save(copy);
+    }
+
+    private static LocationCapture initialCapture(VictimRequest request) {
+        if (request.getLocation() == null) {
+            return null;
         }
-        return location;
+        return new LocationCapture(
+                LocationChangeKind.INITIAL_CAPTURE,
+                null,
+                null,
+                null,
+                request.getLocation().getLatitude(),
+                request.getLocation().getLongitude(),
+                request.getLocationAccuracy(),
+                request.getCaptureSource(),
+                null
+        );
+    }
+
+    private static PinInput pinFrom(VictimRequestDTO dto) {
+        return new PinInput(
+                dto.getLocationId(),
+                dto.getLatitude(),
+                dto.getLongitude(),
+                dto.getAddress(),
+                dto.getDistrict(),
+                dto.getProvince(),
+                dto.getLocationSource()
+        );
+    }
+
+    private static PinInput pinFrom(EmergencyRegistrationDTO dto) {
+        return new PinInput(
+                dto.getLocationId(),
+                dto.getLatitude(),
+                dto.getLongitude(),
+                dto.getAddress(),
+                dto.getDistrict(),
+                dto.getProvince(),
+                dto.getLocationSource()
+        );
+    }
+
+    private static String requireReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new CustomException("A location correction reason is required");
+        }
+        String trimmed = reason.trim();
+        if (trimmed.length() > 255) {
+            throw new CustomException("Location change reason must not exceed 255 characters");
+        }
+        return trimmed;
+    }
+
+    private static String requirePiece(String value, String missingMessage, String lengthMessage, int maxLength) {
+        if (value == null || value.isBlank()) {
+            throw new CustomException(missingMessage);
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > maxLength) {
+            throw new CustomException(lengthMessage);
+        }
+        return trimmed;
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static boolean samePoint(GeoLocation location, Double latitude, Double longitude) {
+        return Double.compare(location.getLatitude(), latitude) == 0
+                && Double.compare(location.getLongitude(), longitude) == 0;
+    }
+
+    private record PinInput(
+            String locationId,
+            Double latitude,
+            Double longitude,
+            String address,
+            String district,
+            String province,
+            LocationSource locationSource
+    ) {
+        private boolean hasLocationId() {
+            return locationId != null && !locationId.isBlank();
+        }
+
+        private boolean hasCoordinates() {
+            return latitude != null || longitude != null;
+        }
+
+        private boolean hasAnyPinField() {
+            return hasLocationId()
+                    || hasCoordinates()
+                    || hasText(address)
+                    || hasText(district)
+                    || hasText(province)
+                    || locationSource != null;
+        }
+    }
+
+    private record LocationCapture(
+            LocationChangeKind kind,
+            Double previousLatitude,
+            Double previousLongitude,
+            LocationAccuracy previousAccuracy,
+            Double newLatitude,
+            Double newLongitude,
+            LocationAccuracy newAccuracy,
+            LocationSource captureSource,
+            String reason
+    ) {
+    }
+
+    private record LocationUpdate(
+            GeoLocation previousLocation,
+            GeoLocation newLocation,
+            LocationAccuracy previousAccuracy,
+            LocationAccuracy newAccuracy,
+            String reason
+    ) {
+        private LocationCapture toCapture(LocationSource captureSource) {
+            return new LocationCapture(
+                    LocationChangeKind.STAFF_CORRECTION,
+                    previousLocation == null ? null : previousLocation.getLatitude(),
+                    previousLocation == null ? null : previousLocation.getLongitude(),
+                    previousAccuracy,
+                    newLocation == null ? null : newLocation.getLatitude(),
+                    newLocation == null ? null : newLocation.getLongitude(),
+                    newAccuracy,
+                    captureSource,
+                    reason
+            );
+        }
     }
 
     private static String blankToNull(String value) {
