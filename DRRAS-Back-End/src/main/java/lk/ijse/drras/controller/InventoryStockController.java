@@ -1,9 +1,12 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.InventoryDTO;
 import lk.ijse.drras.dto.ReservationRequestDTO;
 import lk.ijse.drras.dto.ResourceMovementDTO;
 import lk.ijse.drras.dto.ResourceReservationDTO;
+import lk.ijse.drras.dto.StockReceiptDTO;
+import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,23 @@ import java.util.UUID;
 public class InventoryStockController {
 
     private final InventoryStockService inventoryStockService;
+    private final InventoryService inventoryService;
+
+    @PostMapping("/{inventoryId}/receipts")
+    public ResponseEntity<APIResponse<InventoryDTO>> receive(
+            @PathVariable UUID inventoryId,
+            @Valid @RequestBody StockReceiptDTO request) {
+
+        inventoryStockService.receive(inventoryId, request.getQuantity());
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Stock received successfully",
+                        inventoryService.getInventoryById(inventoryId)
+                )
+        );
+    }
 
     @PostMapping("/{inventoryId}/reservations")
     public ResponseEntity<APIResponse<ResourceReservationDTO>> reserve(

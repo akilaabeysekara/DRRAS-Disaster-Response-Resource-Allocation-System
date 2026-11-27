@@ -10,6 +10,7 @@ import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
@@ -122,7 +123,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     @Transactional(readOnly = true)
     public ResourceReservationDTO getReservation(UUID reservationId) {
         ResourceReservation reservation = resourceReservationRepository.findById(reservationId)
-                .orElseThrow(() -> new CustomException("Reservation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation not found"));
         return toReservationDto(reservation, reservation.getInventory());
     }
 
@@ -130,7 +131,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     @Transactional(readOnly = true)
     public List<ResourceMovementDTO> getMovements(UUID inventoryId) {
         if (!inventoryRepository.existsById(inventoryId)) {
-            throw new CustomException("Inventory not found");
+            throw new ResourceNotFoundException("Inventory not found");
         }
         return resourceMovementRepository.findByInventory_IdOrderByCreatedAtAscIdAsc(inventoryId)
                 .stream()
@@ -152,16 +153,16 @@ public class InventoryStockServiceImpl implements InventoryStockService {
 
     private LockedReservation lockedReservation(UUID reservationId) {
         UUID inventoryId = resourceReservationRepository.findInventoryIdById(reservationId)
-                .orElseThrow(() -> new CustomException("Reservation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation not found"));
         Inventory inventory = lockedInventory(inventoryId);
         ResourceReservation reservation = resourceReservationRepository.findByIdForUpdate(reservationId)
-                .orElseThrow(() -> new CustomException("Reservation not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Reservation not found"));
         return new LockedReservation(inventory, reservation);
     }
 
     private Inventory lockedInventory(UUID inventoryId) {
         return inventoryRepository.findByIdForUpdate(inventoryId)
-                .orElseThrow(() -> new CustomException("Inventory not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
     }
 
     private static int requireQuantity(ReservationRequestDTO request) {

@@ -131,6 +131,9 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
 
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/inventory/low-stock", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/inventory/ID001/receipts", Access.STAFF));
+
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/login", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));

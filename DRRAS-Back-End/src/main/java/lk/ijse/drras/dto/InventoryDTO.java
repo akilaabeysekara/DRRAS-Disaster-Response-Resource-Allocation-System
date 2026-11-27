@@ -1,5 +1,6 @@
 package lk.ijse.drras.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
@@ -14,6 +15,9 @@ public class InventoryDTO {
     private Integer quantityAvailable;
 
     private Integer quantityReserved;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Integer quantityFree;
 
     @NotNull(message = "Resource ID is required")
     private String resourceId;

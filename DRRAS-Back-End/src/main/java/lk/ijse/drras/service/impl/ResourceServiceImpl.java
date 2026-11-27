@@ -2,12 +2,15 @@ package lk.ijse.drras.service.impl;
 
 import lk.ijse.drras.dto.ResourceDTO;
 import lk.ijse.drras.entity.Resource;
-import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ConflictException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
+import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.ResourceService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,6 +21,7 @@ import java.util.UUID;
 public class ResourceServiceImpl implements ResourceService {
 
     private final ResourceRepository resourceRepository;
+    private final InventoryRepository inventoryRepository;
 
     //Create resource
     @Override
@@ -39,7 +43,7 @@ public class ResourceServiceImpl implements ResourceService {
     public ResourceDTO updateResource(UUID id, ResourceDTO dto) {
 
         Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Resource not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
         if (dto.getName() != null) {
             resource.setName(dto.getName());
@@ -63,7 +67,7 @@ public class ResourceServiceImpl implements ResourceService {
     public ResourceDTO getResourceById(UUID id) {
 
         Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Resource not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
         return convertToDTO(resource);
     }
@@ -80,10 +84,15 @@ public class ResourceServiceImpl implements ResourceService {
 
     //Delete resource
     @Override
+    @Transactional
     public void deleteResource(UUID id) {
 
         Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Resource not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+
+        if (inventoryRepository.existsByResource_Id(id)) {
+            throw new ConflictException("Resource cannot be deleted while inventory records reference it");
+        }
 
         resourceRepository.delete(resource);
     }

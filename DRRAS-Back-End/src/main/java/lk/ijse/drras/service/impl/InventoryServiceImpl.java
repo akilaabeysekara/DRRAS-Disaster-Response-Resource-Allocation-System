@@ -5,6 +5,7 @@ import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceRepository;
@@ -35,7 +36,7 @@ public class InventoryServiceImpl implements InventoryService {
 
         int quantity = requireOnHandQuantity(dto.getQuantityAvailable());
         Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
-                .orElseThrow(() -> new CustomException("Resource not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
         Inventory inventory = new Inventory();
         inventory.setQuantityAvailable(quantity);
@@ -56,7 +57,7 @@ public class InventoryServiceImpl implements InventoryService {
     public InventoryDTO updateInventory(UUID id, InventoryDTO dto) {
 
         Inventory inventory = inventoryRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new CustomException("Inventory not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
 
         if (dto.getQuantityAvailable() != null) {
             int quantity = requireOnHandQuantity(dto.getQuantityAvailable());
@@ -79,7 +80,7 @@ public class InventoryServiceImpl implements InventoryService {
             }
 
             Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
-                    .orElseThrow(() -> new CustomException("Resource not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
             inventory.setResource(resource);
         }
@@ -94,16 +95,33 @@ public class InventoryServiceImpl implements InventoryService {
     public InventoryDTO getInventoryById(UUID id) {
 
         Inventory inventory = inventoryRepository.findById(id)
-                .orElseThrow(() -> new CustomException("Inventory not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
 
         return convertToDTO(inventory);
     }
 
-    //Get all
+    //Get all, optionally limited to one resource
     @Override
-    public List<InventoryDTO> getAllInventory() {
+    public List<InventoryDTO> getAllInventory(UUID resourceId) {
 
-        return inventoryRepository.findAll()
+        List<Inventory> rows = resourceId == null
+                ? inventoryRepository.findAll()
+                : inventoryRepository.findByResource_IdOrderByIdAsc(resourceId);
+
+        return rows.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<InventoryDTO> getLowStock(Integer threshold) {
+        if (threshold == null) {
+            throw new CustomException("Low-stock threshold is required");
+        }
+        if (threshold < 0) {
+            throw new CustomException("Low-stock threshold cannot be negative");
+        }
+        return inventoryRepository.findWithFreeStockAtMost(threshold)
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
@@ -115,7 +133,7 @@ public class InventoryServiceImpl implements InventoryService {
     public void deleteInventory(UUID id) {
 
         Inventory inventory = inventoryRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new CustomException("Inventory not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
 
         if (reserved(inventory) > 0) {
             throw new CustomException("Reserved stock must be released before the inventory record is deleted");
@@ -134,8 +152,10 @@ public class InventoryServiceImpl implements InventoryService {
         InventoryDTO dto = new InventoryDTO();
 
         dto.setId(inventory.getId().toString());
+        int reserved = reserved(inventory);
         dto.setQuantityAvailable(inventory.getQuantityAvailable());
-        dto.setQuantityReserved(reserved(inventory));
+        dto.setQuantityReserved(reserved);
+        dto.setQuantityFree(inventory.getQuantityAvailable() - reserved);
         dto.setResourceId(inventory.getResource().getId().toString());
 
         return dto;

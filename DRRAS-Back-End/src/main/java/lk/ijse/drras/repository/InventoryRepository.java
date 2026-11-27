@@ -20,4 +20,13 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
     Optional<Inventory> findByIdForUpdate(@Param("id") UUID id);
 
     List<Inventory> findByResource_IdOrderByIdAsc(UUID resourceId);
+
+    boolean existsByResource_Id(UUID resourceId);
+
+    @Query("""
+            select i from Inventory i
+            where i.quantityAvailable - coalesce(i.quantityReserved, 0) <= :threshold
+            order by i.id asc
+            """)
+    List<Inventory> findWithFreeStockAtMost(@Param("threshold") int threshold);
 }

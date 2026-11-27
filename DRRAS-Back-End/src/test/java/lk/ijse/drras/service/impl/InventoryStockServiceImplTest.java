@@ -9,6 +9,7 @@ import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -143,6 +145,66 @@ class InventoryStockServiceImplTest {
                 .isInstanceOf(CustomException.class)
                 .hasMessage("Only an active reservation can be cancelled");
         assertThat(inventory.getQuantityAvailable()).isEqualTo(10);
+    }
+
+    @Test
+    void receiveAddsOnHandStockAndRecordsAReceipt() {
+        Inventory inventory = inventory(10, 4);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(inventory));
+
+        service.receive(inventoryId, 3);
+
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(13);
+        assertThat(inventory.getQuantityReserved()).isEqualTo(4);
+        verify(inventoryRepository).save(inventory);
+        ArgumentCaptor<lk.ijse.drras.entity.ResourceMovement> movement =
+                ArgumentCaptor.forClass(lk.ijse.drras.entity.ResourceMovement.class);
+        verify(resourceMovementRepository).save(movement.capture());
+        assertThat(movement.getValue().getMovementType()).isEqualTo(MovementType.RECEIPT);
+        assertThat(movement.getValue().getQuantity()).isEqualTo(3);
+        assertThat(movement.getValue().getQuantityAvailableAfter()).isEqualTo(13);
+        assertThat(movement.getValue().getQuantityReservedAfter()).isEqualTo(4);
+        assertThat(movement.getValue().getReservation()).isNull();
+        assertThat(movement.getValue().getVictimRequest()).isNull();
+    }
+
+    @Test
+    void receiveRejectsNonPositiveQuantitiesAndAMissingInventoryRow() {
+        assertThatThrownBy(() -> service.receive(inventoryId, 0))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Receipt quantity must be positive");
+        assertThatThrownBy(() -> service.receive(inventoryId, -2))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Receipt quantity must be positive");
+        verify(inventoryRepository, never()).findByIdForUpdate(any());
+
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.receive(inventoryId, 1))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found")
+                .extracting(thrown -> ((ResourceNotFoundException) thrown).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        verify(resourceMovementRepository, never()).save(any());
+    }
+
+    @Test
+    void missingReservationAndInventoryAreNotFound() {
+        when(resourceReservationRepository.findInventoryIdById(reservationId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.allocate(reservationId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Reservation not found")
+                .extracting(thrown -> ((ResourceNotFoundException) thrown).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+
+        when(resourceReservationRepository.findById(reservationId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.getReservation(reservationId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Reservation not found");
+
+        when(inventoryRepository.existsById(inventoryId)).thenReturn(false);
+        assertThatThrownBy(() -> service.getMovements(inventoryId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found");
     }
 
     private void stubLocked(Inventory inventory, ResourceReservation reservation) {

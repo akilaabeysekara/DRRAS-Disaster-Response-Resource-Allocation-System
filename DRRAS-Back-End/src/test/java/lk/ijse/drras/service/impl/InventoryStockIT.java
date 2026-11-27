@@ -17,7 +17,9 @@ import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.enums.ResourceType;
 import lk.ijse.drras.enums.VictimCondition;
+import lk.ijse.drras.exception.ConflictException;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.InventoryRepository;
@@ -25,14 +27,16 @@ import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.InventoryService;
-import lk.ijse.drras.support.StaffSessions;
 import lk.ijse.drras.service.InventoryStockService;
+import lk.ijse.drras.service.ResourceService;
 import lk.ijse.drras.service.VictimRequestService;
+import lk.ijse.drras.support.StaffSessions;
 import lk.ijse.drras.support.MySqlIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
@@ -52,6 +56,7 @@ class InventoryStockIT extends MySqlIntegrationTest {
 
     @Autowired private InventoryService inventoryService;
     @Autowired private InventoryStockService inventoryStockService;
+    @Autowired private ResourceService resourceService;
     @Autowired private VictimRequestService victimRequestService;
     @Autowired private InventoryRepository inventoryRepository;
     @Autowired private ResourceRepository resourceRepository;
@@ -249,6 +254,157 @@ class InventoryStockIT extends MySqlIntegrationTest {
         }
     }
 
+    @Test
+    void receiptIncreasesFreeStockAndLowStockUsesThatFreeQuantity() {
+        Resource resource = resource();
+        UUID scarce = stock(resource, 2);
+        UUID held = stock(resource, 10);
+        UUID requestId = openRequest();
+        try {
+            inventoryStockService.receive(scarce, 1);
+            InventoryDTO afterReceipt = inventoryService.getInventoryById(scarce);
+            assertThat(afterReceipt.getQuantityAvailable()).isEqualTo(3);
+            assertThat(afterReceipt.getQuantityReserved()).isZero();
+            assertThat(afterReceipt.getQuantityFree()).isEqualTo(3);
+
+            inventoryStockService.reserve(held, reservation(requestId, 8));
+            InventoryDTO afterReserve = inventoryService.getInventoryById(held);
+            assertThat(afterReserve.getQuantityAvailable()).isEqualTo(10);
+            assertThat(afterReserve.getQuantityReserved()).isEqualTo(8);
+            assertThat(afterReserve.getQuantityFree()).isEqualTo(2);
+
+            assertThat(inventoryService.getAllInventory(resource.getId()))
+                    .extracting(InventoryDTO::getId)
+                    .containsExactlyInAnyOrder(scarce.toString(), held.toString());
+
+            assertThat(inventoryService.getLowStock(2))
+                    .extracting(InventoryDTO::getId)
+                    .contains(held.toString())
+                    .doesNotContain(scarce.toString());
+            assertThat(inventoryService.getLowStock(3))
+                    .extracting(InventoryDTO::getId)
+                    .contains(scarce.toString(), held.toString());
+            assertThatThrownBy(() -> inventoryService.getLowStock(-1))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Low-stock threshold cannot be negative");
+
+            List<ResourceMovementDTO> movements = inventoryStockService.getMovements(scarce);
+            assertThat(movements).extracting(ResourceMovementDTO::getMovementType)
+                    .containsExactly(MovementType.RECEIPT, MovementType.RECEIPT);
+            assertThat(movements.get(1).getQuantity()).isEqualTo(1);
+            assertThat(movements.get(1).getQuantityAvailableAfter()).isEqualTo(3);
+            assertThat(movements.get(1).getQuantityReservedAfter()).isZero();
+        } finally {
+            closeRequest(requestId);
+        }
+    }
+
+    @Test
+    void rejectedReceiptAndRejectedAdjustmentLeaveCommittedStockUnchanged() {
+        UUID inventoryId = stock(5);
+        inventoryStockService.receive(inventoryId, 2);
+        assertThatThrownBy(() -> inventoryStockService.receive(inventoryId, 0))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Receipt quantity must be positive");
+        assertThatThrownBy(() -> inventoryStockService.receive(inventoryId, -1))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Receipt quantity must be positive");
+
+        UUID requestId = openRequest();
+        try {
+            inventoryStockService.reserve(inventoryId, reservation(requestId, 4));
+            InventoryDTO adjustment = new InventoryDTO();
+            adjustment.setQuantityAvailable(3);
+            adjustment.setResourceId(inventoryService.getInventoryById(inventoryId).getResourceId());
+            assertThatThrownBy(() -> inventoryService.updateInventory(inventoryId, adjustment))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("On-hand quantity cannot fall below reserved stock");
+
+            Inventory inventory = inventoryRepository.findById(inventoryId).orElseThrow();
+            assertThat(inventory.getQuantityAvailable()).isEqualTo(7);
+            assertThat(inventory.getQuantityReserved()).isEqualTo(4);
+            assertThat(inventoryStockService.getMovements(inventoryId))
+                    .extracting(ResourceMovementDTO::getMovementType)
+                    .containsExactly(MovementType.RECEIPT, MovementType.RECEIPT, MovementType.RESERVE);
+            assertThat(inventoryStockService.getMovements(inventoryId))
+                    .extracting(ResourceMovementDTO::getQuantityAvailableAfter)
+                    .containsExactly(5, 7, 7);
+        } finally {
+            closeRequest(requestId);
+        }
+    }
+
+    @Test
+    void concurrentReceiptsBothIncreaseOnHandStock() throws Exception {
+        UUID inventoryId = stock(10);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<Future<Attempt>> futures = List.of(
+                    executor.submit(() -> attemptReceive(ready, start, inventoryId, 4)),
+                    executor.submit(() -> attemptReceive(ready, start, inventoryId, 4))
+            );
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            List<Attempt> attempts = new ArrayList<>();
+            for (Future<Attempt> future : futures) {
+                attempts.add(future.get(20, TimeUnit.SECONDS));
+            }
+
+            assertThat(attempts).filteredOn(attempt -> !attempt.reserved())
+                    .extracting(Attempt::error)
+                    .isEmpty();
+            Inventory inventory = inventoryRepository.findById(inventoryId).orElseThrow();
+            assertThat(inventory.getQuantityAvailable()).isEqualTo(18);
+            assertThat(inventory.getQuantityReserved()).isZero();
+            assertThat(inventoryStockService.getMovements(inventoryId))
+                    .extracting(ResourceMovementDTO::getQuantity)
+                    .containsExactly(10, 4, 4);
+            assertThat(inventoryStockService.getMovements(inventoryId))
+                    .extracting(ResourceMovementDTO::getQuantityAvailableAfter)
+                    .containsExactly(10, 14, 18);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void missingRecordsAreNotFoundAndAReferencedResourceCannotBeDeleted() {
+        UUID missing = UUID.randomUUID();
+        assertThatThrownBy(() -> inventoryService.getInventoryById(missing))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found")
+                .extracting(thrown -> ((ResourceNotFoundException) thrown).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThatThrownBy(() -> inventoryStockService.getReservation(missing))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Reservation not found")
+                .extracting(thrown -> ((ResourceNotFoundException) thrown).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+        assertThatThrownBy(() -> inventoryStockService.getMovements(missing))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found");
+        assertThatThrownBy(() -> resourceService.getResourceById(missing))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Resource not found");
+
+        Resource unused = resource();
+        resourceService.deleteResource(unused.getId());
+        assertThat(resourceRepository.findById(unused.getId())).isEmpty();
+
+        Resource referenced = resource();
+        UUID inventoryId = stock(referenced, 1);
+        assertThatThrownBy(() -> resourceService.deleteResource(referenced.getId()))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Resource cannot be deleted while inventory records reference it")
+                .extracting(thrown -> ((ConflictException) thrown).getStatus())
+                .isEqualTo(HttpStatus.CONFLICT);
+        assertThat(resourceRepository.findById(referenced.getId())).isPresent();
+        assertThat(inventoryRepository.findById(inventoryId)).isPresent();
+    }
+
     private Attempt attempt(
             CountDownLatch ready,
             CountDownLatch start,
@@ -270,6 +426,19 @@ class InventoryStockIT extends MySqlIntegrationTest {
         }
     }
 
+    private Attempt attemptReceive(CountDownLatch ready, CountDownLatch start, UUID inventoryId, int quantity) {
+        ready.countDown();
+        try {
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                return new Attempt(false, "Timed out waiting to receive");
+            }
+            inventoryStockService.receive(inventoryId, quantity);
+            return new Attempt(true, null);
+        } catch (Exception exception) {
+            return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        }
+    }
+
     private Attempt attemptAllocate(CountDownLatch ready, CountDownLatch start, UUID reservationId) {
         ready.countDown();
         try {
@@ -286,7 +455,10 @@ class InventoryStockIT extends MySqlIntegrationTest {
     }
 
     private UUID stock(int quantity) {
-        Resource resource = resource();
+        return stock(resource(), quantity);
+    }
+
+    private UUID stock(Resource resource, int quantity) {
         InventoryDTO dto = new InventoryDTO();
         dto.setQuantityAvailable(quantity);
         dto.setResourceId(resource.getId().toString());

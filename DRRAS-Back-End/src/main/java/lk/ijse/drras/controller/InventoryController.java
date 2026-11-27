@@ -47,6 +47,18 @@ public class InventoryController {
         );
     }
 
+    @GetMapping("/low-stock")
+    public ResponseEntity<APIResponse<List<InventoryDTO>>> getLowStock(@RequestParam Integer threshold) {
+
+        return ResponseEntity.ok(
+                new APIResponse<>(
+                        HttpStatus.OK.value(),
+                        "Low-stock inventory retrieved successfully",
+                        inventoryService.getLowStock(threshold)
+                )
+        );
+    }
+
     //Get by ID
     @GetMapping("/{id}")
     public ResponseEntity<APIResponse<InventoryDTO>> getInventoryById(@PathVariable UUID id) {
@@ -62,13 +74,14 @@ public class InventoryController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<InventoryDTO>>> getAllInventory() {
+    public ResponseEntity<APIResponse<List<InventoryDTO>>> getAllInventory(
+            @RequestParam(required = false) UUID resourceId) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Inventory list retrieved successfully",
-                        inventoryService.getAllInventory()
+                        inventoryService.getAllInventory(resourceId)
                 )
         );
     }

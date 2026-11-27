@@ -3,7 +3,9 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.InventoryDTO;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceRepository;
@@ -11,9 +13,12 @@ import lk.ijse.drras.repository.ResourceReservationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -87,6 +92,81 @@ class InventoryServiceImplTest {
                 .hasMessage("Reserved stock must be released before the inventory record is deleted");
 
         verify(inventoryRepository, never()).delete(any());
+    }
+
+    @Test
+    void updateRecordsAnAdjustmentAndReportsFreeStock() {
+        Inventory inventory = inventory(10, 4);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(inventory));
+        when(inventoryRepository.save(inventory)).thenReturn(inventory);
+
+        InventoryDTO dto = new InventoryDTO();
+        dto.setQuantityAvailable(8);
+        dto.setResourceId(resourceId.toString());
+
+        InventoryDTO updated = service.updateInventory(inventoryId, dto);
+
+        assertThat(updated.getQuantityAvailable()).isEqualTo(8);
+        assertThat(updated.getQuantityReserved()).isEqualTo(4);
+        assertThat(updated.getQuantityFree()).isEqualTo(4);
+        ArgumentCaptor<lk.ijse.drras.entity.ResourceMovement> movement =
+                ArgumentCaptor.forClass(lk.ijse.drras.entity.ResourceMovement.class);
+        verify(resourceMovementRepository).save(movement.capture());
+        assertThat(movement.getValue().getMovementType()).isEqualTo(MovementType.ADJUST);
+        assertThat(movement.getValue().getQuantity()).isEqualTo(2);
+        assertThat(movement.getValue().getQuantityAvailableAfter()).isEqualTo(8);
+        assertThat(movement.getValue().getQuantityReservedAfter()).isEqualTo(4);
+    }
+
+    @Test
+    void freeStockIsOnHandMinusReservedAndLowStockUsesThatQuantity() {
+        Inventory held = inventory(10, 4);
+        when(inventoryRepository.findById(inventoryId)).thenReturn(Optional.of(held));
+
+        InventoryDTO fetched = service.getInventoryById(inventoryId);
+
+        assertThat(fetched.getQuantityFree()).isEqualTo(6);
+        when(inventoryRepository.findByResource_IdOrderByIdAsc(resourceId)).thenReturn(List.of(held));
+        assertThat(service.getAllInventory(resourceId))
+                .extracting(InventoryDTO::getQuantityFree)
+                .containsExactly(6);
+
+        when(inventoryRepository.findWithFreeStockAtMost(6)).thenReturn(List.of(held));
+        assertThat(service.getLowStock(6))
+                .extracting(InventoryDTO::getId)
+                .containsExactly(inventoryId.toString());
+
+        assertThatThrownBy(() -> service.getLowStock(-1))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Low-stock threshold cannot be negative");
+        assertThatThrownBy(() -> service.getLowStock(null))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Low-stock threshold is required");
+        verify(inventoryRepository, never()).findWithFreeStockAtMost(-1);
+    }
+
+    @Test
+    void missingInventoryAndResourceAreNotFound() {
+        when(inventoryRepository.findById(inventoryId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.getInventoryById(inventoryId))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found")
+                .extracting(thrown -> ((ResourceNotFoundException) thrown).getStatus())
+                .isEqualTo(HttpStatus.NOT_FOUND);
+
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.empty());
+        InventoryDTO update = new InventoryDTO();
+        update.setQuantityAvailable(1);
+        update.setResourceId(resourceId.toString());
+        assertThatThrownBy(() -> service.updateInventory(inventoryId, update))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Inventory not found");
+
+        when(resourceRepository.findById(resourceId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.createInventory(update))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Resource not found");
+        verify(inventoryRepository, never()).save(any());
     }
 
     private Inventory inventory(int available, int reserved) {

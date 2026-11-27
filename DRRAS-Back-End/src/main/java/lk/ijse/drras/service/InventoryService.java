@@ -13,7 +13,9 @@ public interface InventoryService {
 
     InventoryDTO getInventoryById(UUID id);
 
-    List<InventoryDTO> getAllInventory();
+    List<InventoryDTO> getAllInventory(UUID resourceId);
+
+    List<InventoryDTO> getLowStock(Integer threshold);
 
     void deleteInventory(UUID id);
 }
