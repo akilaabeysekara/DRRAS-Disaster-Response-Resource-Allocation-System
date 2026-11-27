@@ -1,5 +1,7 @@
 package lk.ijse.drras.service.impl;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lk.ijse.drras.dto.AidDistributionDTO;
 import lk.ijse.drras.dto.DistributionEventDTO;
 import lk.ijse.drras.dto.ReservationRequestDTO;
@@ -17,7 +19,6 @@ import lk.ijse.drras.enums.DistributionStatus;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.AidDistributionRepository;
-import lk.ijse.drras.repository.AidPackageItemRepository;
 import lk.ijse.drras.repository.AidPackageRepository;
 import lk.ijse.drras.repository.DistributionEventRepository;
 import lk.ijse.drras.repository.InventoryRepository;
@@ -40,34 +41,42 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AidDistributionServiceImpl implements AidDistributionService {
 
-    private static final List<DistributionStatus> OPEN = List.of(
-            DistributionStatus.ALLOCATED,
-            DistributionStatus.DISPATCHED,
-            DistributionStatus.DELIVERED
-    );
-
     private final AidDistributionRepository aidDistributionRepository;
     private final AidPackageRepository aidPackageRepository;
-    private final AidPackageItemRepository aidPackageItemRepository;
     private final VictimRequestRepository victimRequestRepository;
     private final InventoryRepository inventoryRepository;
     private final ResourceReservationRepository resourceReservationRepository;
     private final DistributionEventRepository distributionEventRepository;
     private final InventoryStockService inventoryStockService;
     private final VictimRequestService victimRequestService;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
     public AidDistributionDTO createAidDistribution(AidDistributionDTO dto) {
         int packageCount = requireCount(dto.getPackageCount());
-        AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
+        UUID packageId = UUID.fromString(dto.getAidPackageId());
+        UUID requestId = UUID.fromString(dto.getVictimRequestId());
+        // Two allocations can both see no distribution row. Gap locks from those
+        // empty lookups do not block each other, so the package row is locked
+        // first. It is always present. The second allocation waits, then the
+        // locking read sees the committed distribution. Inventory is locked
+        // afterwards, inside reserve, so the request lock stays after inventory.
+        if (aidDistributionRepository.lockPackage(packageId).isEmpty()) {
+            throw new CustomException("Aid package not found");
+        }
+        if (!aidDistributionRepository.lockOpenForRequest(packageId, requestId).isEmpty()) {
+            throw new CustomException("Aid package is already being distributed to this victim request");
+        }
+
+        AidPackage aidPackage = aidPackageRepository.findById(packageId)
                 .orElseThrow(() -> new CustomException("Aid package not found"));
-        VictimRequest request = victimRequestRepository.findById(UUID.fromString(dto.getVictimRequestId()))
+        VictimRequest request = victimRequestRepository.findById(requestId)
                 .orElseThrow(() -> new CustomException("Victim request not found"));
         if (request.getStatus() == null || !request.getStatus().isOpen()) {
             throw new CustomException("Aid can only be allocated to an open victim request");
         }
-        List<AidPackageItem> items = aidPackageItemRepository.findByAidPackage_Id(aidPackage.getId());
+        List<AidPackageItem> items = lockedItems(packageId);
         if (items.isEmpty()) {
             throw new CustomException("Aid package has no contents");
         }
@@ -87,10 +96,6 @@ public class AidDistributionServiceImpl implements AidDistributionService {
             ResourceReservationDTO held = inventoryStockService.reserve(line.inventory().getId(), reservation);
             reservations.add(resourceReservationRepository.findById(UUID.fromString(held.getId()))
                     .orElseThrow(() -> new CustomException("Reservation not found")));
-        }
-        if (aidDistributionRepository.existsByAidPackage_IdAndVictimRequest_IdAndStatusIn(
-                aidPackage.getId(), request.getId(), OPEN)) {
-            throw new CustomException("Aid package is already being distributed to this victim request");
         }
 
         AidDistribution distribution = new AidDistribution();
@@ -141,7 +146,7 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     public AidDistributionDTO confirm(UUID id) {
         AidDistribution distribution = locked(id);
         requireTransition(distribution, DistributionStatus.CONFIRMED);
-        for (ResourceReservation reservation : distribution.getReservations()) {
+        for (ResourceReservation reservation : reservationsInInventoryOrder(distribution)) {
             if (reservation.getStatus() == ReservationStatus.ACTIVE) {
                 inventoryStockService.allocate(reservation.getId());
             }
@@ -157,7 +162,11 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     public AidDistributionDTO cancel(UUID id) {
         AidDistribution distribution = locked(id);
         requireTransition(distribution, DistributionStatus.CANCELLED);
-        for (ResourceReservation reservation : distribution.getReservations()) {
+        List<ResourceReservation> reservations = reservationsInInventoryOrder(distribution);
+        if (reservations.stream().anyMatch(reservation -> reservation.getStatus() == ReservationStatus.ALLOCATED)) {
+            throw new CustomException("Aid distribution cannot be cancelled after stock has been consumed");
+        }
+        for (ResourceReservation reservation : reservations) {
             if (reservation.getStatus() == ReservationStatus.ACTIVE) {
                 inventoryStockService.cancel(reservation.getId());
             }
@@ -221,6 +230,30 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         distribution.setStatus(status);
         record(distribution, eventType, message);
         return convertToDTO(aidDistributionRepository.save(distribution));
+    }
+
+    private List<AidPackageItem> lockedItems(UUID packageId) {
+        return entityManager.createQuery("""
+                        select item from AidPackageItem item
+                        where item.aidPackage.id = :packageId
+                        order by item.id
+                        """, AidPackageItem.class)
+                .setParameter("packageId", packageId)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+    }
+
+    private List<ResourceReservation> reservationsInInventoryOrder(AidDistribution distribution) {
+        List<ResourceReservation> ordered = distribution.getReservations().stream()
+                .sorted(Comparator.comparing(reservation -> reservation.getInventory().getId()))
+                .toList();
+        // The reservation loads its inventory into this persistence context. A later
+        // stock lock would reuse that instance and overwrite a concurrent balance.
+        // Detach it so allocate and cancel read the locked row.
+        for (ResourceReservation reservation : ordered) {
+            entityManager.detach(reservation.getInventory());
+        }
+        return ordered;
     }
 
     private Inventory resolveInventory(AidPackageItem item) {

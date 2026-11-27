@@ -14,6 +14,7 @@ import lk.ijse.drras.entity.Donor;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.entity.ResourceReservation;
 import lk.ijse.drras.enums.AidPackageType;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.CurrencyType;
@@ -25,6 +26,7 @@ import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.enums.PaymentMethod;
 import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.enums.ResourceType;
 import lk.ijse.drras.enums.VictimCondition;
 import lk.ijse.drras.exception.CustomException;
@@ -34,6 +36,7 @@ import lk.ijse.drras.repository.DonorRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
+import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.support.StaffSessions;
@@ -49,12 +52,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -71,6 +80,7 @@ class DonationAidIT extends MySqlIntegrationTest {
     @Autowired private DonorRepository donorRepository;
     @Autowired private ResourceRepository resourceRepository;
     @Autowired private InventoryRepository inventoryRepository;
+    @Autowired private ResourceReservationRepository resourceReservationRepository;
     @Autowired private AidPackageRepository aidPackageRepository;
     @Autowired private VictimRequestRepository victimRequestRepository;
     @Autowired private UserRepository userRepository;
@@ -234,6 +244,149 @@ class DonationAidIT extends MySqlIntegrationTest {
         }
     }
 
+    @Test
+    void concurrentAllocationsOfTheSamePackageCannotBothSucceed() throws Exception {
+        Donor donor = donor();
+        Resource water = resource("Concurrent water", ResourceType.WATER);
+        UUID inventoryId = receiveGoods(donor, water, 10);
+        UUID requestId = openRequest();
+        AidPackage aidPackage = aidPackage();
+        addItem(aidPackage, water, 2);
+        try {
+            List<Outcome> outcomes = race(
+                    () -> distribute(aidPackage.getId(), requestId, 1),
+                    () -> distribute(aidPackage.getId(), requestId, 1)
+            );
+
+            assertThat(outcomes).filteredOn(Outcome::succeeded).hasSize(1);
+            assertThat(outcomes).filteredOn(outcome -> !outcome.succeeded())
+                    .extracting(Outcome::error)
+                    .containsExactly("Aid package is already being distributed to this victim request");
+            Inventory stock = inventoryRepository.findById(inventoryId).orElseThrow();
+            assertThat(stock.getQuantityAvailable()).isEqualTo(10);
+            assertThat(stock.getQuantityReserved()).isEqualTo(2);
+        } finally {
+            closeAll();
+        }
+    }
+
+    @Test
+    void concurrentConfirmationOfSharedInventoryKeepsBothBalances() throws Exception {
+        Donor donor = donor();
+        Resource water = resource("Shared water", ResourceType.WATER);
+        Resource blankets = resource("Shared blankets", ResourceType.OTHER);
+        UUID waterId = receiveGoods(donor, water, 10);
+        UUID blanketId = receiveGoods(donor, blankets, 10);
+        UUID firstRequest = openRequest();
+        UUID secondRequest = openRequest();
+        AidPackage firstPackage = aidPackage();
+        AidPackage secondPackage = aidPackage();
+        addItem(firstPackage, water, 1);
+        addItem(firstPackage, blankets, 1);
+        addItem(secondPackage, water, 1);
+        addItem(secondPackage, blankets, 1);
+        try {
+            AidDistributionDTO first = distribute(firstPackage.getId(), firstRequest, 1);
+            AidDistributionDTO second = distribute(secondPackage.getId(), secondRequest, 1);
+            aidDistributionService.dispatch(UUID.fromString(first.getId()));
+            aidDistributionService.deliver(UUID.fromString(first.getId()));
+            aidDistributionService.dispatch(UUID.fromString(second.getId()));
+            aidDistributionService.deliver(UUID.fromString(second.getId()));
+
+            List<Outcome> outcomes = race(
+                    () -> aidDistributionService.confirm(UUID.fromString(first.getId())),
+                    () -> aidDistributionService.confirm(UUID.fromString(second.getId()))
+            );
+
+            assertThat(outcomes).allMatch(Outcome::succeeded);
+            assertThat(aidDistributionService.getAidDistributionById(UUID.fromString(first.getId())).getStatus())
+                    .isEqualTo(DistributionStatus.CONFIRMED);
+            assertThat(aidDistributionService.getAidDistributionById(UUID.fromString(second.getId())).getStatus())
+                    .isEqualTo(DistributionStatus.CONFIRMED);
+            assertThat(inventoryRepository.findById(waterId).orElseThrow())
+                    .extracting(Inventory::getQuantityAvailable, Inventory::getQuantityReserved)
+                    .containsExactly(8, 0);
+            assertThat(inventoryRepository.findById(blanketId).orElseThrow())
+                    .extracting(Inventory::getQuantityAvailable, Inventory::getQuantityReserved)
+                    .containsExactly(8, 0);
+        } finally {
+            closeAll();
+        }
+    }
+
+    @Test
+    void cancellationAfterStockConsumptionIsRejected() {
+        Donor donor = donor();
+        Resource water = resource("Consumed water", ResourceType.WATER);
+        UUID inventoryId = receiveGoods(donor, water, 4);
+        UUID requestId = openRequest();
+        AidPackage aidPackage = aidPackage();
+        addItem(aidPackage, water, 2);
+        try {
+            AidDistributionDTO allocated = distribute(aidPackage.getId(), requestId, 1);
+            List<ResourceReservation> held = resourceReservationRepository.findByVictimRequest_IdAndStatusIn(
+                    requestId, List.of(ReservationStatus.ACTIVE));
+            assertThat(held).hasSize(1);
+            inventoryStockService.allocate(held.get(0).getId());
+
+            assertThatThrownBy(() -> aidDistributionService.cancel(UUID.fromString(allocated.getId())))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Aid distribution cannot be cancelled after stock has been consumed");
+
+            assertThat(aidDistributionService.getAidDistributionById(UUID.fromString(allocated.getId())).getStatus())
+                    .isEqualTo(DistributionStatus.ALLOCATED);
+            Inventory stock = inventoryRepository.findById(inventoryId).orElseThrow();
+            assertThat(stock.getQuantityAvailable()).isEqualTo(2);
+            assertThat(stock.getQuantityReserved()).isZero();
+            assertThat(aidDistributionService.getDistributionHistory(UUID.fromString(allocated.getId())))
+                    .extracting(DistributionEventDTO::getMessage)
+                    .doesNotContain("Distribution cancelled and reserved stock was released.");
+        } finally {
+            closeAll();
+        }
+    }
+
+    @Test
+    void packageContentsCannotChangeWhileADistributionIsOpening() throws Exception {
+        Donor donor = donor();
+        Resource water = resource("Editable water", ResourceType.WATER);
+        UUID inventoryId = receiveGoods(donor, water, 10);
+        UUID requestId = openRequest();
+        AidPackage aidPackage = aidPackage();
+        AidPackageItemDTO item = addItem(aidPackage, water, 2);
+        try {
+            List<Outcome> outcomes = race(
+                    () -> distribute(aidPackage.getId(), requestId, 1),
+                    () -> changeQuantity(item.getId(), 5)
+            );
+            Outcome allocated = outcomes.get(0);
+            Outcome edited = outcomes.get(1);
+
+            assertThat(allocated.succeeded()).isTrue();
+            int quantity = aidPackageItemService.getAidPackageItemById(UUID.fromString(item.getId())).getQuantity();
+            Inventory stock = inventoryRepository.findById(inventoryId).orElseThrow();
+            assertThat(stock.getQuantityReserved()).isEqualTo(quantity);
+            assertThat(stock.getQuantityAvailable()).isEqualTo(10);
+            if (edited.succeeded()) {
+                assertThat(quantity).isEqualTo(5);
+            } else {
+                assertThat(edited.error())
+                        .isEqualTo("Aid package contents cannot change while a distribution is in progress");
+                assertThat(quantity).isEqualTo(2);
+            }
+
+            assertThatThrownBy(() -> changeQuantity(item.getId(), 9))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Aid package contents cannot change while a distribution is in progress");
+            assertThat(aidPackageItemService.getAidPackageItemById(UUID.fromString(item.getId())).getQuantity())
+                    .isEqualTo(quantity);
+            assertThat(inventoryRepository.findById(inventoryId).orElseThrow().getQuantityReserved())
+                    .isEqualTo(quantity);
+        } finally {
+            closeAll();
+        }
+    }
+
     private DonationDTO donation(Donor donor, DonationType type) {
         DonationDTO dto = new DonationDTO();
         dto.setDonorId(donor.getId().toString());
@@ -250,6 +403,70 @@ class DonationAidIT extends MySqlIntegrationTest {
         dto.setPaymentMethod(PaymentMethod.CASH);
         dto.setTransactionReference(reference);
         return dto;
+    }
+
+    private List<Outcome> race(Runnable first, Runnable second) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        try {
+            Future<Outcome> firstOutcome = executor.submit(() -> runRace(ready, start, authentication, first));
+            Future<Outcome> secondOutcome = executor.submit(() -> runRace(ready, start, authentication, second));
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            return List.of(firstOutcome.get(30, TimeUnit.SECONDS), secondOutcome.get(30, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private Outcome runRace(
+            CountDownLatch ready,
+            CountDownLatch start,
+            Authentication authentication,
+            Runnable action
+    ) {
+        ready.countDown();
+        try {
+            if (!start.await(10, TimeUnit.SECONDS)) {
+                return new Outcome(false, "Timed out waiting to start");
+            }
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            action.run();
+            return new Outcome(true, null);
+        } catch (CustomException exception) {
+            return new Outcome(false, exception.getMessage());
+        } catch (Exception exception) {
+            return new Outcome(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private UUID receiveGoods(Donor donor, Resource resource, int quantity) {
+        DonationDTO goods = donation(donor, DonationType.GOODS);
+        DonationItemDTO item = new DonationItemDTO();
+        item.setDonationId(goods.getId());
+        item.setResourceId(resource.getId().toString());
+        item.setQuantity(quantity);
+        donationItemService.createDonationItem(item);
+        donationService.verifyDonation(UUID.fromString(goods.getId()));
+        return inventoryRepository.findByResource_IdOrderByIdAsc(resource.getId()).get(0).getId();
+    }
+
+    private AidPackageItemDTO addItem(AidPackage aidPackage, Resource resource, int quantity) {
+        AidPackageItemDTO contents = new AidPackageItemDTO();
+        contents.setAidPackageId(aidPackage.getId().toString());
+        contents.setResourceId(resource.getId().toString());
+        contents.setQuantity(quantity);
+        return aidPackageItemService.createAidPackageItem(contents);
+    }
+
+    private void changeQuantity(String itemId, int quantity) {
+        AidPackageItemDTO update = new AidPackageItemDTO();
+        update.setQuantity(quantity);
+        aidPackageItemService.updateAidPackageItem(UUID.fromString(itemId), update);
     }
 
     private AidDistributionDTO distribute(UUID packageId, UUID requestId, int packageCount) {
@@ -277,10 +494,14 @@ class DonationAidIT extends MySqlIntegrationTest {
     }
 
     private Resource resource() {
+        return resource("Water", ResourceType.WATER);
+    }
+
+    private Resource resource(String name, ResourceType type) {
         Resource resource = new Resource();
-        resource.setName("Water");
-        resource.setUnit("litre");
-        resource.setType(ResourceType.WATER);
+        resource.setName(name);
+        resource.setUnit("unit");
+        resource.setType(type);
         return resourceRepository.save(resource);
     }
 
@@ -336,5 +557,8 @@ class DonationAidIT extends MySqlIntegrationTest {
             });
         }
         openRequests.clear();
+    }
+
+    private record Outcome(boolean succeeded, String error) {
     }
 }

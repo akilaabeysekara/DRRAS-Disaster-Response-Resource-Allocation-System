@@ -4,7 +4,6 @@ import lk.ijse.drras.dto.AidPackageItemDTO;
 import lk.ijse.drras.entity.AidPackage;
 import lk.ijse.drras.entity.AidPackageItem;
 import lk.ijse.drras.entity.Resource;
-import lk.ijse.drras.enums.DistributionStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.AidDistributionRepository;
 import lk.ijse.drras.repository.AidPackageItemRepository;
@@ -15,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
@@ -28,21 +28,16 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
     private final AidDistributionRepository aidDistributionRepository;
     private final ResourceRepository resourceRepository;
 
-    private static final List<DistributionStatus> OPEN_DISTRIBUTIONS = List.of(
-            DistributionStatus.ALLOCATED,
-            DistributionStatus.DISPATCHED,
-            DistributionStatus.DELIVERED
-    );
-
     @Override
     @Transactional
     public AidPackageItemDTO createAidPackageItem(AidPackageItemDTO dto) {
         if (dto.getQuantity() == null || dto.getQuantity() <= 0) {
             throw new CustomException("Quantity must be greater than zero");
         }
-        AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
+        UUID packageId = UUID.fromString(dto.getAidPackageId());
+        requireEditable(packageId);
+        AidPackage aidPackage = aidPackageRepository.findById(packageId)
                 .orElseThrow(() -> new CustomException("Aid package not found"));
-        requireEditable(aidPackage.getId());
         Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
 
@@ -58,7 +53,13 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
     public AidPackageItemDTO updateAidPackageItem(UUID id, AidPackageItemDTO dto) {
         AidPackageItem item = aidPackageItemRepository.findById(id)
                 .orElseThrow(() -> new CustomException("Aid package item not found"));
-        requireEditable(item.getAidPackage().getId());
+        UUID currentPackageId = item.getAidPackage().getId();
+        UUID targetPackageId = currentPackageId;
+        if (dto.getAidPackageId() != null
+                && !dto.getAidPackageId().equals(currentPackageId.toString())) {
+            targetPackageId = UUID.fromString(dto.getAidPackageId());
+        }
+        requireEditable(currentPackageId, targetPackageId);
 
         if (dto.getQuantity() != null) {
             if (dto.getQuantity() <= 0) {
@@ -67,11 +68,9 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
             item.setQuantity(dto.getQuantity());
         }
 
-        if (dto.getAidPackageId() != null &&
-                !dto.getAidPackageId().equals(item.getAidPackage().getId().toString())) {
-            AidPackage aidPackage = aidPackageRepository.findById(UUID.fromString(dto.getAidPackageId()))
+        if (!targetPackageId.equals(currentPackageId)) {
+            AidPackage aidPackage = aidPackageRepository.findById(targetPackageId)
                     .orElseThrow(() -> new CustomException("Aid package not found"));
-            requireEditable(aidPackage.getId());
             item.setAidPackage(aidPackage);
         }
 
@@ -135,8 +134,31 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
     }
 
     private void requireEditable(UUID packageId) {
-        if (aidDistributionRepository.existsByAidPackage_IdAndStatusIn(packageId, OPEN_DISTRIBUTIONS)) {
-            throw new CustomException("Aid package contents cannot change while a distribution is in progress");
+        requireEditable(packageId, packageId);
+    }
+
+    /**
+     * Locks the package rows before the open-distribution rows. An empty
+     * distribution lookup only takes a gap lock, and two of those do not
+     * exclude each other. The package row serializes a content change with
+     * allocation. Packages are locked in id order.
+     */
+    private void requireEditable(UUID first, UUID second) {
+        List<UUID> packageIds = new ArrayList<>();
+        packageIds.add(first);
+        if (!first.equals(second)) {
+            packageIds.add(second);
+        }
+        packageIds.sort(UUID::compareTo);
+        for (UUID packageId : packageIds) {
+            if (aidDistributionRepository.lockPackage(packageId).isEmpty()) {
+                throw new CustomException("Aid package not found");
+            }
+        }
+        for (UUID packageId : packageIds) {
+            if (!aidDistributionRepository.lockOpenByPackage(packageId).isEmpty()) {
+                throw new CustomException("Aid package contents cannot change while a distribution is in progress");
+            }
         }
     }
 }
