@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.DamageReportDTO;
+import lk.ijse.drras.dto.PublicDamageReportDTO;
 import lk.ijse.drras.service.DamageReportService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -11,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -55,30 +55,26 @@ public class DamageReportController {
 
     //Get damage report by id
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DamageReportDTO>> getDamageReportById(@PathVariable UUID id) {
-
-        DamageReportDTO damageReport = damageReportService.getDamageReportById(id);
+    public ResponseEntity<APIResponse<?>> getDamageReportById(@PathVariable UUID id) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Damage report retrieved successfully",
-                        damageReport
+                        StaffView.one(damageReportService.getDamageReportById(id), PublicDamageReportDTO::from)
                 )
         );
     }
 
     //Get all damage reports
     @GetMapping
-    public ResponseEntity<APIResponse<List<DamageReportDTO>>> getAllDamageReports() {
-
-        List<DamageReportDTO> damageReports = damageReportService.getAllDamageReports();
+    public ResponseEntity<APIResponse<?>> getAllDamageReports() {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Damage reports retrieved successfully",
-                        damageReports
+                        StaffView.list(damageReportService.getAllDamageReports(), PublicDamageReportDTO::from)
                 )
         );
     }

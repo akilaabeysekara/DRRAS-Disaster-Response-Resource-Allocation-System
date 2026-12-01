@@ -1,6 +1,7 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.PublicShelterDTO;
 import lk.ijse.drras.dto.ShelterDTO;
 import lk.ijse.drras.dto.ShelterEventDTO;
 import lk.ijse.drras.dto.ShelterStatusUpdateDTO;
@@ -53,7 +54,7 @@ public class ShelterController {
     }
 
     @GetMapping("/available")
-    public ResponseEntity<APIResponse<List<ShelterDTO>>> getAvailableShelters(
+    public ResponseEntity<APIResponse<?>> getAvailableShelters(
             @RequestParam(required = false) String district,
             @RequestParam(required = false) String province,
             @RequestParam(required = false) Integer people,
@@ -63,7 +64,8 @@ public class ShelterController {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Available shelters retrieved successfully",
-                shelterService.getAvailableShelters(district, province, people, latitude, longitude, radiusKm)
+                StaffView.list(shelterService.getAvailableShelters(
+                        district, province, people, latitude, longitude, radiusKm), PublicShelterDTO::from)
         ));
     }
 
@@ -77,20 +79,20 @@ public class ShelterController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<ShelterDTO>> getShelterById(@PathVariable UUID id) {
+    public ResponseEntity<APIResponse<?>> getShelterById(@PathVariable UUID id) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Shelter retrieved successfully",
-                shelterService.getShelterById(id)
+                StaffView.one(shelterService.getShelterById(id), PublicShelterDTO::from)
         ));
     }
 
     @GetMapping
-    public ResponseEntity<APIResponse<List<ShelterDTO>>> getAllShelters() {
+    public ResponseEntity<APIResponse<?>> getAllShelters() {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Shelters retrieved successfully",
-                shelterService.getAllShelters()
+                StaffView.list(shelterService.getAllShelters(), PublicShelterDTO::from)
         ));
     }
 

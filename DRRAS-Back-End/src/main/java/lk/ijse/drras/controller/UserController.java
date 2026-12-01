@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.UserDTO;
+import lk.ijse.drras.dto.UserUpdateDTO;
 import lk.ijse.drras.service.UserService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -42,7 +43,7 @@ public class UserController {
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<UserDTO>> updateUser(
             @PathVariable UUID id,
-            @Valid @RequestBody UserDTO dto) {
+            @Valid @RequestBody UserUpdateDTO dto) {
 
         UserDTO updatedUser = userService.updateUser(id, dto);
 

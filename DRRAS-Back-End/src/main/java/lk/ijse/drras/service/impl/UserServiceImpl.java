@@ -2,8 +2,11 @@ package lk.ijse.drras.service.impl;
 
 import lk.ijse.drras.service.UserService;
 import lk.ijse.drras.dto.UserDTO;
+import lk.ijse.drras.dto.UserUpdateDTO;
 import lk.ijse.drras.entity.User;
+import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.UserRepository;
 
 
@@ -11,9 +14,9 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Service
@@ -25,32 +28,26 @@ public class UserServiceImpl implements UserService {
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
 
-    //Create user
     @Override
+    @Transactional
     public UserDTO createUser(UserDTO dto) {
 
-        //Check duplicate email
         if (userRepository.existsByEmail(dto.getEmail())) {
             throw new CustomException("Email already exists");
         }
 
-        //Check duplicate username
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new CustomException("Username already exists");
         }
 
-        //Check duplicate phone number
         if (userRepository.existsByPhone(dto.getPhone())) {
             throw new CustomException("PhoneNumber already exists");
         }
 
         User user = modelMapper.map(dto, User.class);
 
-
-        //Encrypt password
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
 
-        //Set default active state
         user.setActive(true);
 
         User savedUser = userRepository.save(user);
@@ -58,99 +55,120 @@ public class UserServiceImpl implements UserService {
         return convertToDTO(savedUser);
     }
 
-    //Update user
     @Override
-    public UserDTO updateUser(UUID id, UserDTO dto) {
+    @Transactional
+    public UserDTO updateUser(UUID id, UserUpdateDTO dto) {
+        validatePassword(dto.getPassword());
+        List<User> activeAdmins = userRepository.lockActiveAdmins(UserRole.ADMIN);
+        User user = userRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new CustomException("User not found"));
-
-        //Check duplicate email
-        if (dto.getEmail() != null &&
-                userRepository.existsByEmail(dto.getEmail()) &&
-                !dto.getEmail().equals(user.getEmail())) {
-
-            throw new CustomException("Email already exists");
-        }
-
-        //Check duplicate username
-        if (dto.getPhone() != null &&
-                userRepository.existsByUsername(dto.getUsername()) &&
-                !dto.getUsername().equals(user.getUsername())) {
-
+        if (changed(dto.getUsername(), user.getUsername()) && userRepository.existsByUsername(dto.getUsername())) {
             throw new CustomException("Username already exists");
         }
-
-        //Check duplicate phone number
-        if (dto.getUsername() != null &&
-                userRepository.existsByPhone(dto.getPhone()) &&
-                !dto.getPhone().equals(user.getPhone())) {
-
+        if (changed(dto.getEmail(), user.getEmail()) && userRepository.existsByEmail(dto.getEmail())) {
+            throw new CustomException("Email already exists");
+        }
+        if (changed(dto.getPhone(), user.getPhone()) && userRepository.existsByPhone(dto.getPhone())) {
             throw new CustomException("Phone already exists");
         }
 
-        //Update fields safely
+        UserRole nextRole = dto.getRole() == null ? user.getRole() : dto.getRole();
+        boolean nextActive = dto.getActive() == null ? Boolean.TRUE.equals(user.getActive()) : dto.getActive();
+        if (isActiveAdmin(user) && !(nextRole == UserRole.ADMIN && nextActive)) {
+            rejectLastActiveAdmin(activeAdmins, user.getId(), removalAction(nextRole, nextActive));
+        }
+
         if (dto.getUsername() != null) {
             user.setUsername(dto.getUsername());
         }
-
         if (dto.getEmail() != null) {
             user.setEmail(dto.getEmail());
         }
-
         if (dto.getPhone() != null) {
             user.setPhone(dto.getPhone());
         }
-
         if (dto.getRole() != null) {
             user.setRole(dto.getRole());
         }
-
         if (dto.getActive() != null) {
             user.setActive(dto.getActive());
         }
-
-        //Update password safely
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
 
-        User updatedUser = userRepository.save(user);
-
-        return convertToDTO(updatedUser);
+        return convertToDTO(userRepository.save(user));
     }
 
-    //Get user by ID
     @Override
+    @Transactional(readOnly = true)
     public UserDTO getUserById(UUID id) {
 
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new CustomException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return convertToDTO(user);
     }
 
-    //Get all users
     @Override
+    @Transactional(readOnly = true)
     public List<UserDTO> getAllUsers() {
 
         return userRepository.findAll()
                 .stream()
                 .map(this::convertToDTO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
-    //Delete user
     @Override
+    @Transactional
     public void deleteUser(UUID id) {
-
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new CustomException("User not found"));
-
+        List<User> activeAdmins = userRepository.lockActiveAdmins(UserRole.ADMIN);
+        User user = userRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (isActiveAdmin(user)) {
+            rejectLastActiveAdmin(activeAdmins, user.getId(), "deleted");
+        }
         userRepository.delete(user);
     }
 
-    //Convert Entity -> DTO
+    private void validatePassword(String password) {
+        if (password == null || password.isBlank()) {
+            return;
+        }
+        if (password.length() < 6) {
+            throw new CustomException("Password must be between 6 and 100 characters");
+        }
+    }
+
+    private static boolean changed(String requested, String current) {
+        return requested != null && !requested.equals(current);
+    }
+
+    private static boolean isActiveAdmin(User user) {
+        return user.getRole() == UserRole.ADMIN && Boolean.TRUE.equals(user.getActive());
+    }
+
+    private static void rejectLastActiveAdmin(List<User> activeAdmins, UUID userId, String action) {
+        boolean another = activeAdmins.stream().anyMatch(admin -> !userId.equals(admin.getId()));
+        if (!another) {
+            throw new CustomException("The last active administrator cannot be " + action);
+        }
+    }
+
+    private static String removalAction(UserRole nextRole, boolean nextActive) {
+        boolean demoted = nextRole != UserRole.ADMIN;
+        boolean disabled = !nextActive;
+        if (demoted && disabled) {
+            return "removed";
+        }
+        if (demoted) {
+            return "demoted";
+        }
+        return "disabled";
+    }
+
     private UserDTO convertToDTO(User user) {
 
         UserDTO dto = new UserDTO();

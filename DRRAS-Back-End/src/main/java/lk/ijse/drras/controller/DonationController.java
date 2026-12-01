@@ -2,6 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.DonationDTO;
+import lk.ijse.drras.dto.PublicDonationDTO;
 import lk.ijse.drras.dto.DonationEventDTO;
 import lk.ijse.drras.service.DonationService;
 import lk.ijse.drras.util.APIResponse;
@@ -80,30 +81,26 @@ public class DonationController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<APIResponse<DonationDTO>> getDonationById(@PathVariable UUID id) {
-
-        DonationDTO donation = donationService.getDonationById(id);
+    public ResponseEntity<APIResponse<?>> getDonationById(@PathVariable UUID id) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Donation retrieved successfully",
-                        donation
+                        StaffView.one(donationService.getDonationById(id), PublicDonationDTO::from)
                 )
         );
     }
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<DonationDTO>>> getAllDonations() {
-
-        List<DonationDTO> donations = donationService.getAllDonations();
+    public ResponseEntity<APIResponse<?>> getAllDonations() {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Donations retrieved successfully",
-                        donations
+                        StaffView.list(donationService.getAllDonations(), PublicDonationDTO::from)
                 )
         );
     }
