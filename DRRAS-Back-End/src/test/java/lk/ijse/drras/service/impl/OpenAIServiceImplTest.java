@@ -17,4 +17,15 @@ class OpenAIServiceImplTest {
         blank.setMessage("   ");
         assertThat(service.askAI(blank)).isEqualTo(OpenAIServiceImpl.DEFAULT_REPLY);
     }
+
+    @Test
+    void keywordsDoNotClaimLiveOperations() {
+        ChatRequest request = new ChatRequest();
+        request.setMessage("victim rescue teams are needed in the flood zone");
+
+        String reply = service.askAI(request);
+
+        assertThat(reply).isEqualTo(OpenAIServiceImpl.DEFAULT_REPLY);
+        assertThat(reply).doesNotContain("deployed", "currently marked", "real time");
+    }
 }

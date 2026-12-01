@@ -68,6 +68,7 @@ class SecurityConfigTest {
     @MockBean private AlertService alertService;
     @MockBean private AuthService authService;
     @MockBean private DamageReportService damageReportService;
+    @MockBean private DecisionSupportService decisionSupportService;
     @MockBean private DisasterReportService disasterReportService;
     @MockBean private DisasterEventService disasterEventService;
     @MockBean private DisasterZoneService disasterZoneService;
@@ -167,6 +168,11 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/risks", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/priorities", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/shortages", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/allocations", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/decision-support/assist", Access.AUTHENTICATED));
 
         //Not covered by any rule -> denyAll fallback
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/auth/login", Access.DENIED));

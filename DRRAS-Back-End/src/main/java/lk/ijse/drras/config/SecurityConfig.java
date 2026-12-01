@@ -44,6 +44,7 @@ public class SecurityConfig {
             "/api/v1/aid-package-items/**",
             "/api/v1/alerts/**",
             "/api/v1/damage-reports/**",
+            "/api/v1/decision-support/**",
             "/api/v1/disaster-events/**",
             "/api/v1/disaster-zones/**",
             "/api/v1/donations/**",
@@ -106,7 +107,8 @@ public class SecurityConfig {
                                 "/api/v1/donations",
                                 "/api/v1/donors",
                                 "/api/v1/ai/chat",
-                                "/api/v1/chat/message"
+                                "/api/v1/chat/message",
+                                "/api/v1/decision-support/assist"
                         ).authenticated()
 
                         //ADMIN and OFFICER

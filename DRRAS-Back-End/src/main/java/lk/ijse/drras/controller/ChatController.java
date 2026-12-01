@@ -1,9 +1,13 @@
 package lk.ijse.drras.controller;
 
+import lk.ijse.drras.dto.AssistantAnswerDTO;
 import lk.ijse.drras.dto.ChatRequest;
-import lk.ijse.drras.service.OpenAIService;
+import lk.ijse.drras.service.DecisionSupportService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
@@ -12,22 +16,18 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ChatController {
 
-    private final OpenAIService openAIService;
+    private final DecisionSupportService decisionSupportService;
 
     private static final String EMPTY_REPLY =
-            "I am the DRRAS disaster assistant. You can ask about alerts, disaster zones, shelters, rescue requests, weather, or donations.";
+            "This assistant does not report live operations without recorded decision-support data. Nothing was reserved or allocated.";
 
     @PostMapping("/message")
-    public Map<String,String> chat(@RequestBody ChatRequest request){
-
-        String response = openAIService.askAI(request);
-        if (response == null || response.isBlank()) {
-            response = EMPTY_REPLY;
-        }
-
-        return Map.of(
-                "response", response
-        );
+    public Map<String, String> chat(@RequestBody ChatRequest request) {
+        String message = request == null ? null : request.getMessage();
+        AssistantAnswerDTO answer = decisionSupportService.assist(message);
+        String response = answer == null || answer.getAnswer() == null || answer.getAnswer().isBlank()
+                ? EMPTY_REPLY
+                : answer.getAnswer();
+        return Map.of("response", response);
     }
-
 }
