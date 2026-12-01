@@ -155,3 +155,20 @@ Aid confirm accepts a body with `acknowledgement` and per-reservation `delivered
 - [ ] Integration tests (Testcontainers MySQL)
 - [ ] Security and error-handling verification
 - [ ] Docker and deployment documentation
+
+## Geographical backend — audit accepted
+
+Accepted on 1 Dec 2026. The six geographical requirements are already implemented. Do not add another geographical implementation, schema change, mapping dependency, or further geographical-backend change.
+
+Delivered on `b263199` and `36dee18`, still present on `main` after `085d707`:
+
+- [x] Victim GPS registration, including `DEVICE_GPS` and `MANUAL_MAP`, with latitude and longitude validated as a pair
+- [x] Emergency registration may omit a victim pin (`UNKNOWN` or `DISASTER_AREA`)
+- [x] Staff-only victim map at `GET /api/v1/geo-map/victims` (no name or phone on markers)
+- [x] Disaster zones with an optional GeoJSON polygon and a label pin
+- [x] Calculated zone risk kept separate from a manual override
+- [x] Nearby shelters and located inventory by radius, without automatic allocation
+
+Staff map and inventory-nearby routes stay ADMIN/OFFICER only. Public reads do not return victim coordinates or zone polygons. Frontend map integration waits until the backend is otherwise stable.
+
+Next approved work is Phase 2 — Explainable Decision Support and Safe AI Assistant. That phase has not been started.
