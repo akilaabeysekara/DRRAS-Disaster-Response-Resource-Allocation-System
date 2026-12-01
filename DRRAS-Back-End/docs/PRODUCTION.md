@@ -67,7 +67,9 @@ docker volume inspect drras_mysql_data
 
 Application startup does not apply migrations. `GuardedFlywayMigrationStrategy` validates the schema and refuses to start when a migration is pending or failed. Hibernate then validates the entities. Do not turn on automatic Flyway migration.
 
-`DrrasSchemaMigrate` is the production command. It reads `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`, and it applies pending files under `classpath:db/migration` only when `DRRAS_APPLY_MIGRATIONS` is exactly `true`. It refuses a failed Flyway history, refuses `createDatabaseIfNotExist=true`, and refuses every loopback host (`localhost`, `127.0.0.1`, `::1`, and `0.0.0.0`). It does not call `clean` or `repair`, and it does not call `DrrasDatabaseMigrate`.
+`DrrasSchemaMigrate` is the production command. It reads `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`, and it applies pending files under `classpath:db/migration` only when `DRRAS_APPLY_MIGRATIONS` is exactly `true`. It refuses a failed Flyway history, refuses `createDatabaseIfNotExist=true`, refuses a URL that embeds a password, refuses the database name `drras_db`, and refuses every loopback host (`localhost`, `127.0.0.1`, `::1`, and `0.0.0.0`). It does not call `clean` or `repair`, and it does not call `DrrasDatabaseMigrate`.
+
+If startup finds a pending migration, the error names `DrrasSchemaMigrate`. It also says not to use `DrrasDatabaseMigrate`, which remains the local V2 rehearsal tool.
 
 The migrate service is that command:
 
@@ -81,23 +83,18 @@ If Flyway history contains a failed migration, restore a backup. Do not repair o
 
 ## Backup and restore
 
-Back up the Compose database `drras`. This does not read or write host `drras_db`.
+Back up the Compose database from the host. The scripts talk only to the Compose `mysql` service. They do not start a host MySQL client, and they do not read or write host `drras_db`.
 
 ```bash
-docker compose --env-file .env.prod exec -T mysql \
-  sh -c 'mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" --single-transaction --routines "$MYSQL_DATABASE"' \
-  > drras-backup.sql
+./scripts/backup-compose-db.sh backups/drras-backup.sql
+./scripts/restore-compose-db.sh --yes backups/drras-backup.sql
 ```
 
-Restore that file into the same Compose database:
+`DRRAS_ENV_FILE` selects an env file other than `.env.prod`. A backup path, restore path, or env-file path whose name contains `drras_db` is refused. The scripts do not inspect the contents of the env file. The database they use is the Compose database named by `MYSQL_DATABASE`, which is `drras`.
 
-```bash
-docker compose --env-file .env.prod exec -T mysql \
-  sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' \
-  < drras-backup.sql
-```
+The database password is passed to the client inside the container through `MYSQL_PWD`, not on the command line. Quotes and other characters in that password are preserved. A password that contains a newline is not supported. A failed backup removes its temporary file and does not create or replace the requested backup file. Restore requires `--yes` and replaces data only in the Compose database. Do not import that backup with a host `mysql` client pointed at `drras_db`. Take a fresh backup before running the migrate service against a database that already contains data.
 
-Do not import `drras-backup.sql` with a host `mysql` client pointed at `drras_db`. Take a fresh backup before running the migrate service against a database that already contains data.
+The application also refuses to start on the `prod` profile when `DB_URL` embeds credentials in the authority or in a `password` query parameter, when it points at a loopback host or at `drras_db`, when the database user is `root`, when `JWT_SECRET` or `DB_PASSWORD` is missing or still a documented placeholder, when `prod` and `dev` are both active, or when `CORS_ALLOWED_ORIGINS` is blank or contains a wildcard. The refused values are not written to the log.
 
 ## Administrator initialization
 
@@ -146,7 +143,13 @@ The limiter uses the socket address from the connection. It does not read `X-For
 
 ## Logging
 
-The `prod` profile uses INFO logging. Hibernate SQL, formatted SQL, and JDBC bind values are off. Security logging is WARN, so authentication debug output is not written. Hikari is left at INFO and does not log the database password. Actuator environment and heap-dump endpoints are disabled. Client error responses do not include a stack trace.
+The `prod` profile uses INFO logging. Hibernate SQL, formatted SQL, and JDBC bind values are off. Security logging is WARN. Login success and failure are logged with the account email, never with the password or token. Rejected unauthenticated and unauthorized requests are logged with the method and path, and the query string is omitted. Hikari is left at INFO and does not log the database password. Actuator environment and heap-dump endpoints are disabled. Client error responses do not include a stack trace.
+
+Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `Content-Security-Policy` of `default-src 'none'`, and a `Permissions-Policy` that disables camera, microphone, and geolocation. CORS still allows only the configured origins and does not accept `*`.
+
+Production also sets an 8KB header limit, a 2MB request body limit, a 20 second Tomcat connection timeout, graceful shutdown, and an explicit Hikari pool. `open-in-view` is off in the production profile, so a production request does not hold a database connection after its transaction ends. Development keeps the platform default. A rejected rate-limited request includes `Retry-After` set to the remaining seconds in that client's current one-minute window, and never less than one second. TLS and `Strict-Transport-Security` belong on the reverse proxy. This process does not trust forwarded headers, so it does not emit HSTS for the plain HTTP listener.
+
+Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and host-name resolution, and it still has no published port. The application database user can change the schema because the same account runs Flyway. A separate migration account is not configured.
 
 ## What not to run
 

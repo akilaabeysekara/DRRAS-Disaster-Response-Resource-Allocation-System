@@ -44,6 +44,15 @@ class ProductionProfilePropertiesTest {
         assertThat(production).contains("management.endpoint.env.enabled=false");
         assertThat(production).contains("management.endpoint.heapdump.enabled=false");
         assertThat(production).doesNotContain("flyway.migrate");
+        assertThat(production).contains("server.shutdown=graceful");
+        assertThat(production).contains("server.max-http-request-header-size=8KB");
+        assertThat(production).contains("spring.jpa.open-in-view=false");
+        assertThat(production).doesNotContain("server.max-http-request-header-size=16KB");
+        assertThat(production).contains("server.tomcat.max-http-form-post-size=2MB");
+        assertThat(production).contains("spring.datasource.hikari.maximum-pool-size=10");
+        assertThat(production).contains("spring.datasource.hikari.connection-timeout=30000");
+
+        assertThat(base).doesNotContain("spring.jpa.open-in-view");
 
         assertThat(base).contains(
                 "spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/drras_db?createDatabaseIfNotExist=true}");

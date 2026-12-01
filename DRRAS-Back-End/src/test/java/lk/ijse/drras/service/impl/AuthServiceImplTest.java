@@ -18,6 +18,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,6 +54,7 @@ class AuthServiceImplTest {
                 .isInstanceOf(BadCredentialsException.class)
                 .hasMessage("Invalid email or password");
 
+        verify(passwordEncoder).matches("secret", AuthServiceImpl.UNKNOWN_USER_PASSWORD_HASH);
         verifyNoInteractions(jwtUtil);
     }
 
@@ -126,6 +129,16 @@ class AuthServiceImplTest {
         assertThat(passedToUserService.getPhone()).isEqualTo("0771234567");
         assertThat(result).isSameAs(created);
         verify(userService).createUser(passedToUserService);
+    }
+
+    @Test
+    void authenticationLogsDoNotIncludePasswordsOrTokens() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/lk/ijse/drras/service/impl/AuthServiceImpl.java"));
+        for (String line : source.split("\n")) {
+            if (line.contains("log.")) {
+                assertThat(line).doesNotContain("getPassword()").doesNotContain("getToken()").doesNotContain("secret");
+            }
+        }
     }
 
     private LoginDTO loginRequest(String email, String password) {

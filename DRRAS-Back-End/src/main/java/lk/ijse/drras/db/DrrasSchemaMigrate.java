@@ -83,9 +83,13 @@ public final class DrrasSchemaMigrate {
                 .load();
     }
 
-    static void refuseUnsafeTarget(String url) {
+    public static void refuseUnsafeTarget(String url) {
         if (url == null || url.isBlank()) {
             throw new SchemaMigrationRefusal("DB_URL must be set.");
+        }
+        if (url.contains("@") || hasPasswordParameter(url)) {
+            throw new SchemaMigrationRefusal(
+                    "Refusing a database URL that embeds credentials. Set DB_USERNAME and DB_PASSWORD separately.");
         }
         String lower = url.toLowerCase(Locale.ROOT);
         if (lower.contains("drras_db_restore_rehearsal")) {
@@ -101,6 +105,31 @@ public final class DrrasSchemaMigrate {
                     "Refusing a loopback database URL. This command does not migrate the local development database "
                             + "and does not use DrrasDatabaseMigrate.");
         }
+        String database = databaseNameOf(url).toLowerCase(Locale.ROOT);
+        if (database.equals("drras_db") || database.startsWith("drras_db_")) {
+            throw new SchemaMigrationRefusal(
+                    "Refusing the local development database name. This command does not migrate that database.");
+        }
+    }
+
+    private static boolean hasPasswordParameter(String url) {
+        int query = url.indexOf('?');
+        if (query < 0 || query == url.length() - 1) {
+            return false;
+        }
+        String parameters = url.substring(query + 1);
+        int fragment = parameters.indexOf('#');
+        if (fragment >= 0) {
+            parameters = parameters.substring(0, fragment);
+        }
+        for (String parameter : parameters.split("&", -1)) {
+            int separator = parameter.indexOf('=');
+            String name = separator < 0 ? parameter : parameter.substring(0, separator);
+            if ("password".equalsIgnoreCase(name.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static String hostOf(String url) {
@@ -130,6 +159,38 @@ public final class DrrasSchemaMigrate {
             return hostPort;
         }
         return hostPort.substring(0, colon);
+    }
+
+    static String databaseNameOf(String url) {
+        int scheme = url.indexOf("://");
+        if (scheme < 0) {
+            throw new SchemaMigrationRefusal("DB_URL must be a JDBC URL.");
+        }
+        String rest = url.substring(scheme + 3);
+        int at = rest.lastIndexOf('@');
+        if (at >= 0) {
+            rest = rest.substring(at + 1);
+        }
+        if (rest.startsWith("[")) {
+            int end = rest.indexOf(']');
+            if (end < 0) {
+                throw new SchemaMigrationRefusal("DB_URL host is invalid.");
+            }
+            rest = rest.substring(end + 1);
+        }
+        int slash = rest.indexOf('/');
+        if (slash < 0 || slash == rest.length() - 1) {
+            throw new SchemaMigrationRefusal("DB_URL must name a database.");
+        }
+        String name = rest.substring(slash + 1);
+        int query = name.indexOf('?');
+        if (query >= 0) {
+            name = name.substring(0, query);
+        }
+        if (name.isBlank()) {
+            throw new SchemaMigrationRefusal("DB_URL must name a database.");
+        }
+        return name;
     }
 
     private static boolean isLoopback(String host) {

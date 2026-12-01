@@ -9,16 +9,18 @@ import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
  * Startup gate for every Flyway version, including V2 and any later migration.
  * Spring Boot calls this instead of {@code Flyway.migrate()}. Pending and failed
  * migrations stop the application before Hibernate validation. Pending work stays
- * with an explicitly reviewed process. {@code DrrasDatabaseMigrate} is that process
- * for V2 only; a later version needs its own reviewed process.
+ * with {@code lk.ijse.drras.db.DrrasSchemaMigrate}. {@code DrrasDatabaseMigrate} is the
+ * local V2 rehearsal tool and must not be used against the production database.
  */
 public final class GuardedFlywayMigrationStrategy implements FlywayMigrationStrategy {
 
     static final String PENDING_MESSAGE =
             "A pending Flyway migration is waiting. Application startup does not apply migrations. "
                     + "Pending migrations require an explicitly reviewed and controlled migration process. "
-                    + "The reviewed process for the current V2 migration is lk.ijse.drras.db.DrrasDatabaseMigrate. "
-                    + "A later version needs its own reviewed process and is not applied by that V2 runner. Pending: ";
+                    + "The production command is lk.ijse.drras.db.DrrasSchemaMigrate, and it runs only when "
+                    + "DRRAS_APPLY_MIGRATIONS=true. Do not use lk.ijse.drras.db.DrrasDatabaseMigrate for this "
+                    + "database: it is the local V2 rehearsal tool and it is locked to the "
+                    + "local development database. Pending: ";
 
     static final String FAILED_MESSAGE =
             "Flyway history contains a failed migration. Restore the verified backup and do not start the application. "

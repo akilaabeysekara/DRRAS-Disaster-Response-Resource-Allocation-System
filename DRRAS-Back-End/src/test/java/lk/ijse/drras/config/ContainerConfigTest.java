@@ -30,6 +30,9 @@ class ContainerConfigTest {
         assertThat(compose).contains("service_completed_successfully");
         assertThat(compose).contains("$$MYSQL_ROOT_PASSWORD");
 
+        assertThat(mysql).contains("no-new-privileges:true");
+        assertThat(mysql).contains("--local-infile=0");
+        assertThat(mysql).contains("--skip-name-resolve");
         assertThat(mysql).doesNotContain("ports:");
         assertThat(mysql).contains("MYSQL_DATABASE: drras");
         assertThat(mysql).contains("--defaults-extra-file=/tmp/drras-mysql-health.cnf");
@@ -47,6 +50,8 @@ class ContainerConfigTest {
         assertThat(app).contains("/actuator/health/readiness");
         assertThat(app).contains("ADMIN_BOOTSTRAP_PASSWORD: ${DRRAS_ADMIN_BOOTSTRAP_PASSWORD:-}");
         assertThat(app).contains("\"8080:8080\"");
+        assertThat(app).contains("no-new-privileges:true");
+        assertThat(migrate).contains("no-new-privileges:true");
     }
 
     @Test
@@ -87,6 +92,21 @@ class ContainerConfigTest {
         assertThat(document).contains("Remove");
         assertThat(document).contains("createDatabaseIfNotExist=false");
         assertThat(document).contains("X-Forwarded-For");
+        assertThat(document).contains("scripts/backup-compose-db.sh");
+        assertThat(document).contains("scripts/restore-compose-db.sh");
+        assertThat(document).contains("no-new-privileges");
+
+        String backup = Files.readString(Path.of("scripts/backup-compose-db.sh"));
+        String restore = Files.readString(Path.of("scripts/restore-compose-db.sh"));
+        assertThat(backup).contains("MYSQL_PWD");
+        assertThat(backup).contains("mktemp");
+        assertThat(backup).contains("drras_db");
+        assertThat(backup).doesNotContain("-p\"$MYSQL_PASSWORD\"");
+        assertThat(backup).doesNotContain("--defaults-extra-file");
+        assertThat(restore).contains("--yes");
+        assertThat(restore).contains("MYSQL_PWD");
+        assertThat(restore).doesNotContain("-p\"$MYSQL_PASSWORD\"");
+        assertThat(restore).doesNotContain("--defaults-extra-file");
     }
 
     private static String section(String compose, String start, String end) {

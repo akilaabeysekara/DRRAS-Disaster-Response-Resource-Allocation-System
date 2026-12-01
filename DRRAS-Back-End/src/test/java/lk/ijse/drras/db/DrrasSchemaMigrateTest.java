@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,6 +75,7 @@ class DrrasSchemaMigrateTest {
                 "jdbc:mysql://[::1]:3306/drras?createDatabaseIfNotExist=false",
                 embedded,
                 "jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=true",
+                "jdbc:mysql://mysql:3306/drras_db?createDatabaseIfNotExist=false",
                 "jdbc:mysql://mysql:3306/drras_db_restore_rehearsal?createDatabaseIfNotExist=false"
         }) {
             RecordingFactory factory = new RecordingFactory(mock(Flyway.class));
@@ -85,6 +87,18 @@ class DrrasSchemaMigrateTest {
             assertThat(result.err).doesNotContain(DrrasDatabaseMigrate.BACKUP_PATH);
             assertThat(result.err).doesNotContain(DrrasDatabaseMigrate.BACKUP_SHA256);
         }
+
+        String querySecret = "query-parameter-secret";
+        for (String url : new String[]{
+                "jdbc:mysql://mysql:3306/drras?password=" + querySecret,
+                "jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false&Password=" + querySecret
+        }) {
+            assertThatThrownBy(() -> DrrasSchemaMigrate.refuseUnsafeTarget(url))
+                    .isInstanceOf(DrrasSchemaMigrate.SchemaMigrationRefusal.class)
+                    .hasMessageContaining("embeds credentials")
+                    .hasMessageNotContaining(querySecret);
+        }
+        DrrasSchemaMigrate.refuseUnsafeTarget(SAFE_URL);
 
         String source = Files.readString(Path.of("src/main/java/lk/ijse/drras/db/DrrasSchemaMigrate.java"));
         assertThat(source).doesNotContain("DrrasDatabaseMigrate.main");
@@ -98,7 +112,10 @@ class DrrasSchemaMigrateTest {
         assertThat(Files.readString(Path.of("src/main/java/lk/ijse/drras/db/DrrasDatabaseMigrate.java")))
                 .doesNotContain("DrrasSchemaMigrate");
         assertThat(Files.readString(Path.of("src/main/java/lk/ijse/drras/config/GuardedFlywayMigrationStrategy.java")))
-                .doesNotContain("DrrasSchemaMigrate")
+                .contains("DrrasSchemaMigrate")
+                .contains("Do not use lk.ijse.drras.db.DrrasDatabaseMigrate")
+                .doesNotContain("DrrasSchemaMigrate.main")
+                .doesNotContain("V2 runner")
                 .doesNotContain("flyway.migrate()")
                 .contains("flyway.validate()");
     }

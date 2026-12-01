@@ -59,6 +59,27 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void retryAfterIsTheRemainingWindowAndAtLeastOneSecond() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            assertThat(post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.40").getStatus()).isEqualTo(200);
+        }
+
+        MockHttpServletResponse atWindowStart = post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.40");
+        assertThat(atWindowStart.getStatus()).isEqualTo(429);
+        assertThat(atWindowStart.getHeader("Retry-After")).isEqualTo("60");
+
+        clock.advance(Duration.ofSeconds(59));
+        MockHttpServletResponse nearWindowEnd = post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.40");
+        assertThat(nearWindowEnd.getStatus()).isEqualTo(429);
+        assertThat(nearWindowEnd.getHeader("Retry-After")).isEqualTo("1");
+
+        clock.advance(Duration.ofMillis(999));
+        MockHttpServletResponse lastMillisecond = post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.40");
+        assertThat(lastMillisecond.getStatus()).isEqualTo(429);
+        assertThat(lastMillisecond.getHeader("Retry-After")).isEqualTo("1");
+    }
+
+    @Test
     void forwardedHeadersDoNotChooseTheBucket() throws Exception {
         for (int i = 0; i < 10; i++) {
             assertThat(post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.10", "203.0.113." + i).getStatus()).isEqualTo(200);
@@ -142,6 +163,7 @@ class AuthRateLimitFilterTest {
         assertThat(response.getStatus()).isEqualTo(429);
         assertThat(response.getContentType()).startsWith("application/json");
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(response.getHeader("Retry-After")).isNotBlank();
         JsonNode body = objectMapper.readTree(response.getContentAsString());
         assertThat(body.get("status").asInt()).isEqualTo(429);
         assertThat(body.get("message").asText()).isEqualTo("Too many requests");

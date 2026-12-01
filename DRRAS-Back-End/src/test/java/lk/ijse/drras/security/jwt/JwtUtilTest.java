@@ -41,11 +41,29 @@ class JwtUtilTest {
 
     @Test
     void expiredTokenIsInvalid() {
-        JwtUtil alreadyExpired = newJwtUtil(TEST_SECRET, -1_000);
+        JwtUtil alreadyExpired = newJwtUtil(TEST_SECRET, -120_000);
 
         String token = alreadyExpired.generateToken("officer@drras.lk", "OFFICER");
 
         assertThat(jwtUtil.parseValidClaims(token)).isEmpty();
+    }
+
+    @Test
+    void tokenInsideClockSkewIsStillValid() {
+        JwtUtil slightlyExpired = newJwtUtil(TEST_SECRET, -10_000);
+
+        String token = slightlyExpired.generateToken("officer@drras.lk", "OFFICER");
+
+        assertThat(jwtUtil.parseValidClaims(token)).isPresent();
+    }
+
+    @Test
+    void clockSkewBoundaryIsThirtySeconds() {
+        String inside = newJwtUtil(TEST_SECRET, -28_000).generateToken("officer@drras.lk", "OFFICER");
+        String outside = newJwtUtil(TEST_SECRET, -31_000).generateToken("officer@drras.lk", "OFFICER");
+
+        assertThat(jwtUtil.parseValidClaims(inside)).isPresent();
+        assertThat(jwtUtil.parseValidClaims(outside)).isEmpty();
     }
 
     @Test

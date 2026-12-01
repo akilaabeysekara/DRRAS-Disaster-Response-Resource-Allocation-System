@@ -11,14 +11,20 @@ import lombok.RequiredArgsConstructor;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.security.jwt.JwtUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
+
+    //A valid hash so an unknown email still pays the BCrypt cost. It is not an account password.
+    static final String UNKNOWN_USER_PASSWORD_HASH = BCrypt.hashpw("drras-login-timing-pad", BCrypt.gensalt(10));
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -28,15 +34,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginDTO login(LoginDTO dto) {
 
-        User user = userRepository.findByEmail(dto.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        User user = userRepository.findByEmail(dto.getEmail()).orElse(null);
+        String storedHash = user == null ? UNKNOWN_USER_PASSWORD_HASH : user.getPassword();
+        boolean passwordMatches = passwordEncoder.matches(dto.getPassword(), storedHash);
 
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+        if (user == null || !passwordMatches) {
+            log.warn("Login failed for {}", account(dto.getEmail()));
             throw new BadCredentialsException("Invalid email or password");
         }
 
         //Checked after the password so account status is only revealed to the account owner
         if (!Boolean.TRUE.equals(user.getActive())) {
+            log.warn("Login rejected for disabled account {}", account(user.getEmail()));
             throw new DisabledException("Account is disabled");
         }
 
@@ -46,8 +55,16 @@ public class AuthServiceImpl implements AuthService {
         dto.setUsername(user.getUsername());
         dto.setRole(user.getRole().name());
         dto.setPassword(null);
+        log.info("Login succeeded for {}", account(user.getEmail()));
 
         return dto;
+    }
+
+    private static String account(String email) {
+        if (email == null || email.isBlank()) {
+            return "unknown";
+        }
+        return email.replace('\r', ' ').replace('\n', ' ');
     }
 
     @Override

@@ -72,6 +72,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             response.setCharacterEncoding("UTF-8");
             response.setContentType("application/json");
             response.setHeader("Cache-Control", "no-store");
+            response.setHeader("Retry-After", Long.toString(retryAfterSeconds()));
             response.getWriter().write(TOO_MANY_REQUESTS_BODY);
             return;
         }
@@ -128,6 +129,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             windows.entrySet().removeIf(entry -> entry.getValue().windowStartMillis != window);
         }
         return observed[0] <= limit;
+    }
+
+    private long retryAfterSeconds() {
+        long elapsed = Math.floorMod(clock.instant().toEpochMilli(), WINDOW_MILLIS);
+        long remainingMillis = WINDOW_MILLIS - elapsed;
+        long seconds = (remainingMillis + 999L) / 1000L;
+        return Math.max(1L, seconds);
     }
 
     private static final class Window {

@@ -399,6 +399,17 @@ class SecurityConfigTest {
         }
 
         @Test
+        void responsesCarryBrowserIsolationHeaders() throws Exception {
+            mockMvc.perform(get("/api/v1/alerts"))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(header().string("X-Frame-Options", "DENY"))
+                    .andExpect(header().string("Referrer-Policy", "no-referrer"))
+                    .andExpect(header().string("Content-Security-Policy",
+                            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))
+                    .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=()"));
+        }
+
+        @Test
         void simpleRequestFromReactDevServerGetsCorsHeader() throws Exception {
             mockMvc.perform(get("/api/v1/alerts").header("Origin", "http://localhost:5173"))
                     .andExpect(status().isOk())

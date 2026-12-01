@@ -35,8 +35,10 @@ class GuardedFlywayMigrationStrategyTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("does not apply migrations")
                 .hasMessageContaining("explicitly reviewed and controlled migration process")
-                .hasMessageContaining("current V2 migration")
+                .hasMessageContaining("DrrasSchemaMigrate")
+                .hasMessageContaining("V2 rehearsal tool")
                 .hasMessageContaining("DrrasDatabaseMigrate")
+                .hasMessageNotContaining("V2 runner")
                 .hasMessageContaining("2 uuid primary keys");
 
         verifyNotApplied(flyway);
@@ -79,8 +81,9 @@ class GuardedFlywayMigrationStrategyTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("does not apply migrations")
                 .hasMessageContaining("explicitly reviewed and controlled migration process")
-                .hasMessageContaining("own reviewed process")
-                .hasMessageContaining("is not applied by that V2 runner")
+                .hasMessageContaining("DrrasSchemaMigrate")
+                .hasMessageContaining("DRRAS_APPLY_MIGRATIONS=true")
+                .hasMessageNotContaining("V2 runner")
                 .hasMessageContaining("3 next change");
 
         verifyNotApplied(flyway);

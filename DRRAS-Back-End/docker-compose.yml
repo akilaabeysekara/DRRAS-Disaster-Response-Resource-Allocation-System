@@ -16,6 +16,10 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
+      - --local-infile=0
+      - --skip-name-resolve
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - drras_mysql_data:/var/lib/mysql
     healthcheck:
@@ -38,6 +42,8 @@ services:
       DB_USERNAME: drras_app
       DB_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
     command: ["lk.ijse.drras.db.DrrasSchemaMigrate"]
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       disable: true
     depends_on:
@@ -64,6 +70,8 @@ services:
       ADMIN_BOOTSTRAP_PASSWORD: ${DRRAS_ADMIN_BOOTSTRAP_PASSWORD:-}
     ports:
       - "8080:8080"
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       mysql:
         condition: service_healthy

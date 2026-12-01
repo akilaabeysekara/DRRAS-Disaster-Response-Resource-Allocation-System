@@ -250,6 +250,64 @@ class InventoryStockServiceImplTest {
     }
 
     @Test
+    void receiveRejectsAQuantityThatWouldOverflowOnHandStock() {
+        Inventory inventory = inventory(Integer.MAX_VALUE - 1, 0);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(inventory));
+
+        assertThatThrownBy(() -> service.receive(inventoryId, 5))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Quantity is too large");
+
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(Integer.MAX_VALUE - 1);
+        verify(inventoryRepository, never()).save(any());
+        verify(resourceMovementRepository, never()).save(any());
+    }
+
+    @Test
+    void transferRejectsAQuantityThatWouldOverflowTheDestination() {
+        UUID destinationId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+        Resource water = resource();
+        Inventory source = inventory(10, 0);
+        source.setResource(water);
+        Inventory destination = inventory(Integer.MAX_VALUE - 1, 0);
+        destination.setId(destinationId);
+        destination.setResource(water);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(source));
+        when(inventoryRepository.findByIdForUpdate(destinationId)).thenReturn(Optional.of(destination));
+
+        assertThatThrownBy(() -> service.transfer(inventoryId, destinationId, 5, "Move the overflow"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Quantity is too large");
+
+        assertThat(source.getQuantityAvailable()).isEqualTo(10);
+        assertThat(source.getQuantityReserved()).isZero();
+        assertThat(destination.getQuantityAvailable()).isEqualTo(Integer.MAX_VALUE - 1);
+        assertThat(destination.getQuantityReserved()).isZero();
+        verify(inventoryRepository, never()).save(any());
+        verify(resourceMovementRepository, never()).save(any());
+    }
+
+    @Test
+    void settlementRejectsQuantitiesThatWouldOverflowBeforeChangingStock() {
+        Inventory inventory = inventory(10, 5);
+        ResourceReservation reservation = reservation(
+                inventory, request(RequestStatus.PENDING), ReservationStatus.ACTIVE, 5);
+        stubLocked(inventory, reservation);
+
+        assertThatThrownBy(() -> service.settleReservation(reservationId, Integer.MAX_VALUE, 1, 0))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Quantity is too large");
+
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(10);
+        assertThat(inventory.getQuantityReserved()).isEqualTo(5);
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(reservation.getQuantity()).isEqualTo(5);
+        verify(inventoryRepository, never()).save(any());
+        verify(resourceReservationRepository, never()).save(any());
+        verify(resourceMovementRepository, never()).save(any());
+    }
+
+    @Test
     void receiveRejectsNonPositiveQuantitiesAndAMissingInventoryRow() {
         assertThatThrownBy(() -> service.receive(inventoryId, 0))
                 .isInstanceOf(CustomException.class)

@@ -58,7 +58,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
             throw new CustomException("Insufficient stock");
         }
 
-        inventory.setQuantityReserved(reserved(inventory) + quantity);
+        inventory.setQuantityReserved(plusQuantity(reserved(inventory), quantity));
         inventoryRepository.save(inventory);
 
         ResourceReservation reservation = new ResourceReservation();
@@ -116,28 +116,29 @@ public class InventoryStockServiceImpl implements InventoryStockService {
             throw new CustomException("Handover quantities cannot be negative");
         }
         int planned = reservation.getQuantity();
-        if (delivered + returned + writtenOff != planned) {
+        int accounted = plusQuantity(plusQuantity(delivered, returned), writtenOff);
+        if (accounted != planned) {
             throw new CustomException("Handover quantities must account for the reserved quantity");
         }
-        int leavingStock = delivered + writtenOff;
+        int leavingStock = plusQuantity(delivered, writtenOff);
         if (reserved(inventory) < planned || inventory.getQuantityAvailable() < leavingStock) {
             throw new CustomException("Insufficient stock");
         }
 
         if (delivered > 0) {
-            inventory.setQuantityAvailable(inventory.getQuantityAvailable() - delivered);
-            inventory.setQuantityReserved(reserved(inventory) - delivered);
+            inventory.setQuantityAvailable(minusQuantity(inventory.getQuantityAvailable(), delivered));
+            inventory.setQuantityReserved(minusQuantity(reserved(inventory), delivered));
             record(inventory, reservation, reservation.getVictimRequest(),
                     MovementType.ALLOCATE, delivered, StockReasons.ALLOCATE, null);
         }
         if (returned > 0) {
-            inventory.setQuantityReserved(reserved(inventory) - returned);
+            inventory.setQuantityReserved(minusQuantity(reserved(inventory), returned));
             record(inventory, reservation, reservation.getVictimRequest(),
                     MovementType.RELEASE, returned, StockReasons.RELEASE, null);
         }
         if (writtenOff > 0) {
-            inventory.setQuantityAvailable(inventory.getQuantityAvailable() - writtenOff);
-            inventory.setQuantityReserved(reserved(inventory) - writtenOff);
+            inventory.setQuantityAvailable(minusQuantity(inventory.getQuantityAvailable(), writtenOff));
+            inventory.setQuantityReserved(minusQuantity(reserved(inventory), writtenOff));
             String reason = writeOffReason == null || writeOffReason.isBlank()
                     ? StockReasons.WRITE_OFF
                     : writeOffReason.trim();
@@ -166,7 +167,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
             throw new CustomException("Reserved stock is inconsistent");
         }
 
-        inventory.setQuantityReserved(reserved(inventory) - quantity);
+        inventory.setQuantityReserved(minusQuantity(reserved(inventory), quantity));
         reservation.setStatus(ReservationStatus.CANCELLED);
         inventoryRepository.save(inventory);
         resourceReservationRepository.save(reservation);
@@ -215,7 +216,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
             throw new CustomException("Receipt quantity must be positive");
         }
         Inventory inventory = lockedInventory(inventoryId);
-        inventory.setQuantityAvailable(inventory.getQuantityAvailable() + quantity);
+        inventory.setQuantityAvailable(plusQuantity(inventory.getQuantityAvailable(), quantity));
         inventoryRepository.save(inventory);
         record(inventory, null, null, MovementType.RECEIPT, quantity, StockReasons.RECEIPT, null);
     }
@@ -255,8 +256,10 @@ public class InventoryStockServiceImpl implements InventoryStockService {
             throw new CustomException("Insufficient stock");
         }
 
-        source.setQuantityAvailable(source.getQuantityAvailable() - quantity);
-        destination.setQuantityAvailable(destination.getQuantityAvailable() + quantity);
+        int nextSource = minusQuantity(source.getQuantityAvailable(), quantity);
+        int nextDestination = plusQuantity(destination.getQuantityAvailable(), quantity);
+        source.setQuantityAvailable(nextSource);
+        destination.setQuantityAvailable(nextDestination);
         inventoryRepository.save(source);
         inventoryRepository.save(destination);
 
@@ -300,7 +303,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         if (quantity > remaining) {
             throw new CustomException("Return quantity exceeds delivered stock");
         }
-        inventory.setQuantityAvailable(inventory.getQuantityAvailable() + quantity);
+        inventory.setQuantityAvailable(plusQuantity(inventory.getQuantityAvailable(), quantity));
         inventoryRepository.save(inventory);
         return toMovementDto(record(inventory, reservation, reservation.getVictimRequest(),
                 MovementType.RETURN, quantity, storedReason, null));
@@ -392,9 +395,9 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         for (ResourceMovement movement : resourceMovementRepository
                 .findByReservation_IdOrderByCreatedAtAscIdAsc(reservationId)) {
             if (movement.getMovementType() == MovementType.ALLOCATE) {
-                delivered += movement.getQuantity();
+                delivered = plusQuantity(delivered, movement.getQuantity());
             } else if (movement.getMovementType() == MovementType.RETURN) {
-                returned += movement.getQuantity();
+                returned = plusQuantity(returned, movement.getQuantity());
             }
         }
         return delivered - returned;
@@ -418,14 +421,43 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         int nextOnHand = onHand;
         int nextReserved = reserved;
         switch (type) {
-            case RECEIPT, TRANSFER_IN, RETURN -> nextOnHand += quantity;
-            case RESERVE -> nextReserved += quantity;
-            case RELEASE -> nextReserved -= quantity;
-            case ALLOCATE, WRITE_OFF -> {
-                nextOnHand -= quantity;
-                nextReserved -= quantity;
+            case RECEIPT, TRANSFER_IN, RETURN -> {
+                Integer updated = exactAdd(nextOnHand, quantity);
+                if (updated == null) {
+                    return null;
+                }
+                nextOnHand = updated;
             }
-            case TRANSFER_OUT -> nextOnHand -= quantity;
+            case RESERVE -> {
+                Integer updated = exactAdd(nextReserved, quantity);
+                if (updated == null) {
+                    return null;
+                }
+                nextReserved = updated;
+            }
+            case RELEASE -> {
+                Integer updated = exactSubtract(nextReserved, quantity);
+                if (updated == null) {
+                    return null;
+                }
+                nextReserved = updated;
+            }
+            case ALLOCATE, WRITE_OFF -> {
+                Integer updatedOnHand = exactSubtract(nextOnHand, quantity);
+                Integer updatedReserved = exactSubtract(nextReserved, quantity);
+                if (updatedOnHand == null || updatedReserved == null) {
+                    return null;
+                }
+                nextOnHand = updatedOnHand;
+                nextReserved = updatedReserved;
+            }
+            case TRANSFER_OUT -> {
+                Integer updated = exactSubtract(nextOnHand, quantity);
+                if (updated == null) {
+                    return null;
+                }
+                nextOnHand = updated;
+            }
             case ADJUST -> {
                 if (movement.getQuantityAvailableAfter() == null
                         || Math.abs(movement.getQuantityAvailableAfter() - onHand) != quantity) {
@@ -456,7 +488,39 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     }
 
     private static int freeStock(Inventory inventory) {
-        return inventory.getQuantityAvailable() - reserved(inventory);
+        return minusQuantity(inventory.getQuantityAvailable(), reserved(inventory));
+    }
+
+    private static int plusQuantity(int left, int right) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException exception) {
+            throw new CustomException("Quantity is too large");
+        }
+    }
+
+    private static int minusQuantity(int left, int right) {
+        try {
+            return Math.subtractExact(left, right);
+        } catch (ArithmeticException exception) {
+            throw new CustomException("Quantity is too large");
+        }
+    }
+
+    private static Integer exactAdd(int left, int right) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException exception) {
+            return null;
+        }
+    }
+
+    private static Integer exactSubtract(int left, int right) {
+        try {
+            return Math.subtractExact(left, right);
+        } catch (ArithmeticException exception) {
+            return null;
+        }
     }
 
     private static int reserved(Inventory inventory) {
