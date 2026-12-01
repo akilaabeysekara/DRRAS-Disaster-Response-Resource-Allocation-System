@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
+import { useAuth } from "../context/AuthContext";
+import { api } from "../lib/api";
+import { isStaff } from "../lib/roles";
+import { useQuery } from "../lib/useQuery";
+
+type Risk = { zoneId: string; zoneName: string; effectiveLevel: string; calculatedScore?: number; weatherNote?: string; limitations?: string[] };
+type Priority = { victimRequestId: string; priorityLevel: string; severityScore?: number; condition: string; numberOfPeople: number; district?: string };
+type Shortage = { groups: { resourceType: string; district?: string; freeQuantity: number; openRequestCount: number; comparison?: string }[]; limitations?: string[] };
+type Advice = { victimRequestId: string; candidates: { kind: string; label: string; distanceKm?: number; suggestedQuantity?: number; freeBeds?: number }[]; limitations?: string[] };
+
+export default function DecisionSupport() {
+  const { session } = useAuth();
+  const staff = isStaff(session?.role);
+  const risks = useQuery<Risk[]>(staff ? "/api/v1/decision-support/risks" : null);
+  const priorities = useQuery<Priority[]>(staff ? "/api/v1/decision-support/priorities" : null);
+  const shortages = useQuery<Shortage>(staff ? "/api/v1/decision-support/shortages" : null);
+  const [requestId, setRequestId] = useState("");
+  const [advice, setAdvice] = useState<Advice | null>(null);
+  const [adviceError, setAdviceError] = useState("");
+  const [loadingAdvice, setLoadingAdvice] = useState(false);
+
+  async function loadAdvice() {
+    setAdviceError("");
+    setLoadingAdvice(true);
+    try {
+      setAdvice(await api<Advice>(`/api/v1/decision-support/allocations?victimRequestId=${encodeURIComponent(requestId)}`));
+    } catch (reason) {
+      setAdvice(null);
+      setAdviceError(reason instanceof Error ? reason.message : "Advice failed");
+    } finally {
+      setLoadingAdvice(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <Panel title="Advisory decision support">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          These results explain recorded DRRAS data. They do not register victims, reserve stock, change inventory, approve aid, or start a rescue. A signed-in officer confirms every operational step on the other screens.
+        </p>
+        {!staff && <p className="text-sm text-slate-500">Sign in as an officer or administrator to load risk, priority, shortage, and allocation advice. The assistant chat uses the same recorded data after any sign-in.</p>}
+      </Panel>
+      {staff && (
+        <>
+          <Panel title="Disaster risk">
+            <AsyncNotice loading={risks.loading} error={risks.error} empty={(risks.data ?? []).length === 0} emptyText="No zone risk assessments are available.">
+              <RecordList rows={(risks.data ?? []).map((row) => ({
+                id: row.zoneId,
+                title: `${row.zoneName} · ${row.effectiveLevel}`,
+                detail: `Score ${row.calculatedScore ?? "not calculated"}${row.weatherNote ? ` · ${row.weatherNote}` : ""}`,
+              }))} />
+            </AsyncNotice>
+          </Panel>
+          <Panel title="Request priority">
+            <AsyncNotice loading={priorities.loading} error={priorities.error} empty={(priorities.data ?? []).length === 0} emptyText="No open requests are available to order.">
+              <RecordList rows={(priorities.data ?? []).map((row) => ({
+                id: row.victimRequestId,
+                title: `${row.priorityLevel} · ${row.condition} · ${row.numberOfPeople} people`,
+                detail: `${row.district || "district not set"} · score ${row.severityScore ?? "none"} · ${row.victimRequestId}`,
+              }))} />
+            </AsyncNotice>
+          </Panel>
+          <Panel title="Shortage hints">
+            <AsyncNotice loading={shortages.loading} error={shortages.error} empty={(shortages.data?.groups ?? []).length === 0} emptyText="No shortage comparison is available.">
+              <RecordList rows={(shortages.data?.groups ?? []).map((row, index) => ({
+                id: `${row.resourceType}-${row.district ?? index}`,
+                title: `${row.resourceType} · ${row.district || "all districts"}`,
+                detail: `${row.freeQuantity} free · ${row.openRequestCount} open requests · ${row.comparison || "comparison recorded on the server"}`,
+              }))} />
+            </AsyncNotice>
+          </Panel>
+          <Panel title="Allocation advice">
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Victim request id">
+                <input className={inputClass} value={requestId} onChange={(event) => setRequestId(event.target.value)} />
+              </Field>
+              <button type="button" className={buttonClass} disabled={!requestId || loadingAdvice} onClick={loadAdvice}>
+                {loadingAdvice ? "Loading…" : "Show advice"}
+              </button>
+            </div>
+            {adviceError && <p className="text-sm text-red-600">{adviceError}</p>}
+            {advice && (
+              <AsyncNotice loading={false} error="" empty={advice.candidates.length === 0} emptyText="No allocation candidate was found. Nothing was reserved.">
+                <RecordList rows={advice.candidates.map((row, index) => ({
+                  id: `${row.kind}-${index}`,
+                  title: `${row.kind} · ${row.label}`,
+                  detail: `Distance ${row.distanceKm ?? "n/a"} km · suggested ${row.suggestedQuantity ?? "n/a"} · free beds ${row.freeBeds ?? "n/a"}`,
+                }))} />
+              </AsyncNotice>
+            )}
+          </Panel>
+        </>
+      )}
+    </div>
+  );
+}

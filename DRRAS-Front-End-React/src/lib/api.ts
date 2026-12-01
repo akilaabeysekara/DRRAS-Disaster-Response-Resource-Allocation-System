@@ -1,0 +1,79 @@
+import { readSession } from "./session";
+
+export type ApiFailure = {
+  message?: string;
+  data?: unknown;
+};
+
+export function apiBaseUrl(): string {
+  return import.meta.env.VITE_API_BASE_URL ?? "";
+}
+
+export function errorMessage(payload: unknown, fallback: string): string {
+  if (!payload || typeof payload !== "object") {
+    return fallback;
+  }
+  const body = payload as ApiFailure;
+  const message = body.message?.trim() ?? "";
+  if (typeof body.data === "string" && body.data.trim()) {
+    return body.data.trim();
+  }
+  if (body.data && typeof body.data === "object") {
+    const details = Object.values(body.data as Record<string, unknown>)
+      .map((value) => String(value))
+      .filter((value) => value && value !== "null");
+    if (details.length > 0) {
+      return message ? `${message}: ${details.join(", ")}` : details.join(", ");
+    }
+  }
+  return message || fallback;
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+  if (options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  const token = readSession()?.token;
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, { ...options, headers });
+  } catch {
+    throw new Error("The DRRAS API is not reachable.");
+  }
+
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new Error(response.ok ? "The API returned an unreadable response." : response.statusText || "Request failed");
+    }
+  }
+  if (!response.ok) {
+    throw new Error(errorMessage(payload, response.statusText || "Request failed"));
+  }
+  if (payload && typeof payload === "object" && "data" in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
+}
+
+export async function askAssistant(message: string): Promise<string> {
+  const token = readSession()?.token;
+  if (!token) {
+    throw new Error("Sign in to use recorded decision-support data. This chat does not change records.");
+  }
+  const data = await api<{ response?: string }>("/api/v1/chat/message", {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+  return data.response?.trim()
+    || "Recorded decision-support data is not available. Nothing was reserved or allocated.";
+}
