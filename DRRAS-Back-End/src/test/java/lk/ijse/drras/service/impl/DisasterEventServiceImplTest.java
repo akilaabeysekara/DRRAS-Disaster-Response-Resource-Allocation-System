@@ -64,7 +64,8 @@ class DisasterEventServiceImplTest {
                 alertRepository,
                 damageReportRepository,
                 victimRequestRepository,
-                actingUser
+                actingUser,
+                org.mockito.Mockito.mock(LocationPins.class)
         );
     }
 

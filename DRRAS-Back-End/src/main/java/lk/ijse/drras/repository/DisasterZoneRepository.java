@@ -26,4 +26,27 @@ public interface DisasterZoneRepository extends JpaRepository<DisasterZone, UUID
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select z from DisasterZone z where z.id = :id")
     Optional<DisasterZone> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("""
+            select z from DisasterZone z
+            join z.location location
+            where (:zoneId is null or z.id = :zoneId)
+              and (:disasterId is null or z.disasterEvent.id = :disasterId)
+              and (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and (:minLat is null or (
+                    location.latitude >= :minLat and location.latitude <= :maxLat
+                    and location.longitude >= :minLng and location.longitude <= :maxLng))
+            order by z.zoneName asc, z.id asc
+            """)
+    List<DisasterZone> findMapCandidates(
+            @Param("zoneId") UUID zoneId,
+            @Param("disasterId") UUID disasterId,
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("minLat") Double minLat,
+            @Param("maxLat") Double maxLat,
+            @Param("minLng") Double minLng,
+            @Param("maxLng") Double maxLng
+    );
 }

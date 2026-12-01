@@ -98,10 +98,10 @@ class ShelterOccupancyIT extends MySqlIntegrationTest {
                     .hasMessage("Victim request already has an active shelter stay");
             assertThat(occupancy(shelterId)).isEqualTo(2);
 
-            assertThat(shelterService.getAvailableShelters("Colombo", "Western", 2))
+            assertThat(shelterService.getAvailableShelters("Colombo", "Western", 2, null, null, null))
                     .extracting(ShelterDTO::getId)
                     .contains(shelterId.toString());
-            assertThat(shelterService.getAvailableShelters("Colombo", "Western", 3)).isEmpty();
+            assertThat(shelterService.getAvailableShelters("Colombo", "Western", 3, null, null, null)).isEmpty();
         } finally {
             closeAll();
         }

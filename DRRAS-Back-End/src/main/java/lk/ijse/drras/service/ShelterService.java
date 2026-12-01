@@ -19,7 +19,14 @@ public interface ShelterService {
 
     List<ShelterDTO> getAllShelters();
 
-    List<ShelterDTO> getAvailableShelters(String district, String province, Integer people);
+    List<ShelterDTO> getAvailableShelters(
+            String district,
+            String province,
+            Integer people,
+            Double latitude,
+            Double longitude,
+            Double radiusKm
+    );
 
     List<ShelterEventDTO> getEvents(UUID id);
 

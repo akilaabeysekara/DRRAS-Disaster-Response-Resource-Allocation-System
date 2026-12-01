@@ -44,6 +44,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
     private final DamageReportRepository damageReportRepository;
     private final VictimRequestRepository victimRequestRepository;
     private final ActingUser actingUser;
+    private final LocationPins locationPins;
 
     @Override
     @Transactional
@@ -111,8 +112,18 @@ public class DisasterEventServiceImpl implements DisasterEventService {
             event.setSeverity(dto.getSeverity());
             detailsChanged = true;
         }
-        if (dto.getLocationId() != null
-                && !dto.getLocationId().equals(event.getLocation().getId().toString())) {
+        boolean inline = LocationPins.hasInlinePin(
+                dto.getLatitude(), dto.getLongitude(), dto.getAddress(), dto.getDistrict(), dto.getProvince());
+        boolean differentLocation = dto.getLocationId() != null
+                && !dto.getLocationId().equals(event.getLocation().getId().toString());
+        if (inline && differentLocation) {
+            throw new CustomException("Send either an existing location or inline coordinates");
+        }
+        if (inline) {
+            event.setLocation(locationPins.fork(
+                    dto.getLatitude(), dto.getLongitude(), dto.getAddress(), dto.getDistrict(), dto.getProvince()));
+            detailsChanged = true;
+        } else if (differentLocation) {
             GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
                     .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
             event.setLocation(location);

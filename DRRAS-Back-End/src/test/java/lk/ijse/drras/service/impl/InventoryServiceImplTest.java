@@ -49,7 +49,8 @@ class InventoryServiceImplTest {
                 resourceRepository,
                 resourceReservationRepository,
                 resourceMovementRepository,
-                new StockLedger(resourceMovementRepository)
+                new StockLedger(resourceMovementRepository),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.GeoLocationRepository.class)
         );
     }
 

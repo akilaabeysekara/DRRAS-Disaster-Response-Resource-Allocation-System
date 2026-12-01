@@ -56,11 +56,14 @@ public class ShelterController {
     public ResponseEntity<APIResponse<List<ShelterDTO>>> getAvailableShelters(
             @RequestParam(required = false) String district,
             @RequestParam(required = false) String province,
-            @RequestParam(required = false) Integer people) {
+            @RequestParam(required = false) Integer people,
+            @RequestParam(required = false) Double latitude,
+            @RequestParam(required = false) Double longitude,
+            @RequestParam(required = false) Double radiusKm) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Available shelters retrieved successfully",
-                shelterService.getAvailableShelters(district, province, people)
+                shelterService.getAvailableShelters(district, province, people, latitude, longitude, radiusKm)
         ));
     }
 

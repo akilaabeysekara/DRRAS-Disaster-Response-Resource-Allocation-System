@@ -1,5 +1,6 @@
 package lk.ijse.drras.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -36,6 +37,21 @@ public class ShelterDTO {
     private String facilities;
 
     private ShelterStatus status;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Double latitude;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Double longitude;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String address;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String district;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String province;
 
     @NotNull(message = "Location is required")
     private String locationId;

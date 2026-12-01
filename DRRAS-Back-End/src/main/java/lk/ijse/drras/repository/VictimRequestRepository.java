@@ -34,4 +34,30 @@ public interface VictimRequestRepository extends JpaRepository<VictimRequest, UU
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from VictimRequest v where v.id = :id")
     Optional<VictimRequest> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("""
+            select v from VictimRequest v
+            join v.location location
+            where v.locationAccuracy in (
+                lk.ijse.drras.enums.LocationAccuracy.EXACT,
+                lk.ijse.drras.enums.LocationAccuracy.APPROXIMATE)
+              and (:disasterId is null or v.disasterEvent.id = :disasterId)
+              and (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and (:status is null or v.status = :status)
+              and (:minLat is null or (
+                    location.latitude >= :minLat and location.latitude <= :maxLat
+                    and location.longitude >= :minLng and location.longitude <= :maxLng))
+            order by v.createdAt asc, v.id asc
+            """)
+    List<VictimRequest> findMapCandidates(
+            @Param("disasterId") UUID disasterId,
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("status") RequestStatus status,
+            @Param("minLat") Double minLat,
+            @Param("maxLat") Double maxLat,
+            @Param("minLng") Double minLng,
+            @Param("maxLng") Double maxLng
+    );
 }

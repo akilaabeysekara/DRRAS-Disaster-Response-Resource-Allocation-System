@@ -1,11 +1,13 @@
 package lk.ijse.drras.service.impl;
 
 import lk.ijse.drras.dto.InventoryDTO;
+import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
+import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceRepository;
@@ -28,6 +30,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final ResourceReservationRepository resourceReservationRepository;
     private final ResourceMovementRepository resourceMovementRepository;
     private final StockLedger stockLedger;
+    private final GeoLocationRepository geoLocationRepository;
 
     //Create inventory
     @Override
@@ -83,6 +86,18 @@ public class InventoryServiceImpl implements InventoryService {
                     .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
 
             inventory.setResource(resource);
+        }
+
+        if (dto.getLocationId() != null && !dto.getLocationId().isBlank()) {
+            UUID locationId;
+            try {
+                locationId = UUID.fromString(dto.getLocationId());
+            } catch (IllegalArgumentException exception) {
+                throw new CustomException("Location is required");
+            }
+            GeoLocation location = geoLocationRepository.findById(locationId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
+            inventory.setLocation(location);
         }
 
         Inventory updated = inventoryRepository.save(inventory);

@@ -14,6 +14,7 @@ import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ShelterEventRepository;
 import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.service.ShelterService;
+import lk.ijse.drras.service.geo.GeoMath;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class ShelterServiceImpl implements ShelterService {
     private final GeoLocationRepository geoLocationRepository;
     private final ShelterEventRepository shelterEventRepository;
     private final ActingUser actingUser;
+    private final LocationPins locationPins;
 
     @Override
     @Transactional
@@ -88,7 +90,18 @@ public class ShelterServiceImpl implements ShelterService {
             shelter.setFacilities(facilities);
             changed = true;
         }
-        if (dto.getLocationId() != null && !dto.getLocationId().equals(shelter.getLocation().getId().toString())) {
+        boolean inline = LocationPins.hasInlinePin(
+                dto.getLatitude(), dto.getLongitude(), dto.getAddress(), dto.getDistrict(), dto.getProvince());
+        boolean differentLocation = dto.getLocationId() != null
+                && !dto.getLocationId().equals(shelter.getLocation().getId().toString());
+        if (inline && differentLocation) {
+            throw new CustomException("Send either an existing location or inline coordinates");
+        }
+        if (inline) {
+            shelter.setLocation(locationPins.fork(
+                    dto.getLatitude(), dto.getLongitude(), dto.getAddress(), dto.getDistrict(), dto.getProvince()));
+            changed = true;
+        } else if (differentLocation) {
             GeoLocation location = geoLocationRepository.findById(parseId(dto.getLocationId(), "Location is required"))
                     .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
             shelter.setLocation(location);
@@ -134,15 +147,41 @@ public class ShelterServiceImpl implements ShelterService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ShelterDTO> getAvailableShelters(String district, String province, Integer people) {
+    public List<ShelterDTO> getAvailableShelters(
+            String district,
+            String province,
+            Integer people,
+            Double latitude,
+            Double longitude,
+            Double radiusKm
+    ) {
         int requested = people == null ? 1 : people;
         if (requested < 1) {
             throw new CustomException("People count must be positive");
         }
-        return shelterRepository.findAvailable(blankToNull(district), blankToNull(province), requested)
-                .stream()
-                .map(this::toDto)
-                .toList();
+        boolean radius = latitude != null || longitude != null || radiusKm != null;
+        if (radius && (latitude == null || longitude == null || radiusKm == null)) {
+            throw new CustomException("A radius query needs a centre and a radius");
+        }
+        if (radiusKm != null && (radiusKm <= 0 || radiusKm > 50)) {
+            throw new CustomException("Radius must be greater than 0 and at most 50 kilometres");
+        }
+        List<Shelter> shelters;
+        if (radius) {
+            GeoMath.Box box = GeoMath.around(latitude, longitude, radiusKm);
+            shelters = shelterRepository.findAvailableInBox(
+                    blankToNull(district), blankToNull(province), requested,
+                    box.minLatitude(), box.maxLatitude(), box.minLongitude(), box.maxLongitude()
+            ).stream()
+                    .filter(shelter -> GeoMath.distanceKm(
+                            latitude, longitude,
+                            shelter.getLocation().getLatitude(),
+                            shelter.getLocation().getLongitude()) <= radiusKm)
+                    .toList();
+        } else {
+            shelters = shelterRepository.findAvailable(blankToNull(district), blankToNull(province), requested);
+        }
+        return shelters.stream().map(this::toDto).toList();
     }
 
     @Override

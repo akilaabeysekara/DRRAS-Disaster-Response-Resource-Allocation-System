@@ -51,6 +51,7 @@ public class SecurityConfig {
             "/api/v1/donation-payments/**",
             "/api/v1/donors/**",
             "/api/v1/geo-locations/**",
+            "/api/v1/geo-map/**",
             "/api/v1/households/**",
             "/api/v1/people/**",
             "/api/v1/reports/**",
@@ -90,6 +91,7 @@ public class SecurityConfig {
 
                         //Anonymous access
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/disaster-zones/*/risk-history").hasAnyRole(ADMIN, OFFICER)
                         .requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/victim-requests").permitAll()
 

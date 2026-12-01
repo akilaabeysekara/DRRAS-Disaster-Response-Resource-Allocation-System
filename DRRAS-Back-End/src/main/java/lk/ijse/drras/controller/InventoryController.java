@@ -2,13 +2,17 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.InventoryDTO;
+import lk.ijse.drras.dto.InventoryMapMarkerDTO;
+import lk.ijse.drras.service.GeoMapService;
 import lk.ijse.drras.service.InventoryService;
+import lk.ijse.drras.service.geo.GeoQueryLimits;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +22,7 @@ import java.util.UUID;
 public class InventoryController {
 
     private final InventoryService inventoryService;
+    private final GeoMapService geoMapService;
 
     //Create
     @PostMapping
@@ -45,6 +50,31 @@ public class InventoryController {
                         inventoryService.updateInventory(id, dto)
                 )
         );
+    }
+
+    @GetMapping("/nearby")
+    public ResponseEntity<APIResponse<List<InventoryMapMarkerDTO>>> nearby(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) String province,
+            @RequestParam(required = false) Double minLatitude,
+            @RequestParam(required = false) Double maxLatitude,
+            @RequestParam(required = false) Double minLongitude,
+            @RequestParam(required = false) Double maxLongitude,
+            @RequestParam(required = false) Double latitude,
+            @RequestParam(required = false) Double longitude,
+            @RequestParam(required = false) Double radiusKm
+    ) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Nearby inventory retrieved successfully",
+                geoMapService.inventory(GeoQueryLimits.parse(
+                        page, size, null, null, district, province, null, null,
+                        minLatitude, maxLatitude, minLongitude, maxLongitude, latitude, longitude, radiusKm,
+                        EnumSet.of(GeoQueryLimits.Filter.DISTRICT, GeoQueryLimits.Filter.PROVINCE)
+                ))
+        ));
     }
 
     @GetMapping("/low-stock")

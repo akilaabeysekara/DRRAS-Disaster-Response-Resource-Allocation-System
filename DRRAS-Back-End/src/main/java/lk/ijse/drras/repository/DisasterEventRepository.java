@@ -24,4 +24,27 @@ public interface DisasterEventRepository extends JpaRepository<DisasterEvent, UU
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from DisasterEvent d where d.id = :id")
     Optional<DisasterEvent> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("""
+            select d from DisasterEvent d
+            join d.location location
+            where (:disasterId is null or d.id = :disasterId)
+              and (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and (:status is null or d.status = :status)
+              and (:minLat is null or (
+                    location.latitude >= :minLat and location.latitude <= :maxLat
+                    and location.longitude >= :minLng and location.longitude <= :maxLng))
+            order by d.startTime desc, d.id asc
+            """)
+    List<DisasterEvent> findMapCandidates(
+            @Param("disasterId") UUID disasterId,
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("status") DisasterStatus status,
+            @Param("minLat") Double minLat,
+            @Param("maxLat") Double maxLat,
+            @Param("minLng") Double minLng,
+            @Param("maxLng") Double maxLng
+    );
 }

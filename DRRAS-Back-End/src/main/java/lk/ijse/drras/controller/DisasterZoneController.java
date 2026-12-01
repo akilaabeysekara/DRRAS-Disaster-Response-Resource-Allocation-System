@@ -2,6 +2,8 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.DisasterZoneDTO;
+import lk.ijse.drras.dto.RiskOverrideDTO;
+import lk.ijse.drras.dto.ZoneRiskEventDTO;
 import lk.ijse.drras.service.DisasterZoneService;
 import lk.ijse.drras.util.APIResponse;
 
@@ -51,6 +53,35 @@ public class                                                                    
                         updatedDisasterZone
                 )
         );
+    }
+
+    @PostMapping("/{id}/risk-overrides")
+    public ResponseEntity<APIResponse<ZoneRiskEventDTO>> overrideRisk(
+            @PathVariable UUID id,
+            @Valid @RequestBody RiskOverrideDTO dto) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Risk override recorded successfully",
+                disasterZoneService.overrideRisk(id, dto)
+        ));
+    }
+
+    @PostMapping("/{id}/risk-recalculations")
+    public ResponseEntity<APIResponse<ZoneRiskEventDTO>> recalculateRisk(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Risk recalculated successfully",
+                disasterZoneService.recalculateRisk(id)
+        ));
+    }
+
+    @GetMapping("/{id}/risk-history")
+    public ResponseEntity<APIResponse<List<ZoneRiskEventDTO>>> riskHistory(@PathVariable UUID id) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Risk history retrieved successfully",
+                disasterZoneService.getRiskHistory(id)
+        ));
     }
 
     @GetMapping("/high-risk")

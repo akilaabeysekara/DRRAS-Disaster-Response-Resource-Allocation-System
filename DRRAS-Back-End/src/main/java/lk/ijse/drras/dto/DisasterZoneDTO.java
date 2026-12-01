@@ -35,6 +35,27 @@ public class DisasterZoneDTO {
     @NotNull(message = "Location is required")
     private String locationId;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String boundaryGeoJson;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Boolean clearBoundary;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Double latitude;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Double longitude;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String address;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String district;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String province;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

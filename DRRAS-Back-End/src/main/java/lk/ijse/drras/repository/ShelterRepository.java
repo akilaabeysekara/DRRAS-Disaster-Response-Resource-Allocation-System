@@ -1,6 +1,7 @@
 package lk.ijse.drras.repository;
 
 import lk.ijse.drras.entity.Shelter;
+import lk.ijse.drras.enums.ShelterStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -34,5 +35,47 @@ public interface ShelterRepository extends JpaRepository<Shelter, UUID> {
             @Param("district") String district,
             @Param("province") String province,
             @Param("people") int people
+    );
+
+    @Query("""
+            select s from Shelter s
+            join s.location location
+            where s.status = lk.ijse.drras.enums.ShelterStatus.OPEN
+              and (s.capacity - s.currentOccupancy) >= :people
+              and (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and location.latitude >= :minLat and location.latitude <= :maxLat
+              and location.longitude >= :minLng and location.longitude <= :maxLng
+            order by (s.capacity - s.currentOccupancy) desc, s.name asc, s.id asc
+            """)
+    List<Shelter> findAvailableInBox(
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("people") int people,
+            @Param("minLat") double minLat,
+            @Param("maxLat") double maxLat,
+            @Param("minLng") double minLng,
+            @Param("maxLng") double maxLng
+    );
+
+    @Query("""
+            select s from Shelter s
+            join s.location location
+            where (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and (:status is null or s.status = :status)
+              and (:minLat is null or (
+                    location.latitude >= :minLat and location.latitude <= :maxLat
+                    and location.longitude >= :minLng and location.longitude <= :maxLng))
+            order by s.name asc, s.id asc
+            """)
+    List<Shelter> findMapCandidates(
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("status") ShelterStatus status,
+            @Param("minLat") Double minLat,
+            @Param("maxLat") Double maxLat,
+            @Param("minLng") Double minLng,
+            @Param("maxLng") Double maxLng
     );
 }

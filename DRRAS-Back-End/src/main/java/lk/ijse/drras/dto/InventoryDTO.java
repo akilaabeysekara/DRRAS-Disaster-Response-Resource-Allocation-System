@@ -21,4 +21,7 @@ public class InventoryDTO {
 
     @NotNull(message = "Resource ID is required")
     private String resourceId;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String locationId;
 }

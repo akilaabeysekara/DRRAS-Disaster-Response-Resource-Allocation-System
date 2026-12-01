@@ -76,6 +76,7 @@ class SecurityConfigTest {
     @MockBean private DonationService donationService;
     @MockBean private DonorService donorService;
     @MockBean private GeoLocationService geoLocationService;
+    @MockBean private GeoMapService geoMapService;
     @MockBean private HouseholdService householdService;
     @MockBean private InventoryService inventoryService;
     @MockBean private InventoryStockService inventoryStockService;
@@ -148,6 +149,17 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-events/active", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
 
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/victims", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/zones", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/disasters", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/shelters", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/inventory", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/weather", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/locations", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/ID001/risk-history", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/disaster-zones/ID001/risk-overrides", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/disaster-zones/ID001/risk-recalculations", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/inventory/nearby", Access.STAFF));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/inventory/low-stock", Access.STAFF));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/inventory/ID001/receipts", Access.STAFF));
 

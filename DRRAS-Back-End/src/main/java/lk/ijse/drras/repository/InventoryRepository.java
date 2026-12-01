@@ -31,4 +31,23 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
             order by i.id asc
             """)
     List<Inventory> findWithFreeStockAtMost(@Param("threshold") int threshold);
+
+    @Query("""
+            select i from Inventory i
+            join i.location location
+            where (:district is null or location.district = :district)
+              and (:province is null or location.province = :province)
+              and (:minLat is null or (
+                    location.latitude >= :minLat and location.latitude <= :maxLat
+                    and location.longitude >= :minLng and location.longitude <= :maxLng))
+            order by i.id asc
+            """)
+    List<Inventory> findLocatedCandidates(
+            @Param("district") String district,
+            @Param("province") String province,
+            @Param("minLat") Double minLat,
+            @Param("maxLat") Double maxLat,
+            @Param("minLng") Double minLng,
+            @Param("maxLng") Double maxLng
+    );
 }

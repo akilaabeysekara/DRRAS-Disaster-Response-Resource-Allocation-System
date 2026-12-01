@@ -47,7 +47,8 @@ class ShelterServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new ShelterServiceImpl(
-                shelterRepository, geoLocationRepository, shelterEventRepository, actingUser);
+                shelterRepository, geoLocationRepository, shelterEventRepository, actingUser,
+                org.mockito.Mockito.mock(LocationPins.class));
     }
 
     @Test
