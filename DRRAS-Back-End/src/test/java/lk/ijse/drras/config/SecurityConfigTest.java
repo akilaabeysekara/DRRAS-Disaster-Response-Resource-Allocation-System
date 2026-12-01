@@ -7,6 +7,8 @@ import lk.ijse.drras.dto.LoginDTO;
 import lk.ijse.drras.dto.RegisterRequestDTO;
 import lk.ijse.drras.dto.UserDTO;
 import lk.ijse.drras.enums.UserRole;
+import lk.ijse.drras.security.filter.AuthRateLimitFilter;
+import lk.ijse.drras.security.filter.JwtAuthFilter;
 import lk.ijse.drras.security.handler.CustomAccessDeniedHandler;
 import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
 import lk.ijse.drras.security.jwt.JwtUtil;
@@ -17,8 +19,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import jakarta.servlet.Filter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
@@ -50,7 +55,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "jwt.secretKey=" + SecurityConfigTest.TEST_SECRET,
         "jwt.expiration=3600000",
-        "drras.cors.allowed-origins=http://localhost:5173"
+        "drras.cors.allowed-origins=http://localhost:5173",
+        "drras.rate-limit.login-per-minute=1000",
+        "drras.rate-limit.register-per-minute=1000",
+        "drras.rate-limit.victim-requests-per-minute=1000"
 })
 class SecurityConfigTest {
 
@@ -58,6 +66,8 @@ class SecurityConfigTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtUtil jwtUtil;
+    @Autowired private SecurityFilterChain securityFilterChain;
+    @Autowired private FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration;
 
     @MockBean private UserDetailsService userDetailsService;
 
@@ -179,6 +189,16 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/allocations", Access.STAFF));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/decision-support/assist", Access.AUTHENTICATED));
 
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/health", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/health/liveness", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/health/readiness", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/health/db", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.POST, "/actuator/health", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/env", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/info", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/beans", Access.DENIED));
+        list.add(new Endpoint(HttpMethod.GET, "/actuator/mappings", Access.DENIED));
+
         //Not covered by any rule -> denyAll fallback
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/auth/login", Access.DENIED));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/ai/chat", Access.DENIED));
@@ -214,6 +234,27 @@ class SecurityConfigTest {
         };
         if (allowed) return 0;
         return signedIn ? 403 : 401;
+    }
+
+    @Test
+    void rateLimitRunsAfterJwtAndIsNotAServletFilter() {
+        int jwt = indexOf(securityFilterChain.getFilters(), JwtAuthFilter.class);
+        int limit = indexOf(securityFilterChain.getFilters(), AuthRateLimitFilter.class);
+
+        assertThat(jwt).isGreaterThanOrEqualTo(0);
+        assertThat(limit).isGreaterThan(jwt);
+        assertThat(authRateLimitFilterRegistration.isEnabled()).isFalse();
+    }
+
+    private static int indexOf(Iterable<Filter> filters, Class<?> type) {
+        int index = 0;
+        for (Filter filter : filters) {
+            if (type.isInstance(filter)) {
+                return index;
+            }
+            index++;
+        }
+        return -1;
     }
 
     @Nested

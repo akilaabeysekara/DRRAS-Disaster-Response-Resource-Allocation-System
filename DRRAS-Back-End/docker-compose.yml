@@ -1,0 +1,82 @@
+# Production stack for a new database. MySQL is reachable only on the Compose network.
+# Its data is the named volume drras_mysql_data, not the host MySQL server.
+# Do not add a host port for MySQL and do not mount a host data directory.
+
+name: drras
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: drras-mysql
+    environment:
+      MYSQL_DATABASE: drras
+      MYSQL_USER: drras_app
+      MYSQL_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DRRAS_MYSQL_ROOT_PASSWORD:?Set DRRAS_MYSQL_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - drras_mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - umask 077; printf '[client]\nuser=root\nhost=127.0.0.1\npassword="%s"\n' "$$MYSQL_ROOT_PASSWORD" > /tmp/drras-mysql-health.cnf; mysqladmin --defaults-extra-file=/tmp/drras-mysql-health.cnf ping; status=$$?; rm -f /tmp/drras-mysql-health.cnf; exit $$status
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    image: drras-backend:local
+    container_name: drras-migrate
+    environment:
+      DRRAS_APPLY_MIGRATIONS: "true"
+      DB_URL: jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false
+      DB_USERNAME: drras_app
+      DB_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
+    command: ["lk.ijse.drras.db.DrrasSchemaMigrate"]
+    healthcheck:
+      disable: true
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build: .
+    image: drras-backend:local
+    container_name: drras-app
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false
+      DB_USERNAME: drras_app
+      DB_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
+      JWT_SECRET: ${DRRAS_JWT_SECRET:?Set DRRAS_JWT_SECRET}
+      JWT_EXPIRATION_MS: ${DRRAS_JWT_EXPIRATION_MS:-86400000}
+      CORS_ALLOWED_ORIGINS: ${DRRAS_CORS_ALLOWED_ORIGINS:?Set DRRAS_CORS_ALLOWED_ORIGINS}
+      HF_TOKEN: ${DRRAS_HF_TOKEN:-}
+      ADMIN_BOOTSTRAP_USERNAME: ${DRRAS_ADMIN_BOOTSTRAP_USERNAME:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${DRRAS_ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PHONE: ${DRRAS_ADMIN_BOOTSTRAP_PHONE:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${DRRAS_ADMIN_BOOTSTRAP_PASSWORD:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    restart: unless-stopped
+
+volumes:
+  drras_mysql_data:
+    name: drras_mysql_data

@@ -1,9 +1,11 @@
 package lk.ijse.drras.config;
 
+import lk.ijse.drras.security.filter.AuthRateLimitFilter;
 import lk.ijse.drras.security.filter.JwtAuthFilter;
 import lk.ijse.drras.security.handler.CustomAccessDeniedHandler;
 import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -68,6 +70,7 @@ public class SecurityConfig {
     };
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
 
@@ -89,6 +92,12 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
+
+                        //Health only. Component and other actuator paths stay on the denyAll fallback.
+                        .requestMatchers(HttpMethod.GET,
+                                "/actuator/health",
+                                "/actuator/health/liveness",
+                                "/actuator/health/readiness").permitAll()
 
                         //Anonymous access
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
@@ -127,9 +136,22 @@ public class SecurityConfig {
                 .addFilterBefore(
                         jwtAuthFilter,
                         UsernamePasswordAuthenticationFilter.class
-                );
+                )
+                //After JWT so an authenticated staff call is visible before the limit is applied.
+                .addFilterAfter(authRateLimitFilter, JwtAuthFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * The limiter has to run inside the security chain, after the JWT filter.
+     * A servlet-container registration would run first and could not see the staff authentication.
+     */
+    @Bean
+    public FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration(AuthRateLimitFilter filter) {
+        FilterRegistrationBean<AuthRateLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
