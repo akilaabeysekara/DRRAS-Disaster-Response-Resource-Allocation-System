@@ -13,6 +13,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -89,5 +92,15 @@ public class WeatherDataServiceImpl implements WeatherDataService {
                     return dto;
                 })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<WeatherDataDTO> pageWeatherData(Pageable pageable) {
+        return PageResponse.of(weatherDataRepository.findAll(pageable), weatherData -> {
+            WeatherDataDTO dto = modelMapper.map(weatherData, WeatherDataDTO.class);
+            dto.setLocationId(weatherData.getLocation().getId().toString());
+            return dto;
+        });
     }
 }

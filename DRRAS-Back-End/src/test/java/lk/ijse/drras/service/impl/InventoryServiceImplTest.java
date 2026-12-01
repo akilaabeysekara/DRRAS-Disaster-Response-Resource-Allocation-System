@@ -3,6 +3,7 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.InventoryDTO;
 import lk.ijse.drras.entity.Inventory;
 import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
@@ -25,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,22 +38,28 @@ class InventoryServiceImplTest {
     @Mock private ResourceRepository resourceRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
     @Mock private ResourceMovementRepository resourceMovementRepository;
+    @Mock private ActingUser actingUser;
 
     private InventoryServiceImpl service;
+    private User actor;
 
     private final UUID inventoryId = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private final UUID resourceId = UUID.fromString("44444444-4444-4444-4444-444444444444");
 
     @BeforeEach
     void setUp() {
+        actor = new User();
+        actor.setId(UUID.fromString("55555555-5555-5555-5555-555555555555"));
         service = new InventoryServiceImpl(
                 inventoryRepository,
                 resourceRepository,
                 resourceReservationRepository,
                 resourceMovementRepository,
                 new StockLedger(resourceMovementRepository),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.GeoLocationRepository.class)
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.GeoLocationRepository.class),
+                actingUser
         );
+        lenient().when(actingUser.require()).thenReturn(actor);
     }
 
     @Test
@@ -104,6 +112,7 @@ class InventoryServiceImplTest {
         InventoryDTO dto = new InventoryDTO();
         dto.setQuantityAvailable(8);
         dto.setResourceId(resourceId.toString());
+        dto.setAdjustmentReason("Cycle count");
 
         InventoryDTO updated = service.updateInventory(inventoryId, dto);
 
@@ -117,6 +126,35 @@ class InventoryServiceImplTest {
         assertThat(movement.getValue().getQuantity()).isEqualTo(2);
         assertThat(movement.getValue().getQuantityAvailableAfter()).isEqualTo(8);
         assertThat(movement.getValue().getQuantityReservedAfter()).isEqualTo(4);
+        assertThat(movement.getValue().getActor()).isSameAs(actor);
+        assertThat(movement.getValue().getReason()).isEqualTo("Cycle count");
+        assertThat(updated.getQuantityAvailable()).isEqualTo(8);
+    }
+
+    @Test
+    void adjustmentRequiresAReasonAndAnIncreaseUsesTheAbsoluteQuantity() {
+        Inventory inventory = inventory(10, 4);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(inventory));
+
+        InventoryDTO missing = new InventoryDTO();
+        missing.setQuantityAvailable(8);
+        missing.setResourceId(resourceId.toString());
+        assertThatThrownBy(() -> service.updateInventory(inventoryId, missing))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("An adjustment reason is required");
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(10);
+        verify(resourceMovementRepository, never()).save(any());
+
+        when(inventoryRepository.save(inventory)).thenReturn(inventory);
+        service.adjust(inventoryId, 12, "Delivery counted late");
+
+        ArgumentCaptor<lk.ijse.drras.entity.ResourceMovement> movement =
+                ArgumentCaptor.forClass(lk.ijse.drras.entity.ResourceMovement.class);
+        verify(resourceMovementRepository).save(movement.capture());
+        assertThat(movement.getValue().getMovementType()).isEqualTo(MovementType.ADJUST);
+        assertThat(movement.getValue().getQuantity()).isEqualTo(2);
+        assertThat(movement.getValue().getQuantityAvailableAfter()).isEqualTo(12);
+        assertThat(movement.getValue().getActor().getId()).isEqualTo(actor.getId());
     }
 
     @Test

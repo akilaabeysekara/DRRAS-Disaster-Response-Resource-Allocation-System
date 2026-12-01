@@ -2,6 +2,8 @@ package lk.ijse.drras.repository;
 
 import lk.ijse.drras.entity.Inventory;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -21,6 +23,8 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
 
     List<Inventory> findByResource_IdOrderByIdAsc(UUID resourceId);
 
+    Page<Inventory> findByResource_Id(UUID resourceId, Pageable pageable);
+
     boolean existsByResource_Id(UUID resourceId);
 
     long countByLocation_Id(UUID locationId);
@@ -31,6 +35,12 @@ public interface InventoryRepository extends JpaRepository<Inventory, UUID> {
             order by i.id asc
             """)
     List<Inventory> findWithFreeStockAtMost(@Param("threshold") int threshold);
+
+    @Query("""
+            select i from Inventory i
+            where i.quantityAvailable - coalesce(i.quantityReserved, 0) <= :threshold
+            """)
+    Page<Inventory> pageWithFreeStockAtMost(@Param("threshold") int threshold, Pageable pageable);
 
     @Query("""
             select i from Inventory i

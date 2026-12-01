@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
+import lk.ijse.drras.util.SortFields;
 
 @RestController
 @RequestMapping("/api/v1/victim-requests")
@@ -76,17 +78,15 @@ public class VictimRequestController {
 
     //Open requests, highest priority first
     @GetMapping("/open")
-    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getOpenVictimRequestsByPriority() {
-
-        List<VictimRequestDTO> victimRequests = victimRequestService.getOpenVictimRequestsByPriority();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Open victim requests retrieved successfully",
-                        victimRequests
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getOpenVictimRequestsByPriority(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Open victim requests retrieved successfully",
+                Pages.fixed(page, size, sort, victimRequestService::getOpenVictimRequestsByPriority)
+        ));
     }
 
     @GetMapping("/{id}/events")
@@ -115,17 +115,17 @@ public class VictimRequestController {
 
     //Get all victim requests
     @GetMapping
-    public ResponseEntity<APIResponse<List<VictimRequestDTO>>> getAllVictimRequests() {
-
-        List<VictimRequestDTO> victimRequests = victimRequestService.getAllVictimRequests();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Victim requests retrieved successfully",
-                        victimRequests
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllVictimRequests(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Victim requests retrieved successfully",
+                Pages.list(page, size, sort, SortFields.VICTIM_REQUEST, SortFields.ID,
+                        victimRequestService::getAllVictimRequests,
+                        victimRequestService::pageVictimRequests)
+        ));
     }
 
     //Delete victim request

@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.AidPackageItemDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface AidPackageItemService {
 
@@ -14,6 +16,8 @@ public interface AidPackageItemService {
     AidPackageItemDTO getAidPackageItemById(UUID id);
 
     List<AidPackageItemDTO> getAllAidPackageItems();
+
+    PageResponse<AidPackageItemDTO> pageAidPackageItems(Pageable pageable);
 
     void deleteAidPackageItem(UUID id);
 }

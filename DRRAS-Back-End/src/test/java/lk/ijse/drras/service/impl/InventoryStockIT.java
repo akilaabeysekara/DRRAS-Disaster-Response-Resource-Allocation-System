@@ -37,6 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
@@ -188,10 +189,11 @@ class InventoryStockIT extends MySqlIntegrationTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         try {
             List<Future<Attempt>> futures = List.of(
-                    executor.submit(() -> attempt(ready, start, inventoryId, firstRequest, 4)),
-                    executor.submit(() -> attempt(ready, start, inventoryId, secondRequest, 4))
+                    executor.submit(() -> attempt(ready, start, authentication, inventoryId, firstRequest, 4)),
+                    executor.submit(() -> attempt(ready, start, authentication, inventoryId, secondRequest, 4))
             );
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
@@ -225,10 +227,11 @@ class InventoryStockIT extends MySqlIntegrationTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         try {
             List<Future<Attempt>> futures = List.of(
-                    executor.submit(() -> attemptAllocate(ready, start, reservationId)),
-                    executor.submit(() -> attemptAllocate(ready, start, reservationId))
+                    executor.submit(() -> attemptAllocate(ready, start, authentication, reservationId)),
+                    executor.submit(() -> attemptAllocate(ready, start, authentication, reservationId))
             );
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
@@ -340,10 +343,11 @@ class InventoryStockIT extends MySqlIntegrationTest {
         ExecutorService executor = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         try {
             List<Future<Attempt>> futures = List.of(
-                    executor.submit(() -> attemptReceive(ready, start, inventoryId, 4)),
-                    executor.submit(() -> attemptReceive(ready, start, inventoryId, 4))
+                    executor.submit(() -> attemptReceive(ready, start, authentication, inventoryId, 4)),
+                    executor.submit(() -> attemptReceive(ready, start, authentication, inventoryId, 4))
             );
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
@@ -405,9 +409,69 @@ class InventoryStockIT extends MySqlIntegrationTest {
         assertThat(inventoryRepository.findById(inventoryId)).isPresent();
     }
 
+    @Test
+    void transferReturnAndReconciliationStayTraceable() {
+        Resource water = resource();
+        UUID sourceId = stock(water, 10);
+        UUID destinationId = stock(water, 1);
+        Resource blankets = resource();
+        blankets.setName("Blankets");
+        blankets.setType(ResourceType.BLANKETS);
+        blankets = resourceRepository.save(blankets);
+        UUID otherId = stock(blankets, 5);
+        UUID requestId = openRequest();
+        try {
+            var transfer = inventoryStockService.transfer(sourceId, destinationId, 4, "Move to the clinic");
+            var sides = inventoryStockService.getTransfer(transfer.getTransferId());
+
+            assertThat(sides).hasSize(2);
+            assertThat(sides).extracting(ResourceMovementDTO::getTransferId)
+                    .containsOnly(transfer.getTransferId().toString());
+            assertThat(sides).extracting(ResourceMovementDTO::getMovementType)
+                    .containsExactlyInAnyOrder(MovementType.TRANSFER_OUT, MovementType.TRANSFER_IN);
+            assertThat(sides).allMatch(movement -> movement.getActorId() != null && movement.getReason() != null);
+            assertThat(inventoryRepository.findById(sourceId).orElseThrow().getQuantityAvailable()).isEqualTo(6);
+            assertThat(inventoryRepository.findById(destinationId).orElseThrow().getQuantityAvailable()).isEqualTo(5);
+            assertThat(inventoryRepository.findById(sourceId).orElseThrow().getQuantityReserved()).isZero();
+
+            assertThatThrownBy(() -> inventoryStockService.transfer(sourceId, destinationId, 20, "Too much"))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Insufficient stock");
+            assertThatThrownBy(() -> inventoryStockService.transfer(sourceId, otherId, 1, "Wrong resource"))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Stock can only be transferred between records of the same resource");
+            assertThat(inventoryRepository.findById(sourceId).orElseThrow().getQuantityAvailable()).isEqualTo(6);
+
+            var held = inventoryStockService.reserve(sourceId, reservation(requestId, 2));
+            inventoryStockService.allocate(UUID.fromString(held.getId()));
+            var returned = inventoryStockService.returnDelivered(
+                    UUID.fromString(held.getId()), 2, "Unopened packs");
+            assertThat(returned.getMovementType()).isEqualTo(MovementType.RETURN);
+            assertThat(returned.getActorId()).isNotNull();
+            assertThat(inventoryRepository.findById(sourceId).orElseThrow().getQuantityAvailable()).isEqualTo(6);
+            assertThatThrownBy(() -> inventoryStockService.returnDelivered(
+                    UUID.fromString(held.getId()), 1, "Nothing left"))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Return quantity exceeds delivered stock");
+
+            assertThat(inventoryStockService.reconcile(sourceId).isConsistent()).isTrue();
+            Inventory drifted = inventoryRepository.findById(sourceId).orElseThrow();
+            drifted.setQuantityAvailable(99);
+            inventoryRepository.saveAndFlush(drifted);
+            assertThat(inventoryStockService.reconcile(sourceId).isConsistent()).isFalse();
+            assertThat(inventoryStockService.reconcile(sourceId).getFinding())
+                    .isEqualTo("Inventory quantities do not match the ledger");
+            drifted.setQuantityAvailable(6);
+            inventoryRepository.saveAndFlush(drifted);
+        } finally {
+            closeRequest(requestId);
+        }
+    }
+
     private Attempt attempt(
             CountDownLatch ready,
             CountDownLatch start,
+            Authentication authentication,
             UUID inventoryId,
             UUID requestId,
             int quantity
@@ -417,40 +481,60 @@ class InventoryStockIT extends MySqlIntegrationTest {
             if (!start.await(10, TimeUnit.SECONDS)) {
                 return new Attempt(false, "Timed out waiting to reserve");
             }
+            SecurityContextHolder.getContext().setAuthentication(authentication);
             inventoryStockService.reserve(inventoryId, reservation(requestId, quantity));
             return new Attempt(true, null);
         } catch (CustomException exception) {
             return new Attempt(false, exception.getMessage());
         } catch (Exception exception) {
             return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
         }
     }
 
-    private Attempt attemptReceive(CountDownLatch ready, CountDownLatch start, UUID inventoryId, int quantity) {
+    private Attempt attemptReceive(
+            CountDownLatch ready,
+            CountDownLatch start,
+            Authentication authentication,
+            UUID inventoryId,
+            int quantity
+    ) {
         ready.countDown();
         try {
             if (!start.await(10, TimeUnit.SECONDS)) {
                 return new Attempt(false, "Timed out waiting to receive");
             }
+            SecurityContextHolder.getContext().setAuthentication(authentication);
             inventoryStockService.receive(inventoryId, quantity);
             return new Attempt(true, null);
         } catch (Exception exception) {
             return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
         }
     }
 
-    private Attempt attemptAllocate(CountDownLatch ready, CountDownLatch start, UUID reservationId) {
+    private Attempt attemptAllocate(
+            CountDownLatch ready,
+            CountDownLatch start,
+            Authentication authentication,
+            UUID reservationId
+    ) {
         ready.countDown();
         try {
             if (!start.await(10, TimeUnit.SECONDS)) {
                 return new Attempt(false, "Timed out waiting to allocate");
             }
+            SecurityContextHolder.getContext().setAuthentication(authentication);
             inventoryStockService.allocate(reservationId);
             return new Attempt(true, null);
         } catch (CustomException exception) {
             return new Attempt(false, exception.getMessage());
         } catch (Exception exception) {
             return new Attempt(false, exception.getClass().getSimpleName() + ": " + exception.getMessage());
+        } finally {
+            SecurityContextHolder.clearContext();
         }
     }
 

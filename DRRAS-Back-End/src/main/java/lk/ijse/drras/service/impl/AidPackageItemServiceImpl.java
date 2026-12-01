@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -106,6 +108,12 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AidPackageItemDTO> pageAidPackageItems(Pageable pageable) {
+        return PageResponse.of(aidPackageItemRepository.findAll(pageable), this::convertToDTO);
     }
 
     //Delete

@@ -8,6 +8,8 @@ import lk.ijse.drras.dto.VictimRequestDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface AidDistributionService {
 
@@ -30,6 +32,8 @@ public interface AidDistributionService {
     AidDistributionDTO getAidDistributionById(UUID id);
 
     List<AidDistributionDTO> getAllAidDistributions();
+
+    PageResponse<AidDistributionDTO> pageAidDistributions(Pageable pageable);
 
     List<VictimRequestDTO> getPriorityCandidates();
 

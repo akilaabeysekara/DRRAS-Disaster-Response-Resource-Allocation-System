@@ -5,6 +5,8 @@ import lk.ijse.drras.dto.ShelterResidentEventDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface ShelterResidentService {
 
@@ -17,6 +19,8 @@ public interface ShelterResidentService {
     ShelterResidentDTO getShelterResidentById(UUID id);
 
     List<ShelterResidentDTO> search(UUID shelterId, UUID victimRequestId, Boolean activeOnly);
+
+    PageResponse<ShelterResidentDTO> pageSearch(UUID shelterId, UUID victimRequestId, Boolean activeOnly, Pageable pageable);
 
     List<ShelterResidentEventDTO> getEvents(UUID id);
 

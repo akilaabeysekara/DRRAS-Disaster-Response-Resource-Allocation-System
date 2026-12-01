@@ -6,6 +6,8 @@ import lk.ijse.drras.enums.ShelterStatus;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface ShelterService {
 
@@ -18,6 +20,8 @@ public interface ShelterService {
     ShelterDTO getShelterById(UUID id);
 
     List<ShelterDTO> getAllShelters();
+
+    PageResponse<ShelterDTO> pageShelters(Pageable pageable);
 
     List<ShelterDTO> getAvailableShelters(
             String district,

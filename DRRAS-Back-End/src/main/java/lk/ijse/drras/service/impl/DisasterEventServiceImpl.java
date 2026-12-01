@@ -19,7 +19,9 @@ import lk.ijse.drras.repository.DisasterZoneRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.DisasterEventService;
+import lk.ijse.drras.util.PageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -157,11 +159,23 @@ public class DisasterEventServiceImpl implements DisasterEventService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponse<DisasterEventDTO> pageDisasterEvents(Pageable pageable) {
+        return PageResponse.of(disasterEventRepository.findAll(pageable), this::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DisasterEventDTO> getActiveDisasterEvents() {
         return disasterEventRepository.findByStatusInOrderByStartTimeDescIdAsc(ACTIVE_STATUSES)
                 .stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DisasterEventDTO> pageActiveDisasterEvents(Pageable pageable) {
+        return PageResponse.of(disasterEventRepository.findByStatusIn(ACTIVE_STATUSES, pageable), this::toDto);
     }
 
     @Override

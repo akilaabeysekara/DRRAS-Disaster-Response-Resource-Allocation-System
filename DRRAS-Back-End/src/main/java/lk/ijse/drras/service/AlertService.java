@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.AlertDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface AlertService {
 
@@ -15,7 +17,11 @@ public interface AlertService {
 
     List<AlertDTO> getAllAlerts();
 
+    PageResponse<AlertDTO> pageAlerts(Pageable pageable);
+
     List<AlertDTO> getActiveAlerts();
+
+    PageResponse<AlertDTO> pageActiveAlerts(Pageable pageable);
 
     void deleteAlert(UUID id);
 }

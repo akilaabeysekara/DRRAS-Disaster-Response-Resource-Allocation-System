@@ -7,6 +7,7 @@ import lk.ijse.drras.dto.ShelterEventDTO;
 import lk.ijse.drras.dto.ShelterStatusUpdateDTO;
 import lk.ijse.drras.service.ShelterService;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -60,12 +61,15 @@ public class ShelterController {
             @RequestParam(required = false) Integer people,
             @RequestParam(required = false) Double latitude,
             @RequestParam(required = false) Double longitude,
-            @RequestParam(required = false) Double radiusKm) {
+            @RequestParam(required = false) Double radiusKm,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Available shelters retrieved successfully",
-                StaffView.list(shelterService.getAvailableShelters(
-                        district, province, people, latitude, longitude, radiusKm), PublicShelterDTO::from)
+                StaffView.redact(Pages.fixed(page, size, sort, () -> shelterService.getAvailableShelters(
+                        district, province, people, latitude, longitude, radiusKm)), PublicShelterDTO::from)
         ));
     }
 
@@ -88,11 +92,16 @@ public class ShelterController {
     }
 
     @GetMapping
-    public ResponseEntity<APIResponse<?>> getAllShelters() {
+    public ResponseEntity<APIResponse<?>> getAllShelters(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Shelters retrieved successfully",
-                StaffView.list(shelterService.getAllShelters(), PublicShelterDTO::from)
+                StaffView.redact(Pages.list(page, size, sort, SortFields.SHELTER, SortFields.ID,
+                        shelterService::getAllShelters,
+                        shelterService::pageShelters), PublicShelterDTO::from)
         ));
     }
 

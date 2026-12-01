@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -91,6 +93,12 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DonationPaymentDTO> pagePayments(Pageable pageable) {
+        return PageResponse.of(paymentRepository.findAll(pageable), this::convertToDTO);
     }
 
     //Delete

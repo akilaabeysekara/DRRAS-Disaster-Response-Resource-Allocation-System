@@ -11,6 +11,7 @@ import lk.ijse.drras.exception.GlobalExceptionHandler;
 import lk.ijse.drras.service.DamageReportService;
 import lk.ijse.drras.service.DonationService;
 import lk.ijse.drras.service.ShelterService;
+import lk.ijse.drras.util.PageResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -62,6 +64,12 @@ class PublicReadRedactionTest {
         when(damageReportService.getAllDamageReports()).thenReturn(List.of(report()));
         when(donationService.getDonationById(DONATION_ID)).thenReturn(donation());
         when(donationService.getAllDonations()).thenReturn(List.of(donation()));
+        when(donationService.pageDonations(any())).thenReturn(new PageResponse<>(
+                List.of(donation()), 0, 10, 1, 1, true, true));
+        when(shelterService.pageShelters(any())).thenReturn(new PageResponse<>(
+                List.of(shelter()), 0, 10, 1, 1, true, true));
+        when(damageReportService.pageDamageReports(any())).thenReturn(new PageResponse<>(
+                List.of(report()), 0, 10, 1, 1, true, true));
     }
 
     @AfterEach
@@ -82,6 +90,11 @@ class PublicReadRedactionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].name").value("School Hall"))
                 .andExpect(jsonPath("$.data[0].contactNumber").doesNotExist());
+
+        shelters.perform(get("/api/v1/shelters").param("page", "0").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].name").value("School Hall"))
+                .andExpect(jsonPath("$.data.content[0].contactNumber").doesNotExist());
 
         shelters.perform(get("/api/v1/shelters/available").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -125,6 +138,11 @@ class PublicReadRedactionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].description").doesNotExist())
                 .andExpect(jsonPath("$.data[0].estimatedCost").doesNotExist());
+
+        reports.perform(get("/api/v1/damage-reports").param("size", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].description").doesNotExist())
+                .andExpect(jsonPath("$.data.content[0].damageType").value("BRIDGE"));
     }
 
     @Test
@@ -151,6 +169,12 @@ class PublicReadRedactionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].type").value("GOODS"))
                 .andExpect(jsonPath("$.data[0].donorId").doesNotExist());
+
+        donations.perform(get("/api/v1/donations").param("page", "0").param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].type").value("GOODS"))
+                .andExpect(jsonPath("$.data.content[0].donorId").doesNotExist())
+                .andExpect(jsonPath("$.data.page").value(0));
     }
 
     @Test

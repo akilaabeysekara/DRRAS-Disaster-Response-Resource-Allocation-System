@@ -53,6 +53,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -217,7 +219,11 @@ public class AidDistributionServiceImpl implements AidDistributionService {
             ResourceReservation reservation = reservations.get(index);
             Settlement line = plan.get(index);
             inventoryStockService.settleReservation(
-                    reservation.getId(), line.delivered(), line.returned(), line.writtenOff());
+                    reservation.getId(),
+                    line.delivered(),
+                    line.returned(),
+                    line.writtenOff(),
+                    line.reason() == null ? null : line.reason().name());
             DistributionLine stored = new DistributionLine();
             stored.setDistribution(distribution);
             stored.setReservation(reservation);
@@ -279,6 +285,12 @@ public class AidDistributionServiceImpl implements AidDistributionService {
     @Transactional(readOnly = true)
     public List<AidDistributionDTO> getAllAidDistributions() {
         return aidDistributionRepository.findAll().stream().map(this::convertToDTO).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AidDistributionDTO> pageAidDistributions(Pageable pageable) {
+        return PageResponse.of(aidDistributionRepository.findAll(pageable), this::convertToDTO);
     }
 
     @Override

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/donors")
@@ -68,17 +70,17 @@ public class DonorController {
 
     //Get all donors
     @GetMapping
-    public ResponseEntity<APIResponse<List<DonorDTO>>> getAllDonors() {
-
-        List<DonorDTO> donors = donorService.getAllDonors();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Donors retrieved successfully",
-                        donors
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllDonors(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Donors retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DONOR, SortFields.ID,
+                        donorService::getAllDonors,
+                        donorService::pageDonors)
+        ));
     }
 
     //Delete donor

@@ -1,6 +1,8 @@
 package lk.ijse.drras.repository;
 
 import lk.ijse.drras.entity.ShelterResident;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -46,5 +48,18 @@ public interface ShelterResidentRepository extends JpaRepository<ShelterResident
             @Param("shelterId") UUID shelterId,
             @Param("requestId") UUID requestId,
             @Param("activeOnly") boolean activeOnly
+    );
+
+    @Query("""
+            select r from ShelterResident r
+            where (:shelterId is null or r.shelter.id = :shelterId)
+              and (:requestId is null or r.victimRequest.id = :requestId)
+              and (:activeOnly = false or r.status = lk.ijse.drras.enums.ShelterResidentStatus.CHECKED_IN)
+            """)
+    Page<ShelterResident> search(
+            @Param("shelterId") UUID shelterId,
+            @Param("requestId") UUID requestId,
+            @Param("activeOnly") boolean activeOnly,
+            Pageable pageable
     );
 }

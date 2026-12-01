@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/alerts")
@@ -70,32 +72,32 @@ public class AlertController {
 
     //Get all alerts
     @GetMapping
-    public ResponseEntity<APIResponse<List<AlertDTO>>> getAllAlerts() {
-
-        List<AlertDTO> alerts = alertService.getAllAlerts();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Alerts retrieved successfully",
-                        alerts
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllAlerts(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Alerts retrieved successfully",
+                Pages.list(page, size, sort, SortFields.ALERT, SortFields.ID,
+                        alertService::getAllAlerts,
+                        alertService::pageAlerts)
+        ));
     }
 
     //Get active alerts
     @GetMapping("/active")
-    public ResponseEntity<APIResponse<List<AlertDTO>>> getActiveAlerts() {
-
-        List<AlertDTO> activeAlerts = alertService.getActiveAlerts();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Active alerts retrieved successfully",
-                        activeAlerts
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getActiveAlerts(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Active alerts retrieved successfully",
+                Pages.list(page, size, sort, SortFields.ALERT, SortFields.ID,
+                        alertService::getActiveAlerts,
+                        alertService::pageActiveAlerts)
+        ));
     }
 
     //Delete alert

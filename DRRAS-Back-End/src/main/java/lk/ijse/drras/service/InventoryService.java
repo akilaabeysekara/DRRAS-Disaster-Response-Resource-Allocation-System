@@ -1,6 +1,8 @@
 package lk.ijse.drras.service;
 
 import lk.ijse.drras.dto.InventoryDTO;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.UUID;
@@ -15,7 +17,13 @@ public interface InventoryService {
 
     List<InventoryDTO> getAllInventory(UUID resourceId);
 
+    PageResponse<InventoryDTO> pageInventory(UUID resourceId, Pageable pageable);
+
     List<InventoryDTO> getLowStock(Integer threshold);
+
+    PageResponse<InventoryDTO> pageLowStock(Integer threshold, Pageable pageable);
+
+    InventoryDTO adjust(UUID id, int quantityOnHand, String reason);
 
     void deleteInventory(UUID id);
 }

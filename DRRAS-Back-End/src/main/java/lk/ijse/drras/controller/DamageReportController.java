@@ -5,6 +5,7 @@ import lk.ijse.drras.dto.DamageReportDTO;
 import lk.ijse.drras.dto.PublicDamageReportDTO;
 import lk.ijse.drras.service.DamageReportService;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 
 import lombok.RequiredArgsConstructor;
 
@@ -68,13 +69,18 @@ public class DamageReportController {
 
     //Get all damage reports
     @GetMapping
-    public ResponseEntity<APIResponse<?>> getAllDamageReports() {
+    public ResponseEntity<APIResponse<?>> getAllDamageReports(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Damage reports retrieved successfully",
-                        StaffView.list(damageReportService.getAllDamageReports(), PublicDamageReportDTO::from)
+                        StaffView.redact(Pages.list(page, size, sort, SortFields.DAMAGE, SortFields.ID,
+                                damageReportService::getAllDamageReports,
+                                damageReportService::pageDamageReports), PublicDamageReportDTO::from)
                 )
         );
     }

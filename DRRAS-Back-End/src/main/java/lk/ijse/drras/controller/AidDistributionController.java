@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/aid-distributions")
@@ -132,15 +134,17 @@ public class AidDistributionController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<AidDistributionDTO>>> getAll() {
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "All aid distributions retrieved successfully",
-                        aidDistributionService.getAllAidDistributions()
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAll(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "All aid distributions retrieved successfully",
+                Pages.list(page, size, sort, SortFields.AID_DISTRIBUTION, SortFields.ID,
+                        aidDistributionService::getAllAidDistributions,
+                        aidDistributionService::pageAidDistributions)
+        ));
     }
 
     //Delete

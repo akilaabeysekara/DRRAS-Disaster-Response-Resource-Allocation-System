@@ -3,6 +3,7 @@ package lk.ijse.drras.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -24,4 +25,8 @@ public class InventoryDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String locationId;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @Size(max = 500, message = "Reason cannot exceed 500 characters")
+    private String adjustmentReason;
 }

@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
+import lk.ijse.drras.util.SortFields;
 
 @RestController
 @RequestMapping("/api/v1/disaster-zones")
@@ -85,11 +87,14 @@ public class                                                                    
     }
 
     @GetMapping("/high-risk")
-    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getHighRiskZones() {
+    public ResponseEntity<APIResponse<?>> getHighRiskZones(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "High-risk disaster zones retrieved successfully",
-                disasterZoneService.getHighRiskZones()
+                Pages.fixed(page, size, sort, disasterZoneService::getHighRiskZones)
         ));
     }
 
@@ -110,32 +115,32 @@ public class                                                                    
 
     //Get all disaster zones
     @GetMapping
-    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getAllDisasterZones() {
-
-        List<DisasterZoneDTO> disasterZones = disasterZoneService.getAllDisasterZones();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Disaster zones retrieved successfully",
-                        disasterZones
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllDisasterZones(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Disaster zones retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DISASTER_ZONE, SortFields.ID,
+                        disasterZoneService::getAllDisasterZones,
+                        disasterZoneService::pageDisasterZones)
+        ));
     }
 
     //Get active disaster zones
     @GetMapping("/active")
-    public ResponseEntity<APIResponse<List<DisasterZoneDTO>>> getActiveDisasterZones() {
-
-        List<DisasterZoneDTO> activeDisasterZones = disasterZoneService.getActiveDisasterZones();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Active disaster zones retrieved successfully",
-                        activeDisasterZones
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getActiveDisasterZones(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Active disaster zones retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DISASTER_ZONE, SortFields.ID,
+                        disasterZoneService::getActiveDisasterZones,
+                        disasterZoneService::pageActiveDisasterZones)
+        ));
     }
 
     //Delete disaster zone

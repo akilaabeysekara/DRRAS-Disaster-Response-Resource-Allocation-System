@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.DonationItemDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface DonationItemService {
 
@@ -14,6 +16,8 @@ public interface DonationItemService {
     DonationItemDTO getDonationItemById(UUID id);
 
     List<DonationItemDTO> getAllDonationItems();
+
+    PageResponse<DonationItemDTO> pageDonationItems(Pageable pageable);
 
     void deleteDonationItem(UUID id);
 }

@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.WeatherDataDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface WeatherDataService {
 
@@ -16,4 +18,6 @@ public interface WeatherDataService {
     WeatherDataDTO getSelectedWeatherData(UUID id);
 
     List<WeatherDataDTO> getAllWeatherData();
+
+    PageResponse<WeatherDataDTO> pageWeatherData(Pageable pageable);
 }

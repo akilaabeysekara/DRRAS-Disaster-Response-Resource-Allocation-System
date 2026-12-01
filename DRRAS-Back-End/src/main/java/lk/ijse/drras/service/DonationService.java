@@ -5,6 +5,8 @@ import lk.ijse.drras.dto.DonationEventDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface DonationService {
 
@@ -19,6 +21,8 @@ public interface DonationService {
     DonationDTO getDonationById(UUID id);
 
     List<DonationDTO> getAllDonations();
+
+    PageResponse<DonationDTO> pageDonations(Pageable pageable);
 
     List<DonationEventDTO> getDonationHistory(UUID id);
 

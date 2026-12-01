@@ -13,7 +13,9 @@ import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.service.InventoryService;
+import lk.ijse.drras.util.PageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final ResourceMovementRepository resourceMovementRepository;
     private final StockLedger stockLedger;
     private final GeoLocationRepository geoLocationRepository;
+    private final ActingUser actingUser;
 
     //Create inventory
     @Override
@@ -48,7 +51,7 @@ public class InventoryServiceImpl implements InventoryService {
 
         Inventory saved = inventoryRepository.save(inventory);
         if (quantity > 0) {
-            stockLedger.record(saved, null, null, MovementType.RECEIPT, quantity);
+            record(saved, MovementType.RECEIPT, quantity, StockReasons.RECEIPT);
         }
 
         return convertToDTO(saved);
@@ -69,9 +72,10 @@ public class InventoryServiceImpl implements InventoryService {
                 throw new CustomException("On-hand quantity cannot fall below reserved stock");
             }
             int previous = inventory.getQuantityAvailable();
-            inventory.setQuantityAvailable(quantity);
             if (quantity != previous) {
-                stockLedger.record(inventory, null, null, MovementType.ADJUST, Math.abs(quantity - previous));
+                String reason = adjustmentReason(dto.getAdjustmentReason());
+                inventory.setQuantityAvailable(quantity);
+                record(inventory, MovementType.ADJUST, Math.abs(quantity - previous), reason);
             }
         }
 
@@ -129,17 +133,36 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<InventoryDTO> pageInventory(UUID resourceId, Pageable pageable) {
+        return PageResponse.of(resourceId == null
+                ? inventoryRepository.findAll(pageable)
+                : inventoryRepository.findByResource_Id(resourceId, pageable), this::convertToDTO);
+    }
+
+    @Override
     public List<InventoryDTO> getLowStock(Integer threshold) {
-        if (threshold == null) {
-            throw new CustomException("Low-stock threshold is required");
-        }
-        if (threshold < 0) {
-            throw new CustomException("Low-stock threshold cannot be negative");
-        }
-        return inventoryRepository.findWithFreeStockAtMost(threshold)
+        int limit = requireThreshold(threshold);
+        return inventoryRepository.findWithFreeStockAtMost(limit)
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<InventoryDTO> pageLowStock(Integer threshold, Pageable pageable) {
+        int limit = requireThreshold(threshold);
+        return PageResponse.of(inventoryRepository.pageWithFreeStockAtMost(limit, pageable), this::convertToDTO);
+    }
+
+    @Override
+    @Transactional
+    public InventoryDTO adjust(UUID id, int quantityOnHand, String reason) {
+        InventoryDTO dto = new InventoryDTO();
+        dto.setQuantityAvailable(quantityOnHand);
+        dto.setAdjustmentReason(reason);
+        return updateInventory(id, dto);
     }
 
     //Delete
@@ -188,5 +211,26 @@ public class InventoryServiceImpl implements InventoryService {
 
     private static int reserved(Inventory inventory) {
         return inventory.getQuantityReserved() == null ? 0 : inventory.getQuantityReserved();
+    }
+
+    private static int requireThreshold(Integer threshold) {
+        if (threshold == null) {
+            throw new CustomException("Low-stock threshold is required");
+        }
+        if (threshold < 0) {
+            throw new CustomException("Low-stock threshold cannot be negative");
+        }
+        return threshold;
+    }
+
+    private static String adjustmentReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new CustomException("An adjustment reason is required");
+        }
+        return StockLedger.requiredReason(reason);
+    }
+
+    private void record(Inventory inventory, MovementType movementType, int quantity, String reason) {
+        stockLedger.record(inventory, null, null, movementType, quantity, actingUser.require(), reason, null);
     }
 }

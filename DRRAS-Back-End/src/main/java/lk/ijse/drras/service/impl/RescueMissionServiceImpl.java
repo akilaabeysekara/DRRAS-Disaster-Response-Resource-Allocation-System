@@ -26,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -173,6 +175,12 @@ public class RescueMissionServiceImpl implements RescueMissionService {
     @Transactional(readOnly = true)
     public List<RescueMissionDTO> getAllRescueMissions() {
         return rescueMissionRepository.findAll().stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RescueMissionDTO> pageRescueMissions(Pageable pageable) {
+        return PageResponse.of(rescueMissionRepository.findAll(pageable), this::toDto);
     }
 
     private void requireAssignable(RescueTeam team, VictimRequest request) {

@@ -4,6 +4,9 @@ import lk.ijse.drras.dto.DisasterZoneDTO;
 import lk.ijse.drras.dto.RiskOverrideDTO;
 import lk.ijse.drras.dto.ZoneRiskEventDTO;
 
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -17,7 +20,11 @@ public interface DisasterZoneService {
 
     List<DisasterZoneDTO> getAllDisasterZones();
 
+    PageResponse<DisasterZoneDTO> pageDisasterZones(Pageable pageable);
+
     List<DisasterZoneDTO> getActiveDisasterZones();
+
+    PageResponse<DisasterZoneDTO> pageActiveDisasterZones(Pageable pageable);
 
     List<DisasterZoneDTO> getHighRiskZones();
 

@@ -1,9 +1,15 @@
 package lk.ijse.drras.service.impl;
 
 import lk.ijse.drras.dto.ReservationRequestDTO;
+import lk.ijse.drras.dto.ResourceMovementDTO;
 import lk.ijse.drras.dto.ResourceReservationDTO;
+import lk.ijse.drras.dto.StockReconciliationDTO;
+import lk.ijse.drras.dto.StockTransferDTO;
 import lk.ijse.drras.entity.Inventory;
+import lk.ijse.drras.entity.Resource;
+import lk.ijse.drras.entity.ResourceMovement;
 import lk.ijse.drras.entity.ResourceReservation;
+import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.enums.MovementType;
 import lk.ijse.drras.enums.RequestStatus;
@@ -22,13 +28,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,8 +48,10 @@ class InventoryStockServiceImplTest {
     @Mock private VictimRequestRepository victimRequestRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
     @Mock private ResourceMovementRepository resourceMovementRepository;
+    @Mock private ActingUser actingUser;
 
     private InventoryStockServiceImpl service;
+    private User actor;
 
     private final UUID inventoryId = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private final UUID requestId = UUID.fromString("22222222-2222-2222-2222-222222222222");
@@ -48,13 +59,17 @@ class InventoryStockServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        actor = new User();
+        actor.setId(UUID.fromString("55555555-5555-5555-5555-555555555555"));
         service = new InventoryStockServiceImpl(
                 inventoryRepository,
                 victimRequestRepository,
                 resourceReservationRepository,
                 resourceMovementRepository,
-                new StockLedger(resourceMovementRepository)
+                new StockLedger(resourceMovementRepository),
+                actingUser
         );
+        lenient().when(actingUser.require()).thenReturn(actor);
     }
 
     @Test
@@ -83,6 +98,9 @@ class InventoryStockServiceImplTest {
         assertThat(movement.getValue().getQuantity()).isEqualTo(4);
         assertThat(movement.getValue().getQuantityAvailableAfter()).isEqualTo(10);
         assertThat(movement.getValue().getQuantityReservedAfter()).isEqualTo(4);
+        assertThat(movement.getValue().getActor()).isSameAs(actor);
+        assertThat(movement.getValue().getReason()).isEqualTo("Stock reserved");
+        assertThat(movement.getValue().getTransferId()).isNull();
     }
 
     @Test
@@ -270,6 +288,112 @@ class InventoryStockServiceImplTest {
                 .hasMessage("Inventory not found");
     }
 
+    @Test
+    void transferLinksBothSidesAtomicallyAndRejectsADifferentResource() {
+        UUID destinationId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+        Resource water = resource();
+        Inventory source = inventory(10, 4);
+        source.setResource(water);
+        Inventory destination = inventory(1, 0);
+        destination.setId(destinationId);
+        destination.setResource(water);
+        when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(source));
+        when(inventoryRepository.findByIdForUpdate(destinationId)).thenReturn(Optional.of(destination));
+
+        StockTransferDTO transferred = service.transfer(inventoryId, destinationId, 3, "Move to the clinic");
+
+        assertThat(transferred.getTransferId()).isNotNull();
+        assertThat(transferred.getSource().getMovementType()).isEqualTo(MovementType.TRANSFER_OUT);
+        assertThat(transferred.getDestination().getMovementType()).isEqualTo(MovementType.TRANSFER_IN);
+        assertThat(transferred.getSource().getTransferId()).isEqualTo(transferred.getTransferId().toString());
+        assertThat(transferred.getDestination().getTransferId()).isEqualTo(transferred.getTransferId().toString());
+        assertThat(transferred.getSource().getActorId()).isEqualTo(actor.getId().toString());
+        assertThat(transferred.getSource().getReason()).isEqualTo("Move to the clinic");
+        assertThat(source.getQuantityAvailable()).isEqualTo(7);
+        assertThat(source.getQuantityReserved()).isEqualTo(4);
+        assertThat(destination.getQuantityAvailable()).isEqualTo(4);
+        assertThat(destination.getQuantityReserved()).isZero();
+
+        ArgumentCaptor<ResourceMovement> movements = ArgumentCaptor.forClass(ResourceMovement.class);
+        verify(resourceMovementRepository, times(2)).save(movements.capture());
+        assertThat(movements.getAllValues()).extracting(ResourceMovement::getTransferId)
+                .containsOnly(transferred.getTransferId());
+
+        Resource other = resource();
+        other.setId(UUID.fromString("77777777-7777-7777-7777-777777777777"));
+        destination.setResource(other);
+        assertThatThrownBy(() -> service.transfer(inventoryId, destinationId, 1, "Wrong resource"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Stock can only be transferred between records of the same resource");
+
+        source.setQuantityAvailable(10);
+        source.setQuantityReserved(8);
+        destination.setResource(water);
+        assertThatThrownBy(() -> service.transfer(inventoryId, destinationId, 3, "Too much"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Insufficient stock");
+        assertThatThrownBy(() -> service.transfer(inventoryId, inventoryId, 1, "Same row"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Source and destination inventory must differ");
+    }
+
+    @Test
+    void returnRestoresOnlyDeliveredStockThatHasNotAlreadyComeBack() {
+        Inventory inventory = inventory(0, 0);
+        ResourceReservation reservation = reservation(inventory, request(RequestStatus.COMPLETED), ReservationStatus.ALLOCATED, 5);
+        stubLocked(inventory, reservation);
+        ResourceMovement allocated = movement(MovementType.ALLOCATE, 5);
+        when(resourceMovementRepository.findByReservation_IdOrderByCreatedAtAscIdAsc(reservationId))
+                .thenReturn(List.of(allocated));
+
+        ResourceMovementDTO returned = service.returnDelivered(reservationId, 2, "Unopened packs");
+
+        assertThat(returned.getMovementType()).isEqualTo(MovementType.RETURN);
+        assertThat(returned.getQuantity()).isEqualTo(2);
+        assertThat(returned.getActorId()).isEqualTo(actor.getId().toString());
+        assertThat(returned.getReason()).isEqualTo("Unopened packs");
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(2);
+        assertThat(inventory.getQuantityReserved()).isZero();
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ALLOCATED);
+
+        ResourceMovement already = movement(MovementType.RETURN, 2);
+        when(resourceMovementRepository.findByReservation_IdOrderByCreatedAtAscIdAsc(reservationId))
+                .thenReturn(List.of(allocated, already));
+        assertThatThrownBy(() -> service.returnDelivered(reservationId, 4, "Too many"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Return quantity exceeds delivered stock");
+
+        reservation.setStatus(ReservationStatus.ACTIVE);
+        assertThatThrownBy(() -> service.returnDelivered(reservationId, 1, "Still held"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Only delivered stock can be returned");
+    }
+
+    @Test
+    void reconciliationReportsALedgerMismatchWithoutChangingStock() {
+        Inventory inventory = inventory(10, 0);
+        when(inventoryRepository.findById(inventoryId)).thenReturn(Optional.of(inventory));
+        ResourceMovement receipt = movement(MovementType.RECEIPT, 10);
+        receipt.setQuantityAvailableAfter(10);
+        receipt.setQuantityReservedAfter(0);
+        when(resourceMovementRepository.findByInventory_IdOrderByCreatedAtAscIdAsc(inventoryId))
+                .thenReturn(List.of(receipt));
+
+        StockReconciliationDTO matched = service.reconcile(inventoryId);
+
+        assertThat(matched.isConsistent()).isTrue();
+        assertThat(matched.getLedgerOnHandQuantity()).isEqualTo(10);
+        assertThat(matched.getFinding()).isEqualTo("Inventory quantities match the ledger");
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(10);
+
+        inventory.setQuantityAvailable(7);
+        StockReconciliationDTO drifted = service.reconcile(inventoryId);
+        assertThat(drifted.isConsistent()).isFalse();
+        assertThat(drifted.getFinding()).isEqualTo("Inventory quantities do not match the ledger");
+        assertThat(inventory.getQuantityAvailable()).isEqualTo(7);
+        verify(inventoryRepository, never()).save(any());
+    }
+
     private void stubLocked(Inventory inventory, ResourceReservation reservation) {
         when(resourceReservationRepository.findInventoryIdById(reservationId)).thenReturn(Optional.of(inventoryId));
         when(inventoryRepository.findByIdForUpdate(inventoryId)).thenReturn(Optional.of(inventory));
@@ -289,6 +413,20 @@ class InventoryStockServiceImplTest {
         inventory.setQuantityAvailable(available);
         inventory.setQuantityReserved(reserved);
         return inventory;
+    }
+
+    private Resource resource() {
+        Resource resource = new Resource();
+        resource.setId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+        return resource;
+    }
+
+    private ResourceMovement movement(MovementType type, int quantity) {
+        ResourceMovement movement = new ResourceMovement();
+        movement.setMovementType(type);
+        movement.setQuantity(quantity);
+        movement.setInventory(inventory(0, 0));
+        return movement;
     }
 
     private VictimRequest request(RequestStatus status) {

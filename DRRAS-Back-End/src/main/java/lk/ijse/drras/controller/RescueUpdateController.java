@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/rescue-updates")
@@ -65,10 +66,14 @@ public class RescueUpdateController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllRescueUpdates() {
-
-        return ResponseEntity.ok(
-                rescueUpdateService.getAllRescueUpdates()
-        );
+    public ResponseEntity<?> getAllRescueUpdates(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        if (!lk.ijse.drras.util.PageRequests.requested(page, size)) {
+            return ResponseEntity.ok(rescueUpdateService.getAllRescueUpdates());
+        }
+        return ResponseEntity.ok(rescueUpdateService.pageRescueUpdates(
+                lk.ijse.drras.util.PageRequests.of(page, size, sort, lk.ijse.drras.util.SortFields.RESCUE_UPDATE, lk.ijse.drras.util.SortFields.CREATED)));
     }
 }

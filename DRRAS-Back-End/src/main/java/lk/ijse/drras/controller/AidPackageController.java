@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/aid-packages")
@@ -68,17 +70,17 @@ public class AidPackageController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<AidPackageDTO>>> getAllAidPackages() {
-
-        List<AidPackageDTO> list = aidPackageService.getAllAidPackages();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Aid packages retrieved successfully",
-                        list
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllAidPackages(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Aid packages retrieved successfully",
+                Pages.list(page, size, sort, SortFields.AID_PACKAGE, SortFields.ID,
+                        aidPackageService::getAllAidPackages,
+                        aidPackageService::pageAidPackages)
+        ));
     }
 
     //Delete

@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -83,6 +86,12 @@ public class DonorServiceImpl implements DonorService {
                 .stream()
                 .map(donor -> modelMapper.map(donor, DonorDTO.class))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DonorDTO> pageDonors(Pageable pageable) {
+        return PageResponse.of(donorRepository.findAll(pageable), donor -> modelMapper.map(donor, DonorDTO.class));
     }
 
     //Delete donor

@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("9");
-        assertThat(current.getDescription()).isEqualTo("geographical locations");
+        assertThat(current.getVersion().getVersion()).isEqualTo("10");
+        assertThat(current.getDescription()).isEqualTo("stock accountability");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())
@@ -59,6 +59,9 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
             assertThat(nullable(connection, "victim_request_event", "actor_id")).isEqualTo("YES");
             assertThat(nullable(connection, "geo_location_event", "actor_id")).isEqualTo("NO");
             assertThat(nullable(connection, "zone_risk_event", "actor_id")).isEqualTo("NO");
+            assertThat(nullable(connection, "resource_movement", "actor_id")).isEqualTo("YES");
+            assertThat(nullable(connection, "resource_movement", "reason")).isEqualTo("YES");
+            assertThat(nullable(connection, "resource_movement", "transfer_id")).isEqualTo("YES");
             assertThat(count(connection, "SELECT COUNT(*) FROM users")).isZero();
         }
     }

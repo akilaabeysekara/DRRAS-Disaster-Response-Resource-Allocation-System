@@ -5,10 +5,16 @@ import lk.ijse.drras.dto.InventoryDTO;
 import lk.ijse.drras.dto.ReservationRequestDTO;
 import lk.ijse.drras.dto.ResourceMovementDTO;
 import lk.ijse.drras.dto.ResourceReservationDTO;
+import lk.ijse.drras.dto.StockAdjustmentDTO;
 import lk.ijse.drras.dto.StockReceiptDTO;
+import lk.ijse.drras.dto.StockReconciliationDTO;
+import lk.ijse.drras.dto.StockReturnRequestDTO;
+import lk.ijse.drras.dto.StockTransferDTO;
+import lk.ijse.drras.dto.StockTransferRequestDTO;
 import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -97,14 +104,73 @@ public class InventoryStockController {
     }
 
     @GetMapping("/{inventoryId}/movements")
-    public ResponseEntity<APIResponse<List<ResourceMovementDTO>>> getMovements(@PathVariable UUID inventoryId) {
+    public ResponseEntity<APIResponse<?>> getMovements(
+            @PathVariable UUID inventoryId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Stock movements retrieved successfully",
-                        inventoryStockService.getMovements(inventoryId)
+                        Pages.list(page, size, sort, SortFields.MOVEMENT, SortFields.CREATED,
+                                () -> inventoryStockService.getMovements(inventoryId),
+                                pageable -> inventoryStockService.pageMovements(inventoryId, pageable))
                 )
         );
+    }
+
+    @PostMapping("/transfers")
+    public ResponseEntity<APIResponse<StockTransferDTO>> transfer(@Valid @RequestBody StockTransferRequestDTO request) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Stock transferred successfully",
+                inventoryStockService.transfer(
+                        request.getSourceInventoryId(),
+                        request.getDestinationInventoryId(),
+                        request.getQuantity(),
+                        request.getReason())
+        ));
+    }
+
+    @GetMapping("/transfers/{transferId}")
+    public ResponseEntity<APIResponse<List<ResourceMovementDTO>>> getTransfer(@PathVariable UUID transferId) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Stock transfer retrieved successfully",
+                inventoryStockService.getTransfer(transferId)
+        ));
+    }
+
+    @PostMapping("/reservations/{reservationId}/returns")
+    public ResponseEntity<APIResponse<ResourceMovementDTO>> returnDelivered(
+            @PathVariable UUID reservationId,
+            @Valid @RequestBody StockReturnRequestDTO request) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Delivered stock returned successfully",
+                inventoryStockService.returnDelivered(reservationId, request.getQuantity(), request.getReason())
+        ));
+    }
+
+    @PostMapping("/{inventoryId}/adjustments")
+    public ResponseEntity<APIResponse<InventoryDTO>> adjust(
+            @PathVariable UUID inventoryId,
+            @Valid @RequestBody StockAdjustmentDTO request) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Stock adjusted successfully",
+                inventoryService.adjust(inventoryId, request.getQuantityOnHand(), request.getReason())
+        ));
+    }
+
+    @GetMapping("/{inventoryId}/reconciliation")
+    public ResponseEntity<APIResponse<StockReconciliationDTO>> reconcile(@PathVariable UUID inventoryId) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Stock reconciliation retrieved successfully",
+                inventoryStockService.reconcile(inventoryId)
+        ));
     }
 }

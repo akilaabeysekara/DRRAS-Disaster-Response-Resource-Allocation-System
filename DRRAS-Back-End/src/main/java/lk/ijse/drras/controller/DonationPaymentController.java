@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/donation-payments")
@@ -63,15 +65,17 @@ public class DonationPaymentController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<DonationPaymentDTO>>> getAllPayments() {
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Payments retrieved successfully",
-                        paymentService.getAllPayments()
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllPayments(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Payments retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DONATION_PAYMENT, SortFields.ID,
+                        paymentService::getAllPayments,
+                        paymentService::pagePayments)
+        ));
     }
 
     //Delete

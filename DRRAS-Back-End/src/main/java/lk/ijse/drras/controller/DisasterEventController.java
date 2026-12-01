@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/disaster-events")
@@ -79,32 +81,32 @@ public class DisasterEventController {
 
     //Get all disaster events
     @GetMapping
-    public ResponseEntity<APIResponse<List<DisasterEventDTO>>> getAllDisasterEvents() {
-
-        List<DisasterEventDTO> disasterEvents = disasterEventService.getAllDisasterEvents();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Disaster events retrieved successfully",
-                        disasterEvents
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllDisasterEvents(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Disaster events retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DISASTER_EVENT, SortFields.ID,
+                        disasterEventService::getAllDisasterEvents,
+                        disasterEventService::pageDisasterEvents)
+        ));
     }
 
     //Get active disaster events
     @GetMapping("/active")
-    public ResponseEntity<APIResponse<List<DisasterEventDTO>>> getActiveDisasterEvents() {
-
-        List<DisasterEventDTO> activeDisasterEvents = disasterEventService.getActiveDisasterEvents();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Active disaster events retrieved successfully",
-                        activeDisasterEvents
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getActiveDisasterEvents(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Active disaster events retrieved successfully",
+                Pages.list(page, size, sort, SortFields.DISASTER_EVENT, SortFields.START,
+                        disasterEventService::getActiveDisasterEvents,
+                        disasterEventService::pageActiveDisasterEvents)
+        ));
     }
 
     //Delete disaster event

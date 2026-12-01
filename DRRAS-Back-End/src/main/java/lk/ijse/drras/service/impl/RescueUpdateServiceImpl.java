@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -88,6 +90,16 @@ public class RescueUpdateServiceImpl implements RescueUpdateService {
                     return dto;
                 })
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RescueUpdateDTO> pageRescueUpdates(Pageable pageable) {
+        return PageResponse.of(rescueUpdateRepository.findAll(pageable), rescueUpdate -> {
+            RescueUpdateDTO dto = modelMapper.map(rescueUpdate, RescueUpdateDTO.class);
+            dto.setRescueMissionId(rescueUpdate.getRescueMission().getId().toString());
+            return dto;
+        });
     }
 
     @Override

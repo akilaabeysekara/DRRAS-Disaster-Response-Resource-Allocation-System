@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/rescue-missions")
@@ -60,10 +61,14 @@ public class RescueMissionController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllRescueMissions() {
-
-        return ResponseEntity.ok(
-                rescueMissionService.getAllRescueMissions()
-        );
+    public ResponseEntity<?> getAllRescueMissions(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        if (!lk.ijse.drras.util.PageRequests.requested(page, size)) {
+            return ResponseEntity.ok(rescueMissionService.getAllRescueMissions());
+        }
+        return ResponseEntity.ok(rescueMissionService.pageRescueMissions(
+                lk.ijse.drras.util.PageRequests.of(page, size, sort, lk.ijse.drras.util.SortFields.RESCUE_MISSION, lk.ijse.drras.util.SortFields.ID)));
     }
 }

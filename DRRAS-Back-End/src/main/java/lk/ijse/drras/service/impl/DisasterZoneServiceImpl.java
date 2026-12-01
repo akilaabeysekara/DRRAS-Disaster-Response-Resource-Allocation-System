@@ -20,6 +20,8 @@ import lk.ijse.drras.repository.DisasterZoneRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.ZoneRiskEventRepository;
 import lk.ijse.drras.service.DisasterZoneService;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.geo.PolygonValidator;
 import lombok.RequiredArgsConstructor;
@@ -114,11 +116,26 @@ public class DisasterZoneServiceImpl implements DisasterZoneService {
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponse<DisasterZoneDTO> pageDisasterZones(Pageable pageable) {
+        return PageResponse.of(disasterZoneRepository.findAll(pageable), this::toDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DisasterZoneDTO> getActiveDisasterZones() {
         return disasterZoneRepository.findByDisasterEvent_StatusIn(ACTIVE_STATUSES)
                 .stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DisasterZoneDTO> pageActiveDisasterZones(Pageable pageable) {
+        return PageResponse.of(
+                disasterZoneRepository.pageByDisasterEventStatusIn(ACTIVE_STATUSES, pageable),
+                this::toDto
+        );
     }
 
     @Override

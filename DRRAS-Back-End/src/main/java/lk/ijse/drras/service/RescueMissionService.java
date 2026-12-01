@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.RescueMissionDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface RescueMissionService {
 
@@ -16,4 +18,6 @@ public interface RescueMissionService {
     RescueMissionDTO getSelectedRescueMission(UUID id);
 
     List<RescueMissionDTO> getAllRescueMissions();
+
+    PageResponse<RescueMissionDTO> pageRescueMissions(Pageable pageable);
 }

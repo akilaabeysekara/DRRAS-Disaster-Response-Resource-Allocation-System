@@ -14,6 +14,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -93,6 +96,12 @@ public class DamageReportImpl implements DamageReportService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<DamageReportDTO> pageDamageReports(Pageable pageable) {
+        return PageResponse.of(damageReportRepository.findAll(pageable), this::convertToDTO);
     }
 
     //Delete damage report

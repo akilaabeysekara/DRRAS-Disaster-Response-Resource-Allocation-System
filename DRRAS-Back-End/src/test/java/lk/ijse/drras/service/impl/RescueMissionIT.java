@@ -389,6 +389,9 @@ class RescueMissionIT extends MySqlIntegrationTest {
                 entityManager.createQuery("update VictimRequestEvent e set e.actor = null where e.actor.id = :id")
                         .setParameter("id", officer.getId())
                         .executeUpdate();
+                entityManager.createQuery("update ResourceMovement m set m.actor = null where m.actor.id = :id")
+                        .setParameter("id", officer.getId())
+                        .executeUpdate();
                 entityManager.clear();
                 userRepository.deleteById(officer.getId());
             });

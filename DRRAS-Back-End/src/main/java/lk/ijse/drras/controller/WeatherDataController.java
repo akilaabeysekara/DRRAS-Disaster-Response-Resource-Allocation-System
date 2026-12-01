@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/weather-data")
@@ -65,10 +66,14 @@ public class WeatherDataController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getAllWeatherData() {
-
-        return ResponseEntity.ok(
-                weatherDataService.getAllWeatherData()
-        );
+    public ResponseEntity<?> getAllWeatherData(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        if (!lk.ijse.drras.util.PageRequests.requested(page, size)) {
+            return ResponseEntity.ok(weatherDataService.getAllWeatherData());
+        }
+        return ResponseEntity.ok(weatherDataService.pageWeatherData(
+                lk.ijse.drras.util.PageRequests.of(page, size, sort, lk.ijse.drras.util.SortFields.WEATHER, lk.ijse.drras.util.SortFields.ID)));
     }
 }

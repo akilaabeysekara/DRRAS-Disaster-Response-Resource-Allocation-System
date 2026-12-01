@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.SortFields;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/resources")
@@ -70,17 +72,17 @@ public class ResourceController {
 
     //Get all resources
     @GetMapping
-    public ResponseEntity<APIResponse<List<ResourceDTO>>> getAllResources() {
-
-        List<ResourceDTO> resources = resourceService.getAllResources();
-
-        return ResponseEntity.ok(
-                new APIResponse<>(
-                        HttpStatus.OK.value(),
-                        "Resources retrieved successfully",
-                        resources
-                )
-        );
+    public ResponseEntity<APIResponse<?>> getAllResources(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Resources retrieved successfully",
+                Pages.list(page, size, sort, SortFields.RESOURCE, SortFields.ID,
+                        resourceService::getAllResources,
+                        resourceService::pageResources)
+        ));
     }
 
     //Delete resource

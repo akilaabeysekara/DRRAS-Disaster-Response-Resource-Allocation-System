@@ -7,6 +7,7 @@ import lk.ijse.drras.service.GeoMapService;
 import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.geo.GeoQueryLimits;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -78,13 +79,19 @@ public class InventoryController {
     }
 
     @GetMapping("/low-stock")
-    public ResponseEntity<APIResponse<List<InventoryDTO>>> getLowStock(@RequestParam Integer threshold) {
+    public ResponseEntity<APIResponse<?>> getLowStock(
+            @RequestParam Integer threshold,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Low-stock inventory retrieved successfully",
-                        inventoryService.getLowStock(threshold)
+                        Pages.list(page, size, sort, SortFields.INVENTORY, SortFields.ID,
+                                () -> inventoryService.getLowStock(threshold),
+                                pageable -> inventoryService.pageLowStock(threshold, pageable))
                 )
         );
     }
@@ -104,14 +111,19 @@ public class InventoryController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<List<InventoryDTO>>> getAllInventory(
-            @RequestParam(required = false) UUID resourceId) {
+    public ResponseEntity<APIResponse<?>> getAllInventory(
+            @RequestParam(required = false) UUID resourceId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Inventory list retrieved successfully",
-                        inventoryService.getAllInventory(resourceId)
+                        Pages.list(page, size, sort, SortFields.INVENTORY, SortFields.ID,
+                                () -> inventoryService.getAllInventory(resourceId),
+                                pageable -> inventoryService.pageInventory(resourceId, pageable))
                 )
         );
     }

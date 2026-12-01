@@ -28,6 +28,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -212,6 +214,20 @@ public class ShelterResidentServiceImpl implements ShelterResidentService {
                 .stream()
                 .map(this::toDto)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ShelterResidentDTO> pageSearch(
+            UUID shelterId,
+            UUID victimRequestId,
+            Boolean activeOnly,
+            Pageable pageable
+    ) {
+        return PageResponse.of(
+                shelterResidentRepository.search(shelterId, victimRequestId, Boolean.TRUE.equals(activeOnly), pageable),
+                this::toDto
+        );
     }
 
     @Override

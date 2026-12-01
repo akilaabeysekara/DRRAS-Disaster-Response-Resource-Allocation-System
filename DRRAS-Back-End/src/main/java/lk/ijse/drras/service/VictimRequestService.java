@@ -4,6 +4,9 @@ import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.VictimRequestEventDTO;
 
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +21,8 @@ public interface VictimRequestService {
     VictimRequestDTO getVictimRequestById(UUID id);
 
     List<VictimRequestDTO> getAllVictimRequests();
+
+    PageResponse<VictimRequestDTO> pageVictimRequests(Pageable pageable);
 
     List<VictimRequestDTO> getOpenVictimRequestsByPriority();
 

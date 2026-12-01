@@ -4,6 +4,8 @@ import lk.ijse.drras.dto.DamageReportDTO;
 
 import java.util.List;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface DamageReportService {
 
@@ -14,6 +16,8 @@ public interface DamageReportService {
     DamageReportDTO getDamageReportById(UUID id);
 
     List<DamageReportDTO> getAllDamageReports();
+
+    PageResponse<DamageReportDTO> pageDamageReports(Pageable pageable);
 
     void deleteDamageReport(UUID id);
 }

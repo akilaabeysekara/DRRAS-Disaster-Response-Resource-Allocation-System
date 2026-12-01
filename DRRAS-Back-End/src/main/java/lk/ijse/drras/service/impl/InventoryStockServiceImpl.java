@@ -3,7 +3,10 @@ package lk.ijse.drras.service.impl;
 import lk.ijse.drras.dto.ReservationRequestDTO;
 import lk.ijse.drras.dto.ResourceMovementDTO;
 import lk.ijse.drras.dto.ResourceReservationDTO;
+import lk.ijse.drras.dto.StockReconciliationDTO;
+import lk.ijse.drras.dto.StockTransferDTO;
 import lk.ijse.drras.entity.Inventory;
+import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.entity.ResourceMovement;
 import lk.ijse.drras.entity.ResourceReservation;
 import lk.ijse.drras.entity.VictimRequest;
@@ -16,7 +19,9 @@ import lk.ijse.drras.repository.ResourceMovementRepository;
 import lk.ijse.drras.repository.ResourceReservationRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.InventoryStockService;
+import lk.ijse.drras.util.PageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +37,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     private final ResourceReservationRepository resourceReservationRepository;
     private final ResourceMovementRepository resourceMovementRepository;
     private final StockLedger stockLedger;
+    private final ActingUser actingUser;
 
     // Hold free stock for an open victim request. On-hand quantity stays unchanged.
     @Override
@@ -62,7 +68,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         reservation.setStatus(ReservationStatus.ACTIVE);
         ResourceReservation saved = resourceReservationRepository.save(reservation);
 
-        stockLedger.record(inventory, saved, victimRequest, MovementType.RESERVE, quantity);
+        record(inventory, saved, victimRequest, MovementType.RESERVE, quantity, StockReasons.RESERVE, null);
         return toReservationDto(saved, inventory);
     }
 
@@ -71,7 +77,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     @Transactional
     public ResourceReservationDTO allocate(UUID reservationId) {
         LockedReservation locked = lockedReservation(reservationId);
-        applySettlement(locked, locked.reservation().getQuantity(), 0, 0);
+        applySettlement(locked, locked.reservation().getQuantity(), 0, 0, null);
         return toReservationDto(locked.reservation(), locked.inventory());
     }
 
@@ -79,10 +85,28 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     @Override
     @Transactional
     public void settleReservation(UUID reservationId, int delivered, int returned, int writtenOff) {
-        applySettlement(lockedReservation(reservationId), delivered, returned, writtenOff);
+        settleReservation(reservationId, delivered, returned, writtenOff, null);
     }
 
-    private void applySettlement(LockedReservation locked, int delivered, int returned, int writtenOff) {
+    @Override
+    @Transactional
+    public void settleReservation(
+            UUID reservationId,
+            int delivered,
+            int returned,
+            int writtenOff,
+            String writeOffReason
+    ) {
+        applySettlement(lockedReservation(reservationId), delivered, returned, writtenOff, writeOffReason);
+    }
+
+    private void applySettlement(
+            LockedReservation locked,
+            int delivered,
+            int returned,
+            int writtenOff,
+            String writeOffReason
+    ) {
         ResourceReservation reservation = locked.reservation();
         Inventory inventory = locked.inventory();
         if (reservation.getStatus() != ReservationStatus.ACTIVE) {
@@ -103,16 +127,22 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         if (delivered > 0) {
             inventory.setQuantityAvailable(inventory.getQuantityAvailable() - delivered);
             inventory.setQuantityReserved(reserved(inventory) - delivered);
-            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.ALLOCATE, delivered);
+            record(inventory, reservation, reservation.getVictimRequest(),
+                    MovementType.ALLOCATE, delivered, StockReasons.ALLOCATE, null);
         }
         if (returned > 0) {
             inventory.setQuantityReserved(reserved(inventory) - returned);
-            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.RELEASE, returned);
+            record(inventory, reservation, reservation.getVictimRequest(),
+                    MovementType.RELEASE, returned, StockReasons.RELEASE, null);
         }
         if (writtenOff > 0) {
             inventory.setQuantityAvailable(inventory.getQuantityAvailable() - writtenOff);
             inventory.setQuantityReserved(reserved(inventory) - writtenOff);
-            stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.WRITE_OFF, writtenOff);
+            String reason = writeOffReason == null || writeOffReason.isBlank()
+                    ? StockReasons.WRITE_OFF
+                    : writeOffReason.trim();
+            record(inventory, reservation, reservation.getVictimRequest(),
+                    MovementType.WRITE_OFF, writtenOff, reason, null);
         }
         reservation.setStatus(ReservationStatus.ALLOCATED);
         inventoryRepository.save(inventory);
@@ -141,7 +171,8 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         inventoryRepository.save(inventory);
         resourceReservationRepository.save(reservation);
 
-        stockLedger.record(inventory, reservation, reservation.getVictimRequest(), MovementType.RELEASE, quantity);
+        record(inventory, reservation, reservation.getVictimRequest(),
+                MovementType.RELEASE, quantity, StockReasons.RELEASE, null);
         return toReservationDto(reservation, inventory);
     }
 
@@ -166,6 +197,18 @@ public class InventoryStockServiceImpl implements InventoryStockService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ResourceMovementDTO> pageMovements(UUID inventoryId, Pageable pageable) {
+        if (!inventoryRepository.existsById(inventoryId)) {
+            throw new ResourceNotFoundException("Inventory not found");
+        }
+        return PageResponse.of(
+                resourceMovementRepository.findByInventory_Id(inventoryId, pageable),
+                this::toMovementDto
+        );
+    }
+
+    @Override
     @Transactional
     public void receive(UUID inventoryId, int quantity) {
         if (quantity <= 0) {
@@ -174,7 +217,143 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         Inventory inventory = lockedInventory(inventoryId);
         inventory.setQuantityAvailable(inventory.getQuantityAvailable() + quantity);
         inventoryRepository.save(inventory);
-        stockLedger.record(inventory, null, null, MovementType.RECEIPT, quantity);
+        record(inventory, null, null, MovementType.RECEIPT, quantity, StockReasons.RECEIPT, null);
+    }
+
+    @Override
+    @Transactional
+    public StockTransferDTO transfer(
+            UUID sourceInventoryId,
+            UUID destinationInventoryId,
+            int quantity,
+            String reason
+    ) {
+        if (sourceInventoryId == null || destinationInventoryId == null) {
+            throw new CustomException("Source and destination inventory are required");
+        }
+        if (sourceInventoryId.equals(destinationInventoryId)) {
+            throw new CustomException("Source and destination inventory must differ");
+        }
+        if (quantity <= 0) {
+            throw new CustomException("Transfer quantity must be positive");
+        }
+        String storedReason = StockLedger.requiredReason(reason);
+
+        UUID firstId = sourceInventoryId.compareTo(destinationInventoryId) < 0
+                ? sourceInventoryId
+                : destinationInventoryId;
+        UUID secondId = firstId.equals(sourceInventoryId) ? destinationInventoryId : sourceInventoryId;
+        Inventory first = lockedInventory(firstId);
+        Inventory second = lockedInventory(secondId);
+        Inventory source = sourceInventoryId.equals(firstId) ? first : second;
+        Inventory destination = destinationInventoryId.equals(firstId) ? first : second;
+
+        if (!sameResource(source, destination)) {
+            throw new CustomException("Stock can only be transferred between records of the same resource");
+        }
+        if (quantity > freeStock(source)) {
+            throw new CustomException("Insufficient stock");
+        }
+
+        source.setQuantityAvailable(source.getQuantityAvailable() - quantity);
+        destination.setQuantityAvailable(destination.getQuantityAvailable() + quantity);
+        inventoryRepository.save(source);
+        inventoryRepository.save(destination);
+
+        UUID transferId = UUID.randomUUID();
+        ResourceMovement outgoing = record(
+                source, null, null, MovementType.TRANSFER_OUT, quantity, storedReason, transferId);
+        ResourceMovement incoming = record(
+                destination, null, null, MovementType.TRANSFER_IN, quantity, storedReason, transferId);
+
+        StockTransferDTO dto = new StockTransferDTO();
+        dto.setTransferId(transferId);
+        dto.setSource(toMovementDto(outgoing));
+        dto.setDestination(toMovementDto(incoming));
+        return dto;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ResourceMovementDTO> getTransfer(UUID transferId) {
+        List<ResourceMovement> movements = resourceMovementRepository.findByTransferIdOrderByCreatedAtAscIdAsc(transferId);
+        if (movements.isEmpty()) {
+            throw new ResourceNotFoundException("Transfer not found");
+        }
+        return movements.stream().map(this::toMovementDto).toList();
+    }
+
+    @Override
+    @Transactional
+    public ResourceMovementDTO returnDelivered(UUID reservationId, int quantity, String reason) {
+        if (quantity <= 0) {
+            throw new CustomException("Return quantity must be positive");
+        }
+        String storedReason = StockLedger.requiredReason(reason);
+        LockedReservation locked = lockedReservation(reservationId);
+        ResourceReservation reservation = locked.reservation();
+        Inventory inventory = locked.inventory();
+        if (reservation.getStatus() != ReservationStatus.ALLOCATED) {
+            throw new CustomException("Only delivered stock can be returned");
+        }
+        int remaining = deliveredRemainder(reservationId);
+        if (quantity > remaining) {
+            throw new CustomException("Return quantity exceeds delivered stock");
+        }
+        inventory.setQuantityAvailable(inventory.getQuantityAvailable() + quantity);
+        inventoryRepository.save(inventory);
+        return toMovementDto(record(inventory, reservation, reservation.getVictimRequest(),
+                MovementType.RETURN, quantity, storedReason, null));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public StockReconciliationDTO reconcile(UUID inventoryId) {
+        Inventory inventory = inventoryRepository.findById(inventoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inventory not found"));
+        List<ResourceMovement> movements =
+                resourceMovementRepository.findByInventory_IdOrderByCreatedAtAscIdAsc(inventoryId);
+        StockReconciliationDTO report = new StockReconciliationDTO();
+        report.setInventoryId(inventoryId);
+        report.setOnHandQuantity(inventory.getQuantityAvailable());
+        report.setReservedQuantity(reserved(inventory));
+        report.setMovementCount(movements.size());
+
+        if (movements.isEmpty()) {
+            boolean consistent = inventory.getQuantityAvailable() == 0 && reserved(inventory) == 0;
+            report.setConsistent(consistent);
+            report.setFinding(consistent
+                    ? "No stock and no ledger rows"
+                    : "Inventory has stock but no ledger rows");
+            return report;
+        }
+
+        int onHand = 0;
+        int reserved = 0;
+        for (ResourceMovement movement : movements) {
+            int[] next = expectedBalances(onHand, reserved, movement);
+            if (next == null
+                    || next[0] != movement.getQuantityAvailableAfter()
+                    || next[1] != movement.getQuantityReservedAfter()
+                    || next[0] < 0
+                    || next[1] < 0
+                    || next[1] > next[0]) {
+                report.setConsistent(false);
+                report.setFinding("Ledger row does not follow the previous balance");
+                return report;
+            }
+            onHand = next[0];
+            reserved = next[1];
+        }
+
+        report.setLedgerOnHandQuantity(onHand);
+        report.setLedgerReservedQuantity(reserved);
+        boolean consistent = onHand == inventory.getQuantityAvailable() && reserved == reserved(inventory);
+        report.setConsistent(consistent);
+        report.setFinding(consistent
+                ? "Inventory quantities match the ledger"
+                : "Inventory quantities do not match the ledger");
+        return report;
     }
 
     private LockedReservation lockedReservation(UUID reservationId) {
@@ -184,6 +363,81 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         ResourceReservation reservation = resourceReservationRepository.findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation not found"));
         return new LockedReservation(inventory, reservation);
+    }
+
+    private ResourceMovement record(
+            Inventory inventory,
+            ResourceReservation reservation,
+            VictimRequest victimRequest,
+            MovementType movementType,
+            int quantity,
+            String reason,
+            UUID transferId
+    ) {
+        return stockLedger.record(
+                inventory,
+                reservation,
+                victimRequest,
+                movementType,
+                quantity,
+                actingUser.require(),
+                reason,
+                transferId
+        );
+    }
+
+    private int deliveredRemainder(UUID reservationId) {
+        int delivered = 0;
+        int returned = 0;
+        for (ResourceMovement movement : resourceMovementRepository
+                .findByReservation_IdOrderByCreatedAtAscIdAsc(reservationId)) {
+            if (movement.getMovementType() == MovementType.ALLOCATE) {
+                delivered += movement.getQuantity();
+            } else if (movement.getMovementType() == MovementType.RETURN) {
+                returned += movement.getQuantity();
+            }
+        }
+        return delivered - returned;
+    }
+
+    private static boolean sameResource(Inventory source, Inventory destination) {
+        Resource sourceResource = source.getResource();
+        Resource destinationResource = destination.getResource();
+        return sourceResource != null
+                && destinationResource != null
+                && sourceResource.getId() != null
+                && sourceResource.getId().equals(destinationResource.getId());
+    }
+
+    private static int[] expectedBalances(int onHand, int reserved, ResourceMovement movement) {
+        int quantity = movement.getQuantity() == null ? 0 : movement.getQuantity();
+        MovementType type = movement.getMovementType();
+        if (type == null) {
+            return null;
+        }
+        int nextOnHand = onHand;
+        int nextReserved = reserved;
+        switch (type) {
+            case RECEIPT, TRANSFER_IN, RETURN -> nextOnHand += quantity;
+            case RESERVE -> nextReserved += quantity;
+            case RELEASE -> nextReserved -= quantity;
+            case ALLOCATE, WRITE_OFF -> {
+                nextOnHand -= quantity;
+                nextReserved -= quantity;
+            }
+            case TRANSFER_OUT -> nextOnHand -= quantity;
+            case ADJUST -> {
+                if (movement.getQuantityAvailableAfter() == null
+                        || Math.abs(movement.getQuantityAvailableAfter() - onHand) != quantity) {
+                    return null;
+                }
+                nextOnHand = movement.getQuantityAvailableAfter();
+            }
+            default -> {
+                return null;
+            }
+        }
+        return new int[]{nextOnHand, nextReserved};
     }
 
     private Inventory lockedInventory(UUID inventoryId) {
@@ -223,7 +477,7 @@ public class InventoryStockServiceImpl implements InventoryStockService {
 
     private ResourceMovementDTO toMovementDto(ResourceMovement movement) {
         ResourceMovementDTO dto = new ResourceMovementDTO();
-        dto.setId(movement.getId().toString());
+        dto.setId(movement.getId() == null ? null : movement.getId().toString());
         dto.setMovementType(movement.getMovementType());
         dto.setQuantity(movement.getQuantity());
         dto.setQuantityAvailableAfter(movement.getQuantityAvailableAfter());
@@ -231,6 +485,11 @@ public class InventoryStockServiceImpl implements InventoryStockService {
         dto.setInventoryId(movement.getInventory().getId().toString());
         dto.setVictimRequestId(movement.getVictimRequest() == null ? null : movement.getVictimRequest().getId().toString());
         dto.setReservationId(movement.getReservation() == null ? null : movement.getReservation().getId().toString());
+        dto.setActorId(movement.getActor() == null || movement.getActor().getId() == null
+                ? null
+                : movement.getActor().getId().toString());
+        dto.setReason(movement.getReason());
+        dto.setTransferId(movement.getTransferId() == null ? null : movement.getTransferId().toString());
         dto.setCreatedAt(movement.getCreatedAt());
         return dto;
     }

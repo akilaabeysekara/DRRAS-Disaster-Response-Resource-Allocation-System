@@ -60,4 +60,13 @@ public class ResourceMovement extends BaseEntity {
     @ManyToOne
     @JoinColumn
     private ResourceReservation reservation;
+
+    @ManyToOne
+    @JoinColumn(name = "actor_id")
+    private User actor;
+
+    @Column(length = 500)
+    private String reason;
+
+    private UUID transferId;
 }

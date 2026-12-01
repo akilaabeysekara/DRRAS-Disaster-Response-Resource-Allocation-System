@@ -6,6 +6,7 @@ import lk.ijse.drras.dto.PublicDonationDTO;
 import lk.ijse.drras.dto.DonationEventDTO;
 import lk.ijse.drras.service.DonationService;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -94,13 +95,18 @@ public class DonationController {
 
     //Get all
     @GetMapping
-    public ResponseEntity<APIResponse<?>> getAllDonations() {
+    public ResponseEntity<APIResponse<?>> getAllDonations(
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
 
         return ResponseEntity.ok(
                 new APIResponse<>(
                         HttpStatus.OK.value(),
                         "Donations retrieved successfully",
-                        StaffView.list(donationService.getAllDonations(), PublicDonationDTO::from)
+                        StaffView.redact(Pages.list(page, size, sort, SortFields.DONATION, SortFields.ID,
+                                donationService::getAllDonations,
+                                donationService::pageDonations), PublicDonationDTO::from)
                 )
         );
     }

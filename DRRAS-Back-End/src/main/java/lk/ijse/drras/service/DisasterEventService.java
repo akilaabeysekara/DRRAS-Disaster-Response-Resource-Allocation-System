@@ -3,6 +3,9 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.DisasterEventDTO;
 import lk.ijse.drras.dto.DisasterEventHistoryDTO;
 
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -16,7 +19,11 @@ public interface DisasterEventService {
 
     List<DisasterEventDTO> getAllDisasterEvents();
 
+    PageResponse<DisasterEventDTO> pageDisasterEvents(Pageable pageable);
+
     List<DisasterEventDTO> getActiveDisasterEvents();
+
+    PageResponse<DisasterEventDTO> pageActiveDisasterEvents(Pageable pageable);
 
     List<DisasterEventHistoryDTO> getEvents(UUID id);
 

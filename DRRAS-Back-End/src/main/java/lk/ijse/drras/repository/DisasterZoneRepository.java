@@ -3,6 +3,8 @@ package lk.ijse.drras.repository;
 import lk.ijse.drras.entity.DisasterZone;
 import lk.ijse.drras.enums.DisasterStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +20,15 @@ import java.util.UUID;
 public interface DisasterZoneRepository extends JpaRepository<DisasterZone, UUID> {
 
     List<DisasterZone> findByDisasterEvent_StatusIn(Collection<DisasterStatus> statuses);
+
+    @Query("""
+            select z from DisasterZone z
+            where z.disasterEvent.status in :statuses
+            """)
+    Page<DisasterZone> pageByDisasterEventStatusIn(
+            @Param("statuses") Collection<DisasterStatus> statuses,
+            Pageable pageable
+    );
 
     boolean existsByDisasterEvent_Id(UUID disasterEventId);
 

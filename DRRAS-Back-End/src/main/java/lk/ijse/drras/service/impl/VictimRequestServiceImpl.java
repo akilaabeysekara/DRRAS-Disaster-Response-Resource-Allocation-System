@@ -27,6 +27,8 @@ import lk.ijse.drras.repository.VictimRequestEventRepository;
 import lk.ijse.drras.repository.VictimRequestRepository;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.VictimRequestService;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -278,6 +280,12 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     @Transactional(readOnly = true)
     public List<VictimRequestDTO> getAllVictimRequests() {
         return victimRequestRepository.findAll().stream().map(this::convertToDTO).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<VictimRequestDTO> pageVictimRequests(Pageable pageable) {
+        return PageResponse.of(victimRequestRepository.findAll(pageable), this::convertToDTO);
     }
 
     @Override

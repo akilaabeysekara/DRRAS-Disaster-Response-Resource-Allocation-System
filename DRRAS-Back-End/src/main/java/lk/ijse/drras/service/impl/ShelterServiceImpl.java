@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import lk.ijse.drras.util.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
@@ -143,6 +145,12 @@ public class ShelterServiceImpl implements ShelterService {
     @Transactional(readOnly = true)
     public List<ShelterDTO> getAllShelters() {
         return shelterRepository.findAll().stream().map(this::toDto).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ShelterDTO> pageShelters(Pageable pageable) {
+        return PageResponse.of(shelterRepository.findAll(pageable), this::toDto);
     }
 
     @Override

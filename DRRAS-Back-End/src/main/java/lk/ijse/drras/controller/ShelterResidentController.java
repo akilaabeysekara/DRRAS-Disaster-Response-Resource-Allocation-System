@@ -6,6 +6,7 @@ import lk.ijse.drras.dto.ShelterResidentEventDTO;
 import lk.ijse.drras.dto.ShelterTransferDTO;
 import lk.ijse.drras.service.ShelterResidentService;
 import lk.ijse.drras.util.APIResponse;
+import lk.ijse.drras.util.SortFields;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -69,14 +70,19 @@ public class ShelterResidentController {
     }
 
     @GetMapping
-    public ResponseEntity<APIResponse<List<ShelterResidentDTO>>> search(
+    public ResponseEntity<APIResponse<?>> search(
             @RequestParam(required = false) UUID shelterId,
             @RequestParam(required = false) UUID victimRequestId,
-            @RequestParam(required = false) Boolean activeOnly) {
+            @RequestParam(required = false) Boolean activeOnly,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) String sort) {
         return ResponseEntity.ok(new APIResponse<>(
                 HttpStatus.OK.value(),
                 "Residents retrieved successfully",
-                shelterResidentService.search(shelterId, victimRequestId, activeOnly)
+                Pages.list(page, size, sort, SortFields.SHELTER_RESIDENT, SortFields.CHECK_IN,
+                        () -> shelterResidentService.search(shelterId, victimRequestId, activeOnly),
+                        pageable -> shelterResidentService.pageSearch(shelterId, victimRequestId, activeOnly, pageable))
         ));
     }
 

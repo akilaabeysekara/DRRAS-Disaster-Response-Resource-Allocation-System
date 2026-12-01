@@ -7,8 +7,10 @@ import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import lk.ijse.drras.service.ResourceService;
+import lk.ijse.drras.util.PageResponse;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -80,6 +82,12 @@ public class ResourceServiceImpl implements ResourceService {
                 .stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ResourceDTO> pageResources(Pageable pageable) {
+        return PageResponse.of(resourceRepository.findAll(pageable), this::convertToDTO);
     }
 
     //Delete resource
