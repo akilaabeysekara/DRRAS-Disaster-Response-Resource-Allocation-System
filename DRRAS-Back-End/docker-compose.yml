@@ -87,6 +87,20 @@ services:
       start_period: 45s
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ../DRRAS-Front-End-React
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${DRRAS_PUBLIC_API_URL:-http://127.0.0.1:8080}
+    image: drras-frontend:local
+    container_name: drras-frontend
+    ports:
+      - "127.0.0.1:4173:80"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
 volumes:
   drras_mysql_data:
     name: drras_mysql_data
