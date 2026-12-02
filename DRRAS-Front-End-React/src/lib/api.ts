@@ -53,7 +53,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     try {
       payload = JSON.parse(text);
     } catch {
-      throw new Error(response.ok ? "The API returned an unreadable response." : response.statusText || "Request failed");
+      if (response.ok) {
+        return text as T;
+      }
+      throw new Error(response.statusText || "Request failed");
     }
   }
   if (!response.ok) {

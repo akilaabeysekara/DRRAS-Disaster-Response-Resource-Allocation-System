@@ -36,7 +36,18 @@ class JwtUtilTest {
         assertThat(claims).isPresent();
         assertThat(claims.get().getSubject()).isEqualTo("officer@drras.lk");
         assertThat(claims.get().get("role", String.class)).isEqualTo("OFFICER");
+        assertThat(claims.get().get("tv")).isNull();
         assertThat(jwtUtil.validateToken(token)).isTrue();
+    }
+
+    @Test
+    void versionedTokenCarriesTheTokenVersion() {
+        String token = jwtUtil.generateToken("officer@drras.lk", "OFFICER", 4);
+
+        Optional<Claims> claims = jwtUtil.parseValidClaims(token);
+
+        assertThat(claims).isPresent();
+        assertThat(claims.get().get("tv", Integer.class)).isEqualTo(4);
     }
 
     @Test

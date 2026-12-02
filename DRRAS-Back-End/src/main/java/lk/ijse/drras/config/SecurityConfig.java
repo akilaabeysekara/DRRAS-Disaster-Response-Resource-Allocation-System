@@ -126,6 +126,7 @@ public class SecurityConfig {
 
                         //Any signed-in user
                         .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/logout",
                                 "/api/v1/donations",
                                 "/api/v1/donors",
                                 "/api/v1/ai/chat",

@@ -48,6 +48,9 @@ public class InventoryServiceImpl implements InventoryService {
         inventory.setQuantityAvailable(quantity);
         inventory.setQuantityReserved(0);
         inventory.setResource(resource);
+        if (dto.getLocationId() != null && !dto.getLocationId().isBlank()) {
+            inventory.setLocation(located(dto.getLocationId()));
+        }
 
         Inventory saved = inventoryRepository.save(inventory);
         if (quantity > 0) {
@@ -93,15 +96,7 @@ public class InventoryServiceImpl implements InventoryService {
         }
 
         if (dto.getLocationId() != null && !dto.getLocationId().isBlank()) {
-            UUID locationId;
-            try {
-                locationId = UUID.fromString(dto.getLocationId());
-            } catch (IllegalArgumentException exception) {
-                throw new CustomException("Location is required");
-            }
-            GeoLocation location = geoLocationRepository.findById(locationId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
-            inventory.setLocation(location);
+            inventory.setLocation(located(dto.getLocationId()));
         }
 
         Inventory updated = inventoryRepository.save(inventory);
@@ -195,8 +190,22 @@ public class InventoryServiceImpl implements InventoryService {
         dto.setQuantityReserved(reserved);
         dto.setQuantityFree(inventory.getQuantityAvailable() - reserved);
         dto.setResourceId(inventory.getResource().getId().toString());
+        if (inventory.getLocation() != null) {
+            dto.setLocationId(inventory.getLocation().getId().toString());
+        }
 
         return dto;
+    }
+
+    private GeoLocation located(String locationId) {
+        UUID id;
+        try {
+            id = UUID.fromString(locationId);
+        } catch (IllegalArgumentException exception) {
+            throw new CustomException("Location is required");
+        }
+        return geoLocationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Location not found"));
     }
 
     private static int requireOnHandQuantity(Integer quantity) {

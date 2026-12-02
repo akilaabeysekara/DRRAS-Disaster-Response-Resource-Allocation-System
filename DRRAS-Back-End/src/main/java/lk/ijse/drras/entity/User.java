@@ -42,4 +42,7 @@ public class User extends BaseEntity {
 
     @Column(nullable = false)
     private Boolean active;
+
+    @Column(nullable = false)
+    private int tokenVersion;
 }

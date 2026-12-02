@@ -8,4 +8,6 @@ public interface AuthService {
     LoginDTO login(LoginDTO request);
 
     UserDTO register(RegisterRequestDTO request);
+
+    void logout(String email);
 }

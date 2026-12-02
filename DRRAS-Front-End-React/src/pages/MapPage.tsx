@@ -37,6 +37,11 @@ export default function MapPage() {
       params.set("latitude", latitude);
       params.set("longitude", longitude);
       params.set("radiusKm", radiusKm);
+    } else {
+      params.set("minLatitude", "5.9");
+      params.set("maxLatitude", "9.9");
+      params.set("minLongitude", "79.6");
+      params.set("maxLongitude", "81.9");
     }
     const suffix = params.toString();
     return suffix ? `?${suffix}` : "";
@@ -135,7 +140,7 @@ export default function MapPage() {
                 <input className={inputClass} value={radiusKm} onChange={(event) => setRadiusKm(event.target.value)} />
               </Field>
             </div>
-            <p className="text-xs text-slate-500">Leave the radius blank to load the current page of each layer. A radius limits shelters and inventory to that area. Names and phone numbers are not on victim markers.</p>
+            <p className="text-xs text-slate-500">Leave the radius blank to load Sri Lanka. A radius limits the layers to that area. Names and phone numbers are not on victim markers.</p>
           </>
         )}
         {loading && <p className="text-sm text-slate-500">Loading map layers…</p>}

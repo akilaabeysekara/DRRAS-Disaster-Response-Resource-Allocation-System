@@ -13,6 +13,7 @@ services:
       MYSQL_USER: drras_app
       MYSQL_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DRRAS_MYSQL_ROOT_PASSWORD:?Set DRRAS_MYSQL_ROOT_PASSWORD}
+      DRRAS_MYSQL_MIGRATOR_PASSWORD: ${DRRAS_MYSQL_MIGRATOR_PASSWORD:?Set DRRAS_MYSQL_MIGRATOR_PASSWORD}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -22,6 +23,7 @@ services:
       - no-new-privileges:true
     volumes:
       - drras_mysql_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -39,8 +41,8 @@ services:
     environment:
       DRRAS_APPLY_MIGRATIONS: "true"
       DB_URL: jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false
-      DB_USERNAME: drras_app
-      DB_PASSWORD: ${DRRAS_MYSQL_PASSWORD:?Set DRRAS_MYSQL_PASSWORD}
+      DB_USERNAME: drras_migrator
+      DB_PASSWORD: ${DRRAS_MYSQL_MIGRATOR_PASSWORD:?Set DRRAS_MYSQL_MIGRATOR_PASSWORD}
     command: ["lk.ijse.drras.db.DrrasSchemaMigrate"]
     security_opt:
       - no-new-privileges:true

@@ -22,7 +22,8 @@ public class RegisterRequestDTO {
 
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
+    @Size(min = 12, max = 100, message = "Password must be 12 to 100 characters and include a letter and a digit")
+    @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d).{12,100}$", message = "Password must be 12 to 100 characters and include a letter and a digit")
     private String password;
 
     @NotBlank(message = "Phone number is required")

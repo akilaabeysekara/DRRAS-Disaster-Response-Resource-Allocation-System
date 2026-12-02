@@ -28,15 +28,24 @@ public class JwtUtil {
         key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String generateToken(String username,String role){
+    public String generateToken(String username, String role) {
+        return buildToken(username, role, null);
+    }
 
-        return Jwts.builder()
+    public String generateToken(String username, String role, int tokenVersion) {
+        return buildToken(username, role, tokenVersion);
+    }
+
+    private String buildToken(String username, String role, Integer tokenVersion) {
+        JwtBuilder builder = Jwts.builder()
                 .setSubject(username)
-                .claim("role",role)
+                .claim("role", role)
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis()+expiration))
-                .signWith(key, SignatureAlgorithm.HS256)
-                .compact();
+                .setExpiration(new Date(System.currentTimeMillis() + expiration));
+        if (tokenVersion != null) {
+            builder.claim("tv", tokenVersion);
+        }
+        return builder.signWith(key, SignatureAlgorithm.HS256).compact();
     }
 
     //Returns the claims only if the signature is valid and the token has not expired

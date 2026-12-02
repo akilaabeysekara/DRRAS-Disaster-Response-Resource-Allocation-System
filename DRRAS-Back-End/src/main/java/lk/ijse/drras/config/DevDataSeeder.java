@@ -3,6 +3,7 @@ package lk.ijse.drras.config;
 import lk.ijse.drras.dto.UserDTO;
 import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.security.PasswordPolicy;
 import lk.ijse.drras.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +51,10 @@ public class DevDataSeeder implements ApplicationRunner {
 
             if (password == null || password.isBlank()) {
                 log.warn("Skipping dev {} account: {} is not set", account.role(), account.passwordVariable());
+                continue;
+            }
+            if (!PasswordPolicy.accepts(password)) {
+                log.warn("Skipping dev {} account: {} does not meet the password policy", account.role(), account.passwordVariable());
                 continue;
             }
 

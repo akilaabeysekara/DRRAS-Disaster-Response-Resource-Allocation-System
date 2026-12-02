@@ -96,7 +96,7 @@ class AuthServiceImplTest {
     void validCredentialsReturnToken() {
         when(userRepository.findByEmail("admin@drras.lk")).thenReturn(Optional.of(existingUser(true)));
         when(passwordEncoder.matches("secret", "hashed")).thenReturn(true);
-        when(jwtUtil.generateToken("admin@drras.lk", "ADMIN")).thenReturn("jwt-token");
+        when(jwtUtil.generateToken("admin@drras.lk", "ADMIN", 0)).thenReturn("jwt-token");
 
         LoginDTO response = authService.login(loginRequest("admin@drras.lk", "secret"));
 

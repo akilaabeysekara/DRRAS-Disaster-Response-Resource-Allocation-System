@@ -3,6 +3,7 @@ package lk.ijse.drras.config;
 import lk.ijse.drras.dto.UserDTO;
 import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.security.PasswordPolicy;
 import lk.ijse.drras.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,7 +31,6 @@ public class ProdAdminBootstrap implements ApplicationRunner {
     static final String EMAIL = "ADMIN_BOOTSTRAP_EMAIL";
     static final String PHONE = "ADMIN_BOOTSTRAP_PHONE";
     static final String PASSWORD = "ADMIN_BOOTSTRAP_PASSWORD";
-    static final int MINIMUM_PASSWORD_LENGTH = 12;
     static final String REMOVAL_REMINDER =
             "Remove ADMIN_BOOTSTRAP_USERNAME, ADMIN_BOOTSTRAP_EMAIL, ADMIN_BOOTSTRAP_PHONE, "
                     + "and ADMIN_BOOTSTRAP_PASSWORD from the environment after initialization.";
@@ -93,8 +93,8 @@ public class ProdAdminBootstrap implements ApplicationRunner {
         if (!PHONE_PATTERN.matcher(phone).matches()) {
             throw new IllegalStateException(PHONE + " must be 10 digits, with an optional leading plus.");
         }
-        if (password.length() < MINIMUM_PASSWORD_LENGTH || password.length() > 100) {
-            throw new IllegalStateException(PASSWORD + " must be 12 to 100 characters.");
+        if (!PasswordPolicy.accepts(password)) {
+            throw new IllegalStateException(PASSWORD + " must be 12 to 100 characters and include a letter and a digit.");
         }
     }
 }

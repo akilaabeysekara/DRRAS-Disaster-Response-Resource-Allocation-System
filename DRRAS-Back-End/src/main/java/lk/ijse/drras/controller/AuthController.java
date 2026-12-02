@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lk.ijse.drras.service.AuthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -38,5 +39,11 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 new APIResponse<>(HttpStatus.CREATED.value(), "Registration successful", response)
         );
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<APIResponse<Object>> logout(Authentication authentication) {
+        authService.logout(authentication.getName());
+        return ResponseEntity.ok(new APIResponse<>(HttpStatus.OK.value(), "Logged out", null));
     }
 }

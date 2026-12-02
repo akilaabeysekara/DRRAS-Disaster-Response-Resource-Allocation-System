@@ -13,6 +13,7 @@ Create a gitignored `.env.prod` next to `docker-compose.yml`. Docker Compose mus
 ```properties
 DRRAS_MYSQL_PASSWORD=replace-with-a-long-random-password
 DRRAS_MYSQL_ROOT_PASSWORD=replace-with-a-different-long-random-password
+DRRAS_MYSQL_MIGRATOR_PASSWORD=replace-with-a-third-long-random-password
 DRRAS_JWT_SECRET=replace-with-at-least-32-bytes-of-random-data
 DRRAS_CORS_ALLOWED_ORIGINS=https://your-frontend.example.com
 DRRAS_JWT_EXPIRATION_MS=86400000
@@ -21,7 +22,7 @@ DRRAS_HF_TOKEN=
 DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
 DRRAS_ADMIN_BOOTSTRAP_EMAIL=admin@your-domain.example
 DRRAS_ADMIN_BOOTSTRAP_PHONE=0712345678
-DRRAS_ADMIN_BOOTSTRAP_PASSWORD=replace-with-at-least-12-characters
+DRRAS_ADMIN_BOOTSTRAP_PASSWORD=replace-with-12-or-more-characters-including-a-letter-and-a-digit
 ```
 
 `DRRAS_JWT_SECRET` can be generated with `openssl rand -base64 64`. Changing it invalidates every issued token.
@@ -32,7 +33,7 @@ The Compose file maps those values into the application environment:
 |---|---|
 | `SPRING_PROFILES_ACTIVE=prod` | Requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS`. There is no localhost or root fallback. |
 | `DB_URL` | `jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false` inside the Compose network. |
-| `DB_USERNAME` / `DB_PASSWORD` | The Compose database user `drras_app`. |
+| `DB_USERNAME` / `DB_PASSWORD` | The application user `drras_app` on the API. The one-shot migrate service uses `drras_migrator` and `DRRAS_MYSQL_MIGRATOR_PASSWORD`. |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins. Credentials stay disabled. |
 | `ADMIN_BOOTSTRAP_*` | First administrator only. See below. |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
@@ -94,6 +95,14 @@ Back up the Compose database from the host. The scripts talk only to the Compose
 
 The database password is passed to the client inside the container through `MYSQL_PWD`, not on the command line. Quotes and other characters in that password are preserved. A password that contains a newline is not supported. A failed backup removes its temporary file and does not create or replace the requested backup file. Restore requires `--yes` and replaces data only in the Compose database. Do not import that backup with a host `mysql` client pointed at `drras_db`. Take a fresh backup before running the migrate service against a database that already contains data.
 
+An off-host copy uses a directory the operator already mounts outside this repository and outside the Compose volume. The script does not upload anywhere and does not use cloud credentials.
+
+```bash
+DRRAS_BACKUP_OFFHOST_DIR=/mnt/drras-backups ./scripts/backup-offhost.sh
+```
+
+Schedule that command with the operator's own timer. Restoring that file still uses `scripts/restore-compose-db.sh --yes`. A volume created before privilege separation must run `scripts/separate-db-privileges.sh` once after the MySQL container is recreated with `DRRAS_MYSQL_MIGRATOR_PASSWORD`, or the backup user cannot be assumed to be `drras_app` with only data privileges. New volumes apply that separation during the first database start.
+
 The application also refuses to start on the `prod` profile when `DB_URL` embeds credentials in the authority or in a `password` query parameter, when it points at a loopback host or at `drras_db`, when the database user is `root`, when `JWT_SECRET` or `DB_PASSWORD` is missing or still a documented placeholder, when `prod` and `dev` are both active, or when `CORS_ALLOWED_ORIGINS` is blank or contains a wildcard. The refused values are not written to the log.
 
 ## Administrator initialization
@@ -139,7 +148,7 @@ Three public write endpoints are limited per direct client address, in one-minut
 
 Authenticated `ADMIN` and `OFFICER` calls that create a victim request are not counted. No other path is limited. A limited caller receives HTTP 429 with the usual `status`, `message`, and `data` JSON fields.
 
-The limiter uses the socket address from the connection. It does not read `X-Forwarded-For`, `X-Real-IP`, or `Forwarded`. Production also sets `server.forward-headers-strategy=none`. A reverse proxy in front of this one application process needs a trusted-proxy change that this deployment does not enable. Limits are kept in memory for that single process.
+The limiter uses the socket address from the connection. It does not read `X-Forwarded-For`, `X-Real-IP`, or `Forwarded`. Production also sets `server.forward-headers-strategy=none`. A reverse proxy in front of this one application process needs a trusted-proxy change that this deployment does not enable. This Compose file runs one application container, so the limits stay in that process. A second instance is not part of this deployment, and there is no shared limiter.
 
 ## Logging
 
@@ -149,7 +158,19 @@ Responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `R
 
 Production also sets an 8KB header limit, a 2MB request body limit, a 20 second Tomcat connection timeout, graceful shutdown, and an explicit Hikari pool. `open-in-view` is off in the production profile, so a production request does not hold a database connection after its transaction ends. Development keeps the platform default. A rejected rate-limited request includes `Retry-After` set to the remaining seconds in that client's current one-minute window, and never less than one second. TLS and `Strict-Transport-Security` belong on the reverse proxy. This process does not trust forwarded headers, so it does not emit HSTS for the plain HTTP listener.
 
-Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and host-name resolution, and it still has no published port. The application database user can change the schema because the same account runs Flyway. A separate migration account is not configured.
+The optional file `docker-compose.tls.yml` publishes ports 80 and 443 and terminates TLS with the operator's certificate files `deploy/certs/fullchain.pem` and `deploy/certs/privkey.pem`. Those files are not in the repository. Start it with the main file:
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.tls.yml up -d --build
+```
+
+The proxy sends `Strict-Transport-Security`. While it is in front of the API, rate limits see the proxy's address because forwarded headers stay disabled. Leave this file out until the certificates exist.
+
+`./scripts/check-readiness.sh` exits 0 when `GET /actuator/health/readiness` succeeds. Point a timer the operator already runs at that script. This deployment does not open a paging account or send notifications.
+
+Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and host-name resolution, and it still has no published port. On a new volume, `docker/mysql/init/01-privileges.sh` grants schema changes to `drras_migrator` and leaves `drras_app` with `SELECT`, `INSERT`, `UPDATE`, and `DELETE`. The migrate service connects as `drras_migrator`. The API connects as `drras_app`. A volume created earlier does not rerun init scripts; recreate the MySQL container so it receives `DRRAS_MYSQL_MIGRATOR_PASSWORD`, then run `./scripts/separate-db-privileges.sh` once. The migrator password must not contain a single quote or a newline.
+
+Public registration and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
 
 ## What not to run
 

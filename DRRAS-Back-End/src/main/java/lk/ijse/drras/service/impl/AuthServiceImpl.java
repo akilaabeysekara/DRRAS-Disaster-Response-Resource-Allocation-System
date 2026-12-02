@@ -9,6 +9,7 @@ import lk.ijse.drras.service.AuthService;
 import lk.ijse.drras.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lk.ijse.drras.entity.User;
+import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.security.jwt.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -49,7 +51,7 @@ public class AuthServiceImpl implements AuthService {
             throw new DisabledException("Account is disabled");
         }
 
-        String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
+        String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name(), user.getTokenVersion());
 
         dto.setToken(token);
         dto.setUsername(user.getUsername());
@@ -78,5 +80,15 @@ public class AuthServiceImpl implements AuthService {
         user.setRole(UserRole.PUBLIC);
 
         return userService.createUser(user);
+    }
+
+    @Override
+    @Transactional
+    public void logout(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
+        log.info("Login session revoked for {}", account(user.getEmail()));
     }
 }

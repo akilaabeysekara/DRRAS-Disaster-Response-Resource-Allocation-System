@@ -85,15 +85,16 @@ class UserServiceImplTest {
         User officer = officer();
         when(userRepository.lockActiveAdmins(UserRole.ADMIN)).thenReturn(List.of(admin(ADMIN_ID, "admin_one", "0770000001")));
         when(userRepository.findByIdForUpdate(OFFICER_ID)).thenReturn(Optional.of(officer));
-        when(passwordEncoder.encode("newSecret")).thenReturn("encoded-new");
+        when(passwordEncoder.encode("newSecret1234")).thenReturn("encoded-new");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserUpdateDTO update = new UserUpdateDTO();
-        update.setPassword("newSecret");
+        update.setPassword("newSecret1234");
         UserDTO result = service.updateUser(OFFICER_ID, update);
 
         assertThat(result.getPassword()).isNull();
         assertThat(saved().getPassword()).isEqualTo("encoded-new");
+        assertThat(saved().getTokenVersion()).isEqualTo(1);
     }
 
     @Test

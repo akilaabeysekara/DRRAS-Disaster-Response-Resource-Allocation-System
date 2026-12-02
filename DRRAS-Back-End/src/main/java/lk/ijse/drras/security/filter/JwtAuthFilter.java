@@ -5,6 +5,8 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import lk.ijse.drras.entity.User;
+import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.security.jwt.JwtUtil;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,6 +30,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -48,6 +51,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if(claims.isEmpty()){
             log.debug("Ignoring invalid or expired JWT for {}", request.getRequestURI());
             filterChain.doFilter(request,response);
+            return;
+        }
+
+        if (!tokenVersionMatches(claims.get())) {
+            log.debug("Ignoring revoked JWT for {}", request.getRequestURI());
+            filterChain.doFilter(request, response);
             return;
         }
 
@@ -74,5 +83,21 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request,response);
+    }
+
+    /**
+     * Tokens issued before revocation was recorded have no version claim and stay valid until they expire.
+     * A present version must match the account. Logout and a password change increment the stored version.
+     */
+    private boolean tokenVersionMatches(Claims claims) {
+        Object rawVersion = claims.get("tv");
+        if (rawVersion == null) {
+            return true;
+        }
+        if (!(rawVersion instanceof Number version)) {
+            return false;
+        }
+        User account = userRepository.findByEmail(claims.getSubject()).orElse(null);
+        return account != null && account.getTokenVersion() == version.intValue();
     }
 }

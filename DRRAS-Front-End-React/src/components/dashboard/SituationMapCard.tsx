@@ -13,8 +13,9 @@ type ShelterMarker = { id: string; status: string; latitude: number; longitude: 
 function SituationMapCard() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
-  const disasters = useQuery<DisasterMarker[]>(staff ? "/api/v1/geo-map/disasters" : null);
-  const shelters = useQuery<ShelterMarker[]>(staff ? "/api/v1/geo-map/shelters" : null);
+  const area = "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
+  const disasters = useQuery<DisasterMarker[]>(staff ? `/api/v1/geo-map/disasters${area}` : null);
+  const shelters = useQuery<ShelterMarker[]>(staff ? `/api/v1/geo-map/shelters${area}` : null);
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
     (disasters.data ?? []).forEach((item) => next.push({

@@ -102,11 +102,6 @@ export default function Operations() {
           locationId: zone.locationId,
           affectedPopulation: zone.affectedPopulation ? Number(zone.affectedPopulation) : undefined,
           vulnerabilityLevel: zone.vulnerabilityLevel,
-          latitude: Number(place.latitude),
-          longitude: Number(place.longitude),
-          address: place.address,
-          district: place.district,
-          province: place.province,
         }),
       });
       setMessage(`Risk zone ${created.id} recorded. The calculated risk stays separate from any manual override.`);
@@ -139,11 +134,11 @@ export default function Operations() {
   async function addTeam(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
-      const created = await api<Team>("/api/v1/rescue-teams", {
+      await api("/api/v1/rescue-teams", {
         method: "POST",
         body: JSON.stringify({ ...team, capacity: Number(team.capacity), available: true }),
       });
-      setMessage(`Team ${created.id} is available.`);
+      setMessage("Rescue team recorded.");
       teams.reload();
     });
   }
@@ -151,11 +146,11 @@ export default function Operations() {
   async function addMission(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
-      const created = await api<Mission>("/api/v1/rescue-missions", {
+      await api("/api/v1/rescue-missions", {
         method: "POST",
         body: JSON.stringify({ ...mission, status: "PENDING" }),
       });
-      setMessage(`Mission ${created.id} is pending until a person advances it.`);
+      setMessage("Rescue mission recorded. It stays pending until a person advances it.");
       missions.reload();
     });
   }

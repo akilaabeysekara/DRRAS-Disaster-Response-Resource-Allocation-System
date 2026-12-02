@@ -8,6 +8,7 @@ import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.security.PasswordPolicy;
 
 
 import lombok.RequiredArgsConstructor;
@@ -44,9 +45,12 @@ public class UserServiceImpl implements UserService {
             throw new CustomException("PhoneNumber already exists");
         }
 
+        PasswordPolicy.require(dto.getPassword());
+
         User user = modelMapper.map(dto, User.class);
 
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setTokenVersion(0);
 
         user.setActive(true);
 
@@ -96,6 +100,7 @@ public class UserServiceImpl implements UserService {
         }
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.setTokenVersion(user.getTokenVersion() + 1);
         }
 
         return convertToDTO(userRepository.save(user));
@@ -137,9 +142,7 @@ public class UserServiceImpl implements UserService {
         if (password == null || password.isBlank()) {
             return;
         }
-        if (password.length() < 6) {
-            throw new CustomException("Password must be between 6 and 100 characters");
-        }
+        PasswordPolicy.require(password);
     }
 
     private static boolean changed(String requested, String current) {

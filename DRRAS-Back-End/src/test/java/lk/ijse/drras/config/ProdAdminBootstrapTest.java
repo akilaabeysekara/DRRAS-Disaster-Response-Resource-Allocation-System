@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ProdAdminBootstrapTest {
 
-    private static final String PASSWORD = "do-not-log-this-password";
+    private static final String PASSWORD = "do-not-log-this-password9";
 
     @Mock
     private UserRepository userRepository;

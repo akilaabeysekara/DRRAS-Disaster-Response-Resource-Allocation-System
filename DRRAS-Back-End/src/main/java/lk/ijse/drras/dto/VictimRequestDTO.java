@@ -28,11 +28,9 @@ public class VictimRequestDTO {
     @NotNull(message = "Victim condition is required")
     private VictimCondition condition;
 
-    @NotBlank(message = "Contact name is required")
     @Size(max = 50, message = "Contact name must not exceed 50 characters")
     private String contactName;
 
-    @NotBlank(message = "Contact phone is required")
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")
     private String contactNumber;
 

@@ -73,7 +73,9 @@ export default function Donations() {
 
   async function act(id: string, action: "dispatch" | "deliver" | "confirm" | "cancel") {
     await run(async () => {
-      const body = action === "confirm" ? JSON.stringify({ acknowledgement: "OFFICER_AUTHORIZED" }) : undefined;
+      const body = action === "confirm"
+        ? JSON.stringify({ acknowledgement: "OFFICER_AUTHORIZED", reason: "Officer confirmed the handover" })
+        : undefined;
       const updated = await api<Distribution>(`/api/v1/aid-distributions/${id}/${action}`, {
         method: "POST",
         body,

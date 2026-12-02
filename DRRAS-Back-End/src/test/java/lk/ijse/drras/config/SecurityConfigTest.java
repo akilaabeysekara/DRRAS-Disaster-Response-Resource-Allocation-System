@@ -11,6 +11,7 @@ import lk.ijse.drras.security.filter.AuthRateLimitFilter;
 import lk.ijse.drras.security.filter.JwtAuthFilter;
 import lk.ijse.drras.security.handler.CustomAccessDeniedHandler;
 import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
+import lk.ijse.drras.repository.UserRepository;
 import lk.ijse.drras.security.jwt.JwtUtil;
 import lk.ijse.drras.service.*;
 import org.junit.jupiter.api.Nested;
@@ -39,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +72,7 @@ class SecurityConfigTest {
     @Autowired private FilterRegistrationBean<AuthRateLimitFilter> authRateLimitFilterRegistration;
 
     @MockBean private UserDetailsService userDetailsService;
+    @MockBean private UserRepository userRepository;
 
     @MockBean private AIChatService aiChatService;
     @MockBean private AidDistributionService aidDistributionService;
@@ -181,6 +184,7 @@ class SecurityConfigTest {
 
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/login", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/logout", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/risks", Access.STAFF));
@@ -353,6 +357,18 @@ class SecurityConfigTest {
         }
 
         @Test
+        void revokedTokenVersionIsAnonymous() throws Exception {
+            givenUser("officer@drras.lk", "OFFICER", true);
+            lk.ijse.drras.entity.User account = new lk.ijse.drras.entity.User();
+            account.setTokenVersion(2);
+            when(userRepository.findByEmail("officer@drras.lk")).thenReturn(Optional.of(account));
+
+            mockMvc.perform(get("/api/v1/rescue-teams")
+                            .header("Authorization", bearer(jwtUtil.generateToken("officer@drras.lk", "OFFICER", 1))))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
         void deletedUserTokenIsRejected() throws Exception {
             when(userDetailsService.loadUserByUsername("deleted@drras.lk")).thenThrow(new UsernameNotFoundException("User not found"));
 
@@ -469,7 +485,7 @@ class SecurityConfigTest {
             mockMvc.perform(post("/api/v1/auth/register")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"username":"nimal_p","email":"nimal@example.com","password":"secret123",
+                                    {"username":"nimal_p","email":"nimal@example.com","password":"secret1234567",
                                      "phone":"0771234567","role":"ADMIN"}
                                     """))
                     .andExpect(status().isCreated())
@@ -481,6 +497,7 @@ class SecurityConfigTest {
             ArgumentCaptor<RegisterRequestDTO> captor = ArgumentCaptor.forClass(RegisterRequestDTO.class);
             verify(authService).register(captor.capture());
             assertThat(captor.getValue().getEmail()).isEqualTo("nimal@example.com");
+            assertThat(captor.getValue().getPassword()).isEqualTo("secret1234567");
         }
 
         @Test
