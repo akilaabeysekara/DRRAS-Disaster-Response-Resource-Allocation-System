@@ -1,13 +1,17 @@
 # DRRAS frontend
 
-The Vite development server proxies `/api` to `http://localhost:8080`. Start the backend first, then:
+React, TypeScript, and Vite. The development server proxies `/api` to `http://localhost:8080`. Start the backend first, then:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Sign in with a development account. Public visitors can read alerts, disasters, shelters, and donations, and can register a victim request with device GPS or a map click. Officers and administrators use the map, operations, resources, aid, and decision-support screens.
+The development site is http://localhost:5173. Sign in with a development account from the backend `.env`. Do not use those accounts in production.
+
+Public visitors can read alerts, disasters, shelters, and donations, and can register a victim request with device GPS or a map click. Officers and administrators use the map, operations, resources, aid, and decision-support screens. The screens are `/dashboard`, `/victim-requests`, `/map`, `/operations`, `/resources`, `/donations`, and `/decision-support`.
+
+The assistant and the allocation screen explain recorded data. They do not register a victim, reserve stock, change inventory, approve aid, or start a rescue. A person confirms those steps on the other screens.
 
 For a production build, set the API origin and build:
 
@@ -15,4 +19,13 @@ For a production build, set the API origin and build:
 VITE_API_BASE_URL=https://api.example.com npm run build
 ```
 
-`npm test` checks the password policy, victim-location payload, and API error text. The assistant and allocation screens stay advisory: they do not submit operational changes.
+Serve `dist` as a static site. The API `CORS_ALLOWED_ORIGINS` value must be that site's origin. The current local production build uses `http://127.0.0.1:8080` and is served at http://127.0.0.1:4173. Deployment and backup are in [the backend production document](../DRRAS-Back-End/docs/PRODUCTION.md).
+
+## Tests
+
+```bash
+npm test
+npm run build
+```
+
+`npm test` checks the password policy, the victim-location payload, map place and address text, and API error text. `npm run build` typechecks the application and writes `dist`.

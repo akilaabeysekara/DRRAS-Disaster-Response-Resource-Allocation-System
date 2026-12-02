@@ -1,5 +1,7 @@
 # DRRAS Backend — Development Checklist
 
+DRRAS 1.0 is the final deliverable. This file is the historical record of the backend work. An unchecked item was not accepted into that release. It is not a remaining task.
+
 Legend: `[x]` done and verified · `[ ]` pending · `[~]` partially done
 
 ## Agreed decisions
@@ -169,6 +171,4 @@ Delivered on `b263199` and `36dee18`, still present on `main` after `085d707`:
 - [x] Calculated zone risk kept separate from a manual override
 - [x] Nearby shelters and located inventory by radius, without automatic allocation
 
-Staff map and inventory-nearby routes stay ADMIN/OFFICER only. Public reads do not return victim coordinates or zone polygons. Frontend map integration waits until the backend is otherwise stable.
-
-Next approved work is Phase 2 — Explainable Decision Support and Safe AI Assistant. That phase has not been started.
+Staff map and inventory-nearby routes stay ADMIN/OFFICER only. Public reads do not return victim coordinates or zone polygons. The React application reads the staff map. Decision support is read-only and is part of the 1.0 release.

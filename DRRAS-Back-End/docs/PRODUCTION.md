@@ -168,7 +168,19 @@ The proxy sends `Strict-Transport-Security`. While it is in front of the API, ra
 
 `./scripts/check-readiness.sh` exits 0 when `GET /actuator/health/readiness` succeeds. Point a timer the operator already runs at that script. This deployment does not open a paging account or send notifications.
 
-Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and host-name resolution, and it still has no published port. On a new volume, `docker/mysql/init/01-privileges.sh` grants schema changes to `drras_migrator` and leaves `drras_app` with `SELECT`, `INSERT`, `UPDATE`, and `DELETE`. The migrate service connects as `drras_migrator`. The API connects as `drras_app`. A volume created earlier does not rerun init scripts; recreate the MySQL container so it receives `DRRAS_MYSQL_MIGRATOR_PASSWORD`, then run `./scripts/separate-db-privileges.sh` once. The migrator password must not contain a single quote or a newline.
+Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and host-name resolution, and it still has no published port. On a new volume, `docker/mysql/init/01-privileges.sh` grants schema changes to `drras_migrator` and leaves `drras_app` with `SELECT`, `INSERT`, `UPDATE`, and `DELETE`. The script connects through `/var/run/mysqld/mysqld.sock` because the first-start temporary server does not listen on TCP. The migrate service connects as `drras_migrator`. The API connects as `drras_app`. A volume created earlier does not rerun init scripts; recreate the MySQL container so it receives `DRRAS_MYSQL_MIGRATOR_PASSWORD`, then run `./scripts/separate-db-privileges.sh` once. The migrator password must not contain a single quote or a newline.
+
+## Frontend
+
+Build the React application with the API origin the browser will call:
+
+```bash
+VITE_API_BASE_URL=https://api.example.com npm run build
+```
+
+Serve the `dist` directory as a static site. Set `DRRAS_CORS_ALLOWED_ORIGINS` to that site's exact origin before the API starts. A wildcard is refused.
+
+On this machine the API is http://127.0.0.1:8080. The production build was made with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by the container `drras-frontend` at http://127.0.0.1:4173. CORS allows `http://127.0.0.1:4173` and `http://localhost:4173`. The administrator, officer, and public sign-in values are in the gitignored file `.env.accounts`. The bootstrap password is no longer in the API process. TLS is not enabled: `deploy/certs/` has no certificate files. A domain deployment needs those files, a matching API origin, and a matching CORS origin.
 
 Public registration and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
 

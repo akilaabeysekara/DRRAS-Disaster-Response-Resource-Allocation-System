@@ -19,9 +19,11 @@ cleanup() {
   rm -f "$cnf"
 }
 trap cleanup EXIT
-printf '[client]\nuser=root\nhost=127.0.0.1\npassword="%s"\n' "$MYSQL_ROOT_PASSWORD" > "$cnf"
+# The first-start temporary server listens on the local socket only (port 0).
+# A TCP connection to 127.0.0.1:3306 fails during initialization. The socket works then and later.
+printf '[client]\nuser=root\nprotocol=socket\nsocket=/var/run/mysqld/mysqld.sock\npassword="%s"\n' "$MYSQL_ROOT_PASSWORD" > "$cnf"
 
-mysql --defaults-extra-file="$cnf" --protocol=TCP <<SQL
+mysql --defaults-extra-file="$cnf" <<SQL
 CREATE USER IF NOT EXISTS 'drras_migrator'@'%' IDENTIFIED BY '${DRRAS_MYSQL_MIGRATOR_PASSWORD}';
 ALTER USER 'drras_migrator'@'%' IDENTIFIED BY '${DRRAS_MYSQL_MIGRATOR_PASSWORD}';
 GRANT ALL PRIVILEGES ON \`drras\`.* TO 'drras_migrator'@'%';
