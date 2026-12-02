@@ -47,13 +47,19 @@ export default function LeafletMap({
     if (!elementRef.current || mapRef.current) {
       return;
     }
-    const map = L.map(elementRef.current).setView([7.8731, 80.7718], 7);
+    const element = elementRef.current;
+    const map = L.map(element).setView([7.8731, 80.7718], 7);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       referrerPolicy: "strict-origin-when-cross-origin",
     }).addTo(map);
     mapRef.current = map;
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(element);
     return () => {
+      observer.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -108,5 +114,11 @@ export default function LeafletMap({
     layerRef.current = group;
   }, [markers, selected]);
 
-  return <div ref={elementRef} className={`${className} w-full overflow-hidden rounded-2xl`} />;
+  return (
+    <div
+      ref={elementRef}
+      className={`${className} w-full overflow-hidden rounded-2xl`}
+      style={{ position: "relative", zIndex: 0, isolation: "isolate" }}
+    />
+  );
 }
