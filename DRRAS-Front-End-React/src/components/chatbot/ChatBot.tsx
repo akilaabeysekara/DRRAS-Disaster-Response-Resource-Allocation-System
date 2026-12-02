@@ -111,15 +111,16 @@ const ChatBot = () => {
       {/* ========================= */}
 
       {!isOpen && (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="
+        <div className="drras-chat-bob fixed bottom-24 right-6 z-[70] h-16 w-16">
+          <span
+            className="pointer-events-none absolute inset-0 rounded-full bg-green-400/50 motion-safe:animate-ping"
+            aria-hidden="true"
+          />
+          <button
+            onClick={() => setIsOpen(true)}
+            className="
             group
-            fixed
-            bottom-6
-            right-6
-            z-[9999]
-
+            relative
             flex
             h-16
             w-16
@@ -131,7 +132,7 @@ const ChatBot = () => {
             text-white
 
             shadow-lg
-            shadow-green-500/30
+            shadow-green-500/40
 
             transition-all
             duration-300
@@ -167,28 +168,8 @@ const ChatBot = () => {
               motion-reduce:group-hover:rotate-0
             "
           />
-
-          {/* Online Indicator */}
-
-          <span
-            className="
-              absolute
-              right-0
-              top-0
-
-              h-4
-              w-4
-
-              rounded-full
-              border-2
-              border-slate-950
-              bg-emerald-300
-
-              motion-safe:animate-pulse
-            "
-            aria-hidden="true"
-          />
-        </button>
+          </button>
+        </div>
       )}
 
       {/* ========================= */}
@@ -199,12 +180,12 @@ const ChatBot = () => {
         <div
           className="
             fixed
-            bottom-6
+            bottom-24
             right-6
-            z-[9999]
+            z-[70]
 
             flex
-            h-[520px]
+            h-[min(520px,calc(100dvh-12rem))]
             w-[380px]
             max-w-[calc(100vw-2rem)]
 

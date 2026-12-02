@@ -25,3 +25,19 @@ body {
   z-index: 0;
   isolation: isolate;
 }
+
+@keyframes drras-chat-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drras-chat-bob {
+    animation: drras-chat-bob 2.4s ease-in-out infinite;
+  }
+}
