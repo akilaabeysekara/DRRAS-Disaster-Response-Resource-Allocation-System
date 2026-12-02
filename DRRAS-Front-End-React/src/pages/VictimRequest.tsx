@@ -267,7 +267,7 @@ export default function VictimRequest() {
                 {selected ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)} (${form.source || "not chosen"})` : "No point selected"}
               </span>
             </div>
-            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80" />
+            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 md:h-[36rem] xl:h-[42rem]" />
           </div>
           {disasters.error && <p className="text-sm text-red-600 md:col-span-2">{disasters.error}</p>}
           {error && <p className="text-sm text-red-600 md:col-span-2">{error}</p>}
