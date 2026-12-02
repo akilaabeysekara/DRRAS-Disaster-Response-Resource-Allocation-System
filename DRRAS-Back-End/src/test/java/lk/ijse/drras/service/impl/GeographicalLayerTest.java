@@ -28,7 +28,6 @@ import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.repository.ZoneRiskEventRepository;
 import lk.ijse.drras.service.SeverityScoringService;
 import lk.ijse.drras.service.geo.GeoQueryLimits;
-import lk.ijse.drras.service.impl.SeverityScoringServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

@@ -3,7 +3,6 @@ package lk.ijse.drras.dto;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.EmergencyType;

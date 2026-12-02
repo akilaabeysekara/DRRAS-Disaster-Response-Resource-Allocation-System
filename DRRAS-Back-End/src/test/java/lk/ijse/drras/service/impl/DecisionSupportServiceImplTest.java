@@ -52,7 +52,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -110,11 +109,12 @@ class DecisionSupportServiceImplTest {
 
     @Test
     void serviceDoesNotDependOnStockOrRescueWriters() {
-        assertThat(Arrays.stream(DecisionSupportServiceImpl.class.getDeclaredFields()).map(Field::getType))
+        assertThat(Arrays.stream(DecisionSupportServiceImpl.class.getDeclaredFields())
+                .map(field -> field.getType().getName()))
                 .doesNotContain(
-                        RescueMissionRepository.class,
-                        RescueMissionService.class,
-                        InventoryStockService.class
+                        RescueMissionRepository.class.getName(),
+                        RescueMissionService.class.getName(),
+                        InventoryStockService.class.getName()
                 );
     }
 

@@ -138,10 +138,6 @@ class GeoMapServiceImplTest {
                 .hasMessage("Page window cannot pass 2,000 rows");
     }
 
-    private static GeoQueryLimits.Filter[] filters() {
-        return FILTERS.toArray(GeoQueryLimits.Filter[]::new);
-    }
-
     private static lk.ijse.drras.service.geo.GeoQuery query(
             String disasterId, String zoneId, String district, String status,
             Double minLat, Double maxLat, Double minLng, Double maxLng,
