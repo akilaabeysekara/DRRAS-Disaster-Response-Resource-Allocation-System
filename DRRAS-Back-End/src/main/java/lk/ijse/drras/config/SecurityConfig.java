@@ -115,6 +115,12 @@ public class SecurityConfig {
                         //Anonymous access
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/disaster-zones/*/risk-history").hasAnyRole(ADMIN, OFFICER)
+                        // Pins only: type, risk, shelter capacity, and weather. No names, phones, or street addresses.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/geo-map/disasters",
+                                "/api/v1/geo-map/zones",
+                                "/api/v1/geo-map/shelters",
+                                "/api/v1/geo-map/weather").permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/victim-requests").permitAll()
 

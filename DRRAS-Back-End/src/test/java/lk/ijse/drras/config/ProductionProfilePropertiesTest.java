@@ -59,6 +59,7 @@ class ProductionProfilePropertiesTest {
         assertThat(base).contains("spring.datasource.username=${DB_USERNAME:root}");
         assertThat(base).contains("spring.profiles.default=dev");
         assertThat(development).contains("spring.jpa.show-sql=true");
-        assertThat(development).contains("drras.cors.allowed-origins=http://localhost:5173");
+        assertThat(development).contains(
+                "drras.cors.allowed-origins=http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173");
     }
 }

@@ -164,11 +164,11 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/active", Access.EVERYONE));
 
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/victims", Access.STAFF));
-        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/zones", Access.STAFF));
-        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/disasters", Access.STAFF));
-        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/shelters", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/zones", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/disasters", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/shelters", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/inventory", Access.STAFF));
-        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/weather", Access.STAFF));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/weather", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/geo-map/locations", Access.STAFF));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/disaster-zones/ID001/risk-history", Access.STAFF));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/disaster-zones/ID001/risk-overrides", Access.STAFF));

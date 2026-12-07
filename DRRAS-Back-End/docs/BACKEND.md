@@ -19,7 +19,7 @@ Copy `.env.example` when you need to fill values by hand. `.env` stays gitignore
 
 ## Environment variables
 
-Development reads `.env` through `spring.config.import`. An operating-system variable wins over the file.
+Development reads a gitignored `.env` from the backend module. Cursor and Maven start in that directory. IntelliJ's default working directory is the parent project, so startup also reads `DRRAS-Back-End/.env` and the `.env` next to `target/classes`. An operating-system variable wins over the file. Docker injects the variables and does not ship `.env`.
 
 | Variable | Use |
 |---|---|
