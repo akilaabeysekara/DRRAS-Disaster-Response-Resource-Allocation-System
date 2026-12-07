@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
-import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
+import RequestTools from "../components/requests/RequestTools";
+import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { isStaff } from "../lib/roles";
+import { isAdmin, isStaff } from "../lib/roles";
 import { useQuery } from "../lib/useQuery";
 import { districts, placeFromPoint, provinces } from "../lib/districts";
 import { lookupMapAddress } from "../lib/mapAddress";
@@ -43,6 +44,7 @@ const conditions = ["STABLE", "INJURED", "CRITICAL", "DECEASED"];
 export default function VictimRequest() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
+  const admin = isAdmin(session?.role);
   const disasters = useQuery<Disaster[]>("/api/v1/disaster-events");
   const requests = useQuery<RequestRow[]>(staff ? "/api/v1/victim-requests" : null);
   const [notice, setNotice] = useState("");
@@ -195,6 +197,7 @@ export default function VictimRequest() {
 
   return (
     <div className="space-y-6">
+      {!admin && (
       <Panel title="Request help">
         <p className="text-sm text-slate-500">
           <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -238,7 +241,7 @@ export default function VictimRequest() {
             <input className={inputClass} value={form.contactNumber} onChange={(event) => setForm({ ...form, contactNumber: event.target.value })} required={!staff} />
           </Field>
           <Field label="Description">
-            <textarea className={inputClass} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required />
+            <textarea className={textareaClass} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required />
           </Field>
           <Field label="Address">
             <input
@@ -267,7 +270,7 @@ export default function VictimRequest() {
                 {selected ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)} (${form.source || "not chosen"})` : "No point selected"}
               </span>
             </div>
-            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 md:h-[36rem] xl:h-[42rem]" />
+            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
           </div>
           {disasters.error && <p className="text-sm text-red-600 md:col-span-2">{disasters.error}</p>}
           {error && <p className="text-sm text-red-600 md:col-span-2">{error}</p>}
@@ -275,8 +278,11 @@ export default function VictimRequest() {
           <button className={buttonClass} disabled={pending} type="submit">{pending ? "Saving…" : "Register request"}</button>
         </form>
       </Panel>
+      )}
 
-      <Panel title="Request queue">
+      {admin && <RequestMap requests={requests.data ?? []} />}
+
+      <Panel title={admin ? "Manage requests" : "Request queue"}>
         {!staff && <p className="text-sm text-slate-500">Sign in as an officer or administrator to read and update requests. Registration above stays available.</p>}
         {staff && (
           <AsyncNotice
@@ -307,6 +313,57 @@ export default function VictimRequest() {
           </AsyncNotice>
         )}
       </Panel>
+      {staff && <RequestTools />}
     </div>
+  );
+}
+
+type ZonePin = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
+type ShelterPin = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number };
+
+function RequestMap({ requests }: { requests: RequestRow[] }) {
+  const area = "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
+  const zones = useQuery<ZonePin[]>(`/api/v1/geo-map/zones${area}`);
+  const shelters = useQuery<ShelterPin[]>(`/api/v1/geo-map/shelters${area}`);
+  const markers = useMemo<MapMarker[]>(() => {
+    const next: MapMarker[] = [];
+    requests.forEach((request) => {
+      if (request.latitude == null || request.longitude == null) {
+        return;
+      }
+      next.push({
+        id: `request-${request.id}`,
+        latitude: request.latitude,
+        longitude: request.longitude,
+        color: "#dc2626",
+        label: `${request.emergencyType} · ${request.status} · ${request.priorityLevel ?? "unscored"} · ${request.numberOfPeople} people`,
+      });
+    });
+    (zones.data ?? []).forEach((zone) => next.push({
+      id: `zone-${zone.id}`,
+      latitude: zone.latitude,
+      longitude: zone.longitude,
+      color: "#ea580c",
+      label: `${zone.zoneName} · risk ${zone.effectiveRiskLevel ?? "UNASSESSED"}`,
+      polygon: zone.boundaryGeoJson,
+    }));
+    (shelters.data ?? []).forEach((shelter) => next.push({
+      id: `shelter-${shelter.id}`,
+      latitude: shelter.latitude,
+      longitude: shelter.longitude,
+      color: "#059669",
+      label: `Shelter ${shelter.status} · ${shelter.availableBeds ?? 0} beds free`,
+    }));
+    return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
+  }, [requests, zones.data, shelters.data]);
+
+  return (
+    <Panel title="Request map">
+      <p className="text-sm text-slate-500">
+        Red pins are located requests. Orange pins are affected zones and green pins are shelters. Registration is not part of this account.
+      </p>
+      {(zones.error || shelters.error) && <p className="text-sm text-red-600">{zones.error || shelters.error}</p>}
+      <LeafletMap markers={markers} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
+    </Panel>
   );
 }

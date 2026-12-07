@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import StockDesk from "../components/resources/StockDesk";
 import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
@@ -185,6 +186,7 @@ export default function Resources() {
             <button type="button" className={buttonClass} onClick={allocate}>Allocate a reservation</button>
             <p className="text-xs text-slate-500">Reservation and allocation run only after a person submits this form. Advice on the decision screen does not call these actions.</p>
           </Panel>
+          <StockDesk inventory={inventory.data ?? []} />
         </>
       )}
     </div>

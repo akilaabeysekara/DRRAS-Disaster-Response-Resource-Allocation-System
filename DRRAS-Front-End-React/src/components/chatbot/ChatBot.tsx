@@ -13,7 +13,7 @@ import {
   Send,
 } from "lucide-react";
 
-import { askAssistant } from "../../lib/api";
+import { askAssistant, askNarratedAssistant } from "../../lib/api";
 
 interface Message {
   id: number;
@@ -25,6 +25,7 @@ const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const [input, setInput] = useState("");
+  const [mode, setMode] = useState<"recorded" | "narrated">("recorded");
 
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -69,7 +70,8 @@ const ChatBot = () => {
     setInput("");
     setSending(true);
 
-    askAssistant(trimmedInput)
+    const ask = mode === "narrated" ? askNarratedAssistant : askAssistant;
+    ask(trimmedInput)
       .then((answer) => {
         setMessages((previousMessages) => [
           ...previousMessages,
@@ -111,19 +113,15 @@ const ChatBot = () => {
       {/* ========================= */}
 
       {!isOpen && (
-        <div className="drras-chat-bob fixed bottom-24 right-6 z-[70] h-16 w-16">
-          <span
-            className="pointer-events-none absolute inset-0 rounded-full bg-green-400/50 motion-safe:animate-ping"
-            aria-hidden="true"
-          />
+        <div className="fixed bottom-5 right-5 z-40">
           <button
             onClick={() => setIsOpen(true)}
             className="
             group
             relative
             flex
-            h-16
-            w-16
+            h-14
+            w-14
             items-center
             justify-center
 
@@ -157,7 +155,7 @@ const ChatBot = () => {
           aria-label="Open DRRAS Assistant"
         >
           <MessageCircle
-            size={30}
+            size={26}
             strokeWidth={2.5}
             className="
               transition-transform
@@ -180,9 +178,9 @@ const ChatBot = () => {
         <div
           className="
             fixed
-            bottom-24
-            right-6
-            z-[70]
+            bottom-5
+            right-5
+            z-40
 
             flex
             h-[min(520px,calc(100dvh-12rem))]
@@ -408,6 +406,10 @@ const ChatBot = () => {
               p-3
             "
           >
+            <div className="mb-2 flex gap-2 text-xs">
+              <button type="button" className={mode === "recorded" ? "text-emerald-300" : "text-slate-400"} onClick={() => setMode("recorded")}>Recorded</button>
+              <button type="button" className={mode === "narrated" ? "text-emerald-300" : "text-slate-400"} onClick={() => setMode("narrated")}>Narrated</button>
+            </div>
             <div className="flex items-center gap-2">
               {/* Text Input */}
 

@@ -2,11 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { api } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { api, setUnauthorizedHandler } from "../lib/api";
 import { passwordAccepted, PASSWORD_POLICY } from "../lib/passwordPolicy";
 import {
   clearSession,
@@ -31,7 +33,17 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(() => readSession());
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearSession();
+      setSession(null);
+      navigate("/login", { replace: true, state: { reason: "Your session is no longer valid. Sign in again." } });
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [navigate]);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await api<{ token: string; username: string; role: Role }>("/api/v1/auth/login", {

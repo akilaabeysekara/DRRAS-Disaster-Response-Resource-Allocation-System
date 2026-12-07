@@ -1,8 +1,9 @@
-
-import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
+import { canSee, navigation, type NavItem } from "../../lib/roles";
+import BrandMark from "./BrandMark";
 
 import {
   Sun,
@@ -17,260 +18,243 @@ import {
   ChartNoAxesCombined,
   Map,
   Siren,
+  Bell,
+  CloudSun,
+  House,
+  Users,
+  FileBarChart,
+  LogIn,
+  LogOut,
+  ChevronDown,
   type LucideIcon,
 } from "lucide-react";
 
-// Navigation item type
-type NavigationItem = {
-  name: string;
-  path: string;
-  icon: LucideIcon;
+const icons: Record<string, LucideIcon> = {
+  "/dashboard": LayoutDashboard,
+  "/victim-requests": ClipboardList,
+  "/operations": Siren,
+  "/alerts": Bell,
+  "/weather": CloudSun,
+  "/damage": House,
+  "/donations": HandCoins,
+  "/map": Map,
+  "/resources": Package,
+  "/aid": Package,
+  "/decision-support": ChartNoAxesCombined,
+  "/reports": FileBarChart,
+  "/users": Users,
 };
 
-// Navigation items
-const navigationItems: NavigationItem[] = [
-  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-  { name: "Requests", path: "/victim-requests", icon: ClipboardList },
-  { name: "Map", path: "/map", icon: Map },
-  { name: "Operations", path: "/operations", icon: Siren },
-  { name: "Resources", path: "/resources", icon: Package },
-  { name: "Aid", path: "/donations", icon: HandCoins },
-  { name: "Decisions", path: "/decision-support", icon: ChartNoAxesCombined },
-];
+const iconButton =
+  "flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-100 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300";
+
+const moreClass =
+  "flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium whitespace-nowrap";
+
+/** How many links fit in a centered row, reserving the More control for the rest. */
+export function fitCenteredCount(widths: number[], moreWidth: number, maxWidth: number, gap = 4): number {
+  let used = 0;
+  for (let index = 0; index < widths.length; index += 1) {
+    const gapBefore = index > 0 ? gap : 0;
+    const remaining = widths.length - (index + 1);
+    const reserve = remaining > 0 ? gap + moreWidth : 0;
+    if (used + gapBefore + widths[index] + reserve > maxWidth) {
+      return index;
+    }
+    used += gapBefore + widths[index];
+  }
+  return widths.length;
+}
+
+function ItemIcon({ item }: { item: NavItem }) {
+  const Icon = icons[item.path] ?? LayoutDashboard;
+  return <Icon size={16} strokeWidth={2.2} className="shrink-0 text-sky-300" />;
+}
+
+function linkClass(isActive: boolean, mobile = false) {
+  const shape = mobile
+    ? "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium"
+    : "flex h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap";
+  const tone = isActive
+    ? "bg-sky-400/15 text-sky-100 ring-1 ring-sky-300/40"
+    : "text-slate-200 hover:bg-white/10 hover:text-white";
+  return `${shape} ${tone} transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300`;
+}
 
 function Navbar() {
   const { isDarkMode, toggleTheme } = useTheme();
   const { session, logout } = useAuth();
   const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
+  const location = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const items = useMemo(
+    () => navigation.filter((item) => canSee(item.access, session?.role)),
+    [session?.role],
+  );
+  const slotRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [fitCount, setFitCount] = useState(items.length);
 
-  // Close mobile menu after selecting a navigation item
-  const closeMobileMenu = (): void => {
-    setIsMenuOpen(false);
-  };
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const measure = measureRef.current;
+    if (!slot || !measure) {
+      return;
+    }
+
+    const measureFit = () => {
+      const widths = [...measure.querySelectorAll<HTMLElement>("[data-nav-item]")].map((node) => node.offsetWidth);
+      const moreWidth = measure.querySelector<HTMLElement>("[data-nav-more]")?.offsetWidth ?? 0;
+      const count = fitCenteredCount(widths, moreWidth, slot.clientWidth);
+      setFitCount((current) => (current === count ? current : count));
+    };
+
+    measureFit();
+    const observer = new ResizeObserver(measureFit);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [items]);
+
+  const shown = items.slice(0, fitCount);
+  const overflow = items.slice(fitCount);
+  const overflowActive = overflow.some((item) => location.pathname === item.path);
+
+  const closeMobileMenu = () => setIsMenuOpen(false);
+
+  function signAction() {
+    if (!session) {
+      navigate("/login");
+      return;
+    }
+    logout()
+      .then(() => {
+        setNotice("");
+        navigate("/login");
+      })
+      .catch((reason: unknown) => {
+        setNotice(reason instanceof Error ? reason.message : "Logout failed");
+        navigate("/login");
+      });
+  }
 
   return (
-    <header
-      className="
-        border-b
-        border-slate-700/70
-
-        bg-[#0f172a]
-        text-white
-      "
-    >
-      {/* Main Navbar */}
-      <div
-        className="
-          flex
-          min-h-20
-          items-center
-          justify-between
-          px-6
-          py-3
-        "
-      >
-        {/* Logo */}
-        <NavLink
-          to="/dashboard"
-          className="text-2xl font-bold text-white"
-        >
-          DRRAS
-          <span className="text-emerald-400">
-            .Net
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07182e] text-white">
+      <div className="mx-auto flex h-16 max-w-screen-2xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <NavLink to="/dashboard" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300" onClick={closeMobileMenu}>
+          <BrandMark />
+          <span className="leading-tight">
+            <span className="block text-lg font-bold tracking-wide text-white">DRRAS</span>
+            <span className="hidden text-[11px] text-slate-300 sm:block">Disaster response</span>
           </span>
         </NavLink>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden flex-wrap items-center gap-2 lg:flex">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  `
-                  flex
-                  h-9
-                  items-center
-                  justify-center
-                  gap-2
-
-                  rounded-full
-
-                  px-4
-
-                  text-sm
-                  font-medium
-                  whitespace-nowrap
-
-                  transition-all
-                  duration-200
-
-                  ${
-                    isActive
-                      ? "bg-[#2b3b55] text-emerald-400"
-                      : "bg-[#1e2a40] text-slate-200 hover:bg-[#2b3b55] hover:text-white"
-                  }
-                  `
-                }
-              >
-                <Icon
-                  size={16}
-                  strokeWidth={2.2}
-                  className="shrink-0 text-blue-400"
-                />
-
+        <div ref={slotRef} className="hidden min-w-0 flex-1 items-center justify-center lg:flex">
+          <nav className="flex items-center gap-1" aria-label="Primary">
+            {shown.map((item) => (
+              <NavLink key={item.path} to={item.path} className={({ isActive }) => linkClass(isActive)}>
+                <ItemIcon item={item} />
                 <span>{item.name}</span>
               </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* Right Section */}
-        <div className="flex items-center gap-4">
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            className="
-              flex
-              h-10
-              w-10
-              items-center
-              justify-center
-
-              rounded-xl
-
-              border
-              border-slate-700
-
-              bg-[#1e2a40]
-
-              text-yellow-400
-
-              transition
-              hover:bg-[#2b3b55]
-            "
-          >
-            {isDarkMode ? (
-              <Sun size={19} strokeWidth={2} />
-            ) : (
-              <Moon size={19} strokeWidth={2} />
+            ))}
+            {overflow.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  className={`${moreClass} ${overflowActive ? "bg-sky-400/15 text-sky-100 ring-1 ring-sky-300/40" : "text-slate-200 hover:bg-white/10 hover:text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300`}
+                  aria-expanded={moreOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setMoreOpen((open) => !open)}
+                >
+                  More
+                  <ChevronDown size={14} className={`transition ${moreOpen ? "rotate-180" : ""}`} />
+                </button>
+                {moreOpen && (
+                  <div role="menu" className="absolute right-0 z-50 mt-2 min-w-52 rounded-xl border border-white/10 bg-[#07182e] p-1.5 shadow-xl">
+                    {overflow.map((item) => (
+                      <NavLink
+                        key={item.path}
+                        to={item.path}
+                        role="menuitem"
+                        onClick={() => setMoreOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-sky-400/15 text-sky-100" : "text-slate-200 hover:bg-white/10"}`
+                        }
+                      >
+                        <ItemIcon item={item} />
+                        {item.name}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
+          </nav>
+          <div ref={measureRef} className="pointer-events-none invisible absolute flex gap-1" aria-hidden="true">
+            {items.map((item) => (
+              <span key={item.path} data-nav-item className={linkClass(false)}>
+                <ItemIcon item={item} />
+                <span>{item.name}</span>
+              </span>
+            ))}
+            <span data-nav-more className={`${moreClass} text-slate-200`}>
+              More
+              <ChevronDown size={14} />
+            </span>
+          </div>
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <button type="button" onClick={toggleTheme} aria-label="Toggle color theme" className={iconButton}>
+            {isDarkMode ? <Sun size={18} /> : <Moon size={18} className="text-sky-200" />}
           </button>
 
-          {/* Notification */}
+          {session && (
+            <NavLink
+              to="/account"
+              aria-label="Account"
+              className={({ isActive }) =>
+                `flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium sm:px-3 ${
+                  isActive ? "bg-sky-400/15 text-sky-100 ring-1 ring-sky-300/40" : "text-slate-200 hover:bg-white/10"
+                }`
+              }
+            >
+              <UserRound size={18} className="shrink-0 text-sky-300" />
+              <span className="hidden sm:inline">Account</span>
+            </NavLink>
+          )}
+
           <button
             type="button"
-            onClick={() => {
-              if (!session) {
-                navigate("/login");
-                return;
-              }
-              logout()
-                .then(() => {
-                  setNotice("");
-                  navigate("/login");
-                })
-                .catch((reason: unknown) => {
-                  setNotice(reason instanceof Error ? reason.message : "Logout failed");
-                  navigate("/login");
-                });
-            }}
+            onClick={signAction}
             aria-label={session ? "Sign out" : "Sign in"}
-            className="flex h-10 items-center gap-2 rounded-full bg-slate-100 px-3 text-sm font-medium text-blue-700"
+            className="flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
-            <UserRound size={18} strokeWidth={2.5} />
-            <span className="hidden xl:inline">{session ? session.role : "Sign in"}</span>
+            {session ? <LogOut size={18} /> : <LogIn size={18} />}
+            <span className="hidden md:inline">{session ? "Sign out" : "Sign in"}</span>
           </button>
 
-          {/* Mobile Menu Button */}
           <button
             type="button"
             aria-label="Toggle navigation menu"
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen((previous) => !previous)}
-            className="
-              rounded-lg
-              p-2
-
-              text-slate-300
-
-              transition
-              hover:bg-[#1e2a40]
-              hover:text-white
-
-              lg:hidden
-            "
+            className={`${iconButton} lg:hidden`}
           >
-            {isMenuOpen ? (
-              <X size={22} />
-            ) : (
-              <Menu size={22} />
-            )}
+            {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Navigation */}
       {isMenuOpen && (
-        <nav
-          className="
-            border-t
-            border-slate-700/70
-
-            bg-[#0f172a]
-
-            px-6
-            py-4
-
-            lg:hidden
-          "
-        >
-          <div className="flex flex-col gap-2">
-            {navigationItems.map((item) => {
-              const Icon = item.icon;
-
+        <nav className="border-t border-white/10 bg-[#07182e] px-4 py-3 lg:hidden" aria-label="Mobile">
+          <div className="mx-auto flex max-h-[min(70vh,32rem)] max-w-screen-2xl flex-col gap-1 overflow-y-auto">
+            {items.map((item) => {
+              const Icon = icons[item.path] ?? LayoutDashboard;
               return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={closeMobileMenu}
-                  className={({ isActive }) =>
-                    `
-                    flex
-                    items-center
-                    gap-3
-
-                    rounded-full
-
-                    px-4
-                    py-3
-
-                    text-sm
-                    font-medium
-
-                    transition
-
-                    ${
-                      isActive
-                        ? "bg-[#2b3b55] text-emerald-400"
-                        : "bg-[#1e2a40] text-slate-300 hover:bg-[#2b3b55] hover:text-white"
-                    }
-                    `
-                  }
-                >
-                  <Icon
-                    size={17}
-                    strokeWidth={2.2}
-                    className="shrink-0 text-blue-400"
-                  />
-
+                <NavLink key={item.path} to={item.path} onClick={closeMobileMenu} className={({ isActive }) => linkClass(isActive, true)}>
+                  <Icon size={17} strokeWidth={2.2} className="shrink-0 text-sky-300" />
                   <span>{item.name}</span>
                 </NavLink>
               );
@@ -278,7 +262,7 @@ function Navbar() {
           </div>
         </nav>
       )}
-      {notice && <p className="px-6 pb-3 text-xs text-amber-200">{notice}</p>}
+      {notice && <p className="px-4 pb-3 text-xs text-amber-200 sm:px-6">{notice}</p>}
     </header>
   );
 }

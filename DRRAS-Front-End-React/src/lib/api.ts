@@ -1,9 +1,25 @@
 import { readSession } from "./session";
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 export type ApiFailure = {
   message?: string;
   data?: unknown;
 };
+
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
 
 export function apiBaseUrl(): string {
   return import.meta.env.VITE_API_BASE_URL ?? "";
@@ -60,7 +76,15 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     }
   }
   if (!response.ok) {
-    throw new Error(errorMessage(payload, response.statusText || "Request failed"));
+    if (response.status === 401 && token) {
+      onUnauthorized?.();
+    }
+    const fallback = response.status === 403
+      ? "You do not have access to that operation."
+      : response.status === 401
+        ? "Sign in is required."
+        : response.statusText || "Request failed";
+    throw new ApiError(errorMessage(payload, fallback), response.status);
   }
   if (payload && typeof payload === "object" && "data" in payload) {
     return (payload as { data: T }).data;
@@ -78,5 +102,18 @@ export async function askAssistant(message: string): Promise<string> {
     body: JSON.stringify({ message }),
   });
   return data.response?.trim()
+    || "Recorded decision-support data is not available. Nothing was reserved or allocated.";
+}
+
+export async function askNarratedAssistant(message: string): Promise<string> {
+  const token = readSession()?.token;
+  if (!token) {
+    throw new Error("Sign in before asking the narrated assistant. It cannot change records.");
+  }
+  const data = await api<{ message?: string }>("/api/v1/ai/chat", {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
+  return data.message?.trim()
     || "Recorded decision-support data is not available. Nothing was reserved or allocated.";
 }

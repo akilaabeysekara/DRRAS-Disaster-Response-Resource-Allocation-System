@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
+import StaffTools from "../components/operations/StaffTools";
+import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList, tabClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { isStaff } from "../lib/roles";
@@ -24,11 +25,11 @@ function localDateTime(value: string): string {
 export default function Operations() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const requestedTab = params.get("tab");
-  const [tab, setTab] = useState<"disasters" | "people" | "rescue" | "shelters">(
-    requestedTab === "people" || requestedTab === "rescue" || requestedTab === "shelters" ? requestedTab : "disasters",
-  );
+  const tab = requestedTab === "people" || requestedTab === "rescue" || requestedTab === "shelters" ? requestedTab : "disasters";
+  const visibleTab = !staff && (tab === "people" || tab === "rescue") ? "disasters" : tab;
+  const tabs = (staff ? ["disasters", "people", "rescue", "shelters"] : ["disasters", "shelters"]) as Array<typeof tab>;
   const disasters = useQuery<Disaster[]>("/api/v1/disaster-events");
   const shelters = useQuery<Shelter[]>("/api/v1/shelters");
   const teams = useQuery<Team[]>(staff ? "/api/v1/rescue-teams" : null);
@@ -205,15 +206,28 @@ export default function Operations() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {(["disasters", "people", "rescue", "shelters"] as const).map((item) => (
-          <button key={item} type="button" className={buttonClass} onClick={() => setTab(item)}>{item}</button>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Situation sections">
+        {tabs.map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={visibleTab === item}
+            className={tabClass(visibleTab === item)}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set("tab", item);
+              setParams(next, { replace: true });
+            }}
+          >
+            {item === "disasters" ? "Disasters" : item === "people" ? "People" : item === "rescue" ? "Rescue" : "Shelters"}
+          </button>
         ))}
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       {message && <p className="text-sm text-emerald-700">{message}</p>}
 
-      {tab === "disasters" && (
+      {visibleTab === "disasters" && (
         <Panel title="Disasters and affected areas">
           <AsyncNotice loading={disasters.loading} error={disasters.error} empty={(disasters.data ?? []).length === 0} emptyText="No disasters are registered.">
             <RecordList rows={(disasters.data ?? []).map((row) => ({
@@ -261,7 +275,7 @@ export default function Operations() {
         </Panel>
       )}
 
-      {tab === "people" && (
+      {visibleTab === "people" && (
         <Panel title="People and households">
           {!staff && <p className="text-sm text-slate-500">Officers register people against an existing victim request. People do not receive a login.</p>}
           {staff && (
@@ -287,7 +301,7 @@ export default function Operations() {
         </Panel>
       )}
 
-      {tab === "rescue" && (
+      {visibleTab === "rescue" && (
         <Panel title="Rescue teams and missions">
           {!staff && <p className="text-sm text-slate-500">Rescue assignments are staff operations.</p>}
           {staff && (
@@ -326,8 +340,9 @@ export default function Operations() {
         </Panel>
       )}
 
-      {tab === "shelters" && (
+      {visibleTab === "shelters" && (
         <Panel title="Shelters">
+          <AvailableShelters />
           <AsyncNotice loading={shelters.loading} error={shelters.error} empty={(shelters.data ?? []).length === 0} emptyText="No shelters are registered.">
             <RecordList rows={(shelters.data ?? []).map((row) => ({
               id: row.id,
@@ -356,7 +371,65 @@ export default function Operations() {
           )}
         </Panel>
       )}
+      {staff && (
+        <StaffTools
+          tab={visibleTab}
+          disasters={disasters.data ?? []}
+          shelters={shelters.data ?? []}
+          onRefresh={() => {
+            disasters.reload();
+            shelters.reload();
+            teams.reload();
+            missions.reload();
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+function AvailableShelters() {
+  const [district, setDistrict] = useState("");
+  const [people, setPeople] = useState("");
+  const [rows, setRows] = useState<Shelter[] | null>(null);
+  const [error, setError] = useState("");
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (district) params.set("district", district);
+    if (people) params.set("people", people);
+    try {
+      setRows(await api<Shelter[]>(`/api/v1/shelters/available?${params.toString()}`));
+      setError("");
+    } catch (reason) {
+      setRows(null);
+      setError(reason instanceof Error ? reason.message : "Shelter search failed");
+    }
+  }
+
+  return (
+    <form onSubmit={search} className="grid gap-3 md:grid-cols-3">
+      <Field label="District">
+        <select className={inputClass} value={district} onChange={(event) => setDistrict(event.target.value)}>
+          <option value="">Any district</option>
+          {districts.map((item) => <option key={item}>{item}</option>)}
+        </select>
+      </Field>
+      <Field label="People"><input className={inputClass} type="number" min={1} value={people} onChange={(event) => setPeople(event.target.value)} /></Field>
+      <button className={`${buttonClass} self-end`} type="submit">Find space</button>
+      {error && <p className="text-sm text-red-600 md:col-span-3">{error}</p>}
+      {rows && rows.length === 0 && <p className="text-sm text-slate-500 md:col-span-3">No shelter has enough published space for that search.</p>}
+      {rows && rows.length > 0 && (
+        <div className="md:col-span-3">
+          <RecordList rows={rows.map((row) => ({
+            id: row.id,
+            title: `${row.name} · ${row.status ?? "status not set"}`,
+            detail: `${row.availableCapacity ?? "capacity not published"} free of ${row.capacity}`,
+          }))} />
+        </div>
+      )}
+    </form>
   );
 }
 

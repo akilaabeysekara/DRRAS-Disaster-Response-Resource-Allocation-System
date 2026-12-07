@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
+import DonationDesk from "../components/donations/DonationDesk";
+import { AsyncNotice, buttonClass, dangerButtonClass, Field, inputClass, Panel, RecordList } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { isStaff } from "../lib/roles";
+import { isAdmin, isStaff } from "../lib/roles";
 import { useQuery } from "../lib/useQuery";
 
 type Donor = { id: string; name: string; email: string; phone: string };
@@ -138,13 +139,20 @@ export default function Donations() {
                   <button type="button" className={buttonClass} onClick={() => act(row.id, "dispatch")}>Dispatch</button>
                   <button type="button" className={buttonClass} onClick={() => act(row.id, "deliver")}>Deliver</button>
                   <button type="button" className={buttonClass} onClick={() => act(row.id, "confirm")}>Confirm handover</button>
-                  <button type="button" className={buttonClass} onClick={() => act(row.id, "cancel")}>Cancel</button>
+                  <button type="button" className={dangerButtonClass} onClick={() => act(row.id, "cancel")}>Cancel</button>
                 </div>
               ))}
             </AsyncNotice>
           </>
         )}
       </Panel>
+      {staff && (
+        <DonationDesk
+          donations={donations.data ?? []}
+          admin={isAdmin(session?.role)}
+          onChanged={donations.reload}
+        />
+      )}
     </div>
   );
 }

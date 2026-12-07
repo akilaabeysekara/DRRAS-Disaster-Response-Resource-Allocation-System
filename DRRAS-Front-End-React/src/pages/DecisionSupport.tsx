@@ -13,10 +13,14 @@ type Advice = { victimRequestId: string; candidates: { kind: string; label: stri
 export default function DecisionSupport() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
-  const risks = useQuery<Risk[]>(staff ? "/api/v1/decision-support/risks" : null);
-  const priorities = useQuery<Priority[]>(staff ? "/api/v1/decision-support/priorities" : null);
-  const shortages = useQuery<Shortage>(staff ? "/api/v1/decision-support/shortages" : null);
   const [requestId, setRequestId] = useState("");
+  const [disasterEventId, setDisasterEventId] = useState("");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const filter = disasterEventId ? `?disasterEventId=${encodeURIComponent(disasterEventId)}` : "";
+  const risks = useQuery<Risk[]>(staff ? `/api/v1/decision-support/risks${filter}` : null);
+  const priorities = useQuery<Priority[]>(staff ? `/api/v1/decision-support/priorities${filter}` : null);
+  const shortages = useQuery<Shortage>(staff ? `/api/v1/decision-support/shortages${filter}` : null);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [adviceError, setAdviceError] = useState("");
   const [loadingAdvice, setLoadingAdvice] = useState(false);
@@ -40,6 +44,11 @@ export default function DecisionSupport() {
         <p className="text-sm text-slate-600 dark:text-slate-300">
           These results explain recorded DRRAS data. They do not register victims, reserve stock, change inventory, approve aid, or start a rescue. A signed-in officer confirms every operational step on the other screens.
         </p>
+        {staff && (
+          <Field label="Limit to one disaster">
+            <input className={inputClass} value={disasterEventId} placeholder="Disaster id, optional" onChange={(event) => setDisasterEventId(event.target.value)} />
+          </Field>
+        )}
         {!staff && <p className="text-sm text-slate-500">Sign in as an officer or administrator to load risk, priority, shortage, and allocation advice. The assistant chat uses the same recorded data after any sign-in.</p>}
       </Panel>
       {staff && (
@@ -90,6 +99,33 @@ export default function DecisionSupport() {
                 }))} />
               </AsyncNotice>
             )}
+          </Panel>
+          <Panel title="Recorded assistant">
+            <p className="text-sm text-slate-500">This calls decision-support assist. It explains recorded data and does not reserve, allocate, or approve anything.</p>
+            <div className="flex flex-wrap items-end gap-3">
+              <Field label="Question">
+                <input className={inputClass} value={question} onChange={(event) => setQuestion(event.target.value)} />
+              </Field>
+              <button
+                type="button"
+                className={buttonClass}
+                disabled={!question.trim() || loadingAdvice}
+                onClick={() => {
+                  setLoadingAdvice(true);
+                  setAdviceError("");
+                  api<{ answer?: string }>("/api/v1/decision-support/assist", {
+                    method: "POST",
+                    body: JSON.stringify({ message: question }),
+                  })
+                    .then((data) => setAnswer(data.answer?.trim() || "No recorded answer was returned."))
+                    .catch((reason: unknown) => setAdviceError(reason instanceof Error ? reason.message : "Assistant failed"))
+                    .finally(() => setLoadingAdvice(false));
+                }}
+              >
+                Ask
+              </button>
+            </div>
+            {answer && <p className="text-sm text-slate-700 dark:text-slate-200">{answer}</p>}
           </Panel>
         </>
       )}

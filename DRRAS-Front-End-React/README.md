@@ -1,6 +1,6 @@
 # DRRAS frontend
 
-React, TypeScript, and Vite. The development server proxies `/api` to `http://localhost:8080`. Start the backend first, then:
+React, TypeScript, and Vite. The development server proxies `/api` to `http://127.0.0.1:8080` and does not forward the page origin, so the same API can serve this site and the Docker site at http://127.0.0.1:4173. Start the backend first, then:
 
 ```bash
 npm install

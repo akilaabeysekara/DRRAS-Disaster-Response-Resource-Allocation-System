@@ -3,51 +3,70 @@ import { MapPinned } from "lucide-react";
 import { useMemo } from "react";
 import DashboardCard from "./DashboardCard";
 import LeafletMap, { type MapMarker } from "../map/LeafletMap";
-import { useAuth } from "../../context/AuthContext";
-import { isStaff } from "../../lib/roles";
+import { rowsOf } from "../../lib/records";
 import { useQuery } from "../../lib/useQuery";
 
 type DisasterMarker = { id: string; disasterType: string; status: string; latitude: number; longitude: number };
-type ShelterMarker = { id: string; status: string; latitude: number; longitude: number; availableBeds?: number };
+type ZoneMarker = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
+type ShelterMarker = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number; district?: string };
+type WeatherMarker = { id: string; latitude: number; longitude: number; temperature: number; rainfall: number; windSpeed: number };
+
+const area = "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
 
 function SituationMapCard() {
-  const { session } = useAuth();
-  const staff = isStaff(session?.role);
-  const area = "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
-  const disasters = useQuery<DisasterMarker[]>(staff ? `/api/v1/geo-map/disasters${area}` : null);
-  const shelters = useQuery<ShelterMarker[]>(staff ? `/api/v1/geo-map/shelters${area}` : null);
+  const disasters = useQuery<DisasterMarker[]>(`/api/v1/geo-map/disasters${area}`);
+  const zones = useQuery<ZoneMarker[]>(`/api/v1/geo-map/zones${area}`);
+  const shelters = useQuery<ShelterMarker[]>(`/api/v1/geo-map/shelters${area}`);
+  const weather = useQuery<WeatherMarker[]>(`/api/v1/geo-map/weather${area}`);
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
-    (disasters.data ?? []).forEach((item) => next.push({
-      id: item.id,
+    rowsOf(disasters.data).forEach((item) => next.push({
+      id: `disaster-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
       color: "#7c3aed",
       label: `${item.disasterType} · ${item.status}`,
     }));
-    (shelters.data ?? []).forEach((item) => next.push({
-      id: item.id,
+    rowsOf(zones.data).forEach((item) => next.push({
+      id: `zone-${item.id}`,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      color: "#ea580c",
+      label: `${item.zoneName} · risk ${item.effectiveRiskLevel ?? "UNASSESSED"}`,
+      polygon: item.boundaryGeoJson,
+    }));
+    rowsOf(shelters.data).forEach((item) => next.push({
+      id: `shelter-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
       color: "#059669",
-      label: `Shelter ${item.status} · ${item.availableBeds ?? 0} beds free`,
+      label: `Shelter ${item.status} · ${item.availableBeds ?? 0} beds free${item.district ? ` · ${item.district}` : ""}`,
     }));
-    return next;
-  }, [disasters.data, shelters.data]);
+    rowsOf(weather.data).forEach((item) => next.push({
+      id: `weather-${item.id}`,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      color: "#0284c7",
+      label: `${item.temperature}°C · rain ${item.rainfall} · wind ${item.windSpeed}`,
+    }));
+    return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
+  }, [disasters.data, zones.data, shelters.data, weather.data]);
+
+  const loading = disasters.loading || zones.loading || shelters.loading || weather.loading;
+  const error = disasters.error || zones.error || shelters.error || weather.error;
 
   return (
     <DashboardCard title="LIVE SITUATION MAP" icon={<MapPinned size={17} strokeWidth={2} />}>
       <div className="flex h-full min-h-[320px] flex-col gap-3">
-        {!staff && (
-          <p className="text-sm text-slate-500">
-            The live map of disasters, victims, shelters, inventory, and weather is available after an officer signs in.
-          </p>
+        <p className="text-xs text-slate-500">
+          Disasters, affected zones, shelters, and weather. This map does not show victim locations or stock.
+        </p>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        {loading && <p className="text-sm text-slate-500">Loading map layers…</p>}
+        {!loading && !error && markers.length === 0 && (
+          <p className="text-sm text-slate-500">No disasters, zones, shelters, or weather observations are located yet.</p>
         )}
-        {staff && (disasters.error || shelters.error) && (
-          <p className="text-sm text-red-600">{disasters.error || shelters.error}</p>
-        )}
-        {staff && (disasters.loading || shelters.loading) && <p className="text-sm text-slate-500">Loading map layers…</p>}
-        <LeafletMap markers={staff ? markers : []} className="min-h-[300px] flex-1" />
+        <LeafletMap markers={markers} className="min-h-[300px] flex-1" />
         <Link to="/map" className="text-sm font-medium text-emerald-700">Open the full map</Link>
       </div>
     </DashboardCard>

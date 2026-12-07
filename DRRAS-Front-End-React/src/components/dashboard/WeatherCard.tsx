@@ -19,7 +19,7 @@ function WeatherCard() {
 
   return (
     <DashboardCard title="WEATHER DATA" icon={<CloudSun size={17} strokeWidth={2} />}>
-      <AsyncNotice loading={query.loading} error={query.error} empty={!latest} emptyText="No weather observations are recorded.">
+        <AsyncNotice loading={query.loading} error={query.error} empty={!latest} emptyText="No weather observations are recorded." onRetry={query.reload}>
         {latest && (
           <div className="space-y-4 text-sm">
             <Row icon={<Thermometer size={15} className="text-red-400" />} label="Temperature" value={`${latest.temperature}°C`} />

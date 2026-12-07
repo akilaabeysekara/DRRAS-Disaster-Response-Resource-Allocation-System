@@ -4,6 +4,8 @@ import { addressFromNominatim, formatMapAddress } from "../src/lib/mapAddress";
 import { passwordAccepted } from "../src/lib/passwordPolicy";
 import { victimLocationBody } from "../src/lib/victimLocation";
 import { errorMessage } from "../src/lib/api";
+import { rowsOf } from "../src/lib/records";
+import { canSee } from "../src/lib/roles";
 
 describe("password policy", () => {
   it("accepts a mixed password in range", () => {
@@ -102,5 +104,21 @@ describe("api errors", () => {
       message: "Validation failed",
       data: { phone: "Invalid phone number format" },
     }, "fallback")).toBe("Validation failed: Invalid phone number format");
+  });
+});
+
+describe("roles and pages", () => {
+  it("hides staff navigation from a public account", () => {
+    expect(canSee("staff", "PUBLIC")).toBe(false);
+    expect(canSee("admin", "OFFICER")).toBe(false);
+    expect(canSee("staff", "OFFICER")).toBe(true);
+    expect(canSee("admin", "ADMIN")).toBe(true);
+    expect(canSee("anyone", null)).toBe(true);
+  });
+
+  it("reads both list and page payloads", () => {
+    expect(rowsOf([{ id: "a" }])).toEqual([{ id: "a" }]);
+    expect(rowsOf({ content: [{ id: "b" }], page: 0, size: 8, totalElements: 1, totalPages: 1, first: true, last: true })).toEqual([{ id: "b" }]);
+    expect(rowsOf(null)).toEqual([]);
   });
 });

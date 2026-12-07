@@ -21,7 +21,7 @@ function DashboardCard({
         min-h-0
         flex-col
         overflow-hidden
-        rounded-3xl
+        rounded-2xl
         border
         border-slate-200
         bg-white
