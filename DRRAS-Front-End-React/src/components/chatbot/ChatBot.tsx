@@ -114,59 +114,50 @@ const ChatBot = () => {
 
       {!isOpen && (
         <div className="fixed bottom-5 right-5 z-40">
-          <button
-            onClick={() => setIsOpen(true)}
-            className="
-            group
-            relative
-            flex
-            h-14
-            w-14
-            items-center
-            justify-center
+          <div className="drras-chat-bob relative h-14 w-14">
+            <span
+              className="drras-chat-pulse pointer-events-none absolute inset-0 rounded-full bg-green-700 shadow-[0_0_22px_8px_rgb(21_128_61/0.7)]"
+              aria-hidden="true"
+            />
+            <span
+              className="drras-chat-pulse drras-chat-pulse-late pointer-events-none absolute inset-0 rounded-full bg-emerald-800 shadow-[0_0_28px_10px_rgb(6_95_70/0.55)]"
+              aria-hidden="true"
+            />
+            <button
+              onClick={() => setIsOpen(true)}
+              className="
+                group
+                relative
+                z-10
+                flex
+                h-14
+                w-14
+                items-center
+                justify-center
 
-            rounded-full
-            bg-green-500
-            text-white
+                rounded-full
+                bg-green-700
+                text-white
 
-            shadow-lg
-            shadow-green-500/40
+                shadow-[0_0_22px_6px_rgb(21_128_61/0.75)]
 
-            transition-all
-            duration-300
-            ease-in-out
+                transition-[background-color,box-shadow]
+                duration-200
+                ease-out
 
-            hover:scale-110
-            hover:bg-green-600
-            hover:shadow-xl
-            hover:shadow-green-500/50
+                hover:bg-green-800
+                hover:shadow-[0_0_28px_8px_rgb(22_101_52/0.9)]
 
-            active:scale-95
-
-            motion-reduce:transition-none
-            motion-reduce:hover:scale-100
-
-            focus:outline-none
-            focus:ring-2
-            focus:ring-green-400
-            focus:ring-offset-2
-            focus:ring-offset-slate-950
-          "
-          aria-label="Open DRRAS Assistant"
-        >
-          <MessageCircle
-            size={26}
-            strokeWidth={2.5}
-            className="
-              transition-transform
-              duration-300
-              group-hover:rotate-12
-
-              motion-reduce:transition-none
-              motion-reduce:group-hover:rotate-0
-            "
-          />
-          </button>
+                focus-visible:outline
+                focus-visible:outline-2
+                focus-visible:outline-offset-2
+                focus-visible:outline-green-900
+              "
+              aria-label="Open DRRAS Assistant"
+            >
+              <MessageCircle size={26} strokeWidth={2.5} />
+            </button>
+          </div>
         </div>
       )}
 

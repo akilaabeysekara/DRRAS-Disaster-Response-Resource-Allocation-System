@@ -1,10 +1,14 @@
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
 import RequestTools from "../components/requests/RequestTools";
-import { AsyncNotice, buttonClass, Field, inputClass, Panel, RecordList, textareaClass } from "../components/ui/FormBits";
+import RequestTeamAssign from "../components/requests/RequestTeamAssign";
+import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { assistanceType, emergencyType, label, locationAccuracy, nextRequestStatus, victimCondition } from "../lib/catalog";
+import { useAnnounce } from "../lib/alerts";
 import { isAdmin, isStaff } from "../lib/roles";
+import { useSectionTab } from "../lib/sectionTab";
 import { useQuery } from "../lib/useQuery";
 import { districts, placeFromPoint, provinces } from "../lib/districts";
 import { lookupMapAddress } from "../lib/mapAddress";
@@ -30,22 +34,21 @@ type RequestRow = {
   province?: string;
 };
 
-function nextStatuses(status: string): string[] {
-  if (status === "PENDING") return ["ASSIGNED", "CANCELLED"];
-  if (status === "ASSIGNED") return ["IN_PROGRESS", "CANCELLED"];
-  if (status === "IN_PROGRESS") return ["COMPLETED", "CANCELLED"];
-  return [];
-}
+const unregisteredDisaster = "unregistered";
 
-const emergencyTypes = ["FLOOD", "LANDSLIDE", "EARTHQUAKE", "FIRE", "STORM", "TSUNAMI", "OTHER"];
-const assistanceTypes = ["MEDICAL", "BASIC_NEEDS", "SHELTER", "EVACUATION", "RESCUE", "TRANSPORT", "OTHER"];
-const conditions = ["STABLE", "INJURED", "CRITICAL", "DECEASED"];
+type RequestSection = "register" | "queue" | "team" | "map" | "tools";
 
 export default function VictimRequest() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
   const admin = isAdmin(session?.role);
-  const disasters = useQuery<Disaster[]>("/api/v1/disaster-events");
+  const requestTabs: RequestSection[] = admin
+    ? ["queue", "team", "map", "tools"]
+    : staff
+      ? ["register", "queue", "team", "tools"]
+      : ["register", "queue"];
+  const [tab, setTab] = useSectionTab(requestTabs, admin ? "queue" : "register");
+  const disasters = useQuery<Disaster[]>("/api/v1/disaster-events/active");
   const requests = useQuery<RequestRow[]>(staff ? "/api/v1/victim-requests" : null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -64,7 +67,10 @@ export default function VictimRequest() {
     province: "",
     accuracy: "EXACT",
     source: "MANUAL_MAP" as LocationSource | "",
+    disasterEventId: "",
   });
+  const [editingRequestId, setEditingRequestId] = useState("");
+  useAnnounce(error || disasters.error, notice.startsWith("Reading ") ? "" : notice);
 
   const addressRequest = useRef(0);
 
@@ -131,23 +137,31 @@ export default function VictimRequest() {
     setNotice("");
     setPending(true);
     try {
+      const reportingNew = form.disasterEventId === unregisteredDisaster;
+      const accuracy = reportingNew
+        ? (form.accuracy === "APPROXIMATE" ? "APPROXIMATE" : "EXACT")
+        : (staff ? form.accuracy as "EXACT" | "APPROXIMATE" | "UNKNOWN" | "DISASTER_AREA" : "EXACT");
       const location = victimLocationBody({
-        accuracy: staff ? form.accuracy as "EXACT" | "APPROXIMATE" | "UNKNOWN" | "DISASTER_AREA" : "EXACT",
+        accuracy,
         source: form.source,
         latitude: selected ? String(selected.latitude) : "",
         longitude: selected ? String(selected.longitude) : "",
       });
-      const registered = (disasters.data ?? []).find((disaster) =>
-        disaster.disasterType === form.emergencyType
-        && (!disaster.status || disaster.status === "ACTIVE" || disaster.status === "CONTAINED"));
-      if (!registered) {
+      const registered = reportingNew
+        ? undefined
+        : (disasters.data ?? []).find((disaster) => disaster.id === form.disasterEventId)
+          ?? (disasters.data ?? []).find((disaster) =>
+            disaster.disasterType === form.emergencyType
+            && (disaster.status === "ACTIVE" || disaster.status === "CONTAINED"));
+      if (!reportingNew && !registered && !editingRequestId) {
         throw new Error(disasters.error
           ? "Disaster records could not be loaded."
-          : `No ${form.emergencyType} disaster is registered yet.`);
+          : `No ${form.emergencyType} disaster is registered yet. Choose Not registered yet.`);
       }
       const body = {
         ...location,
-        disasterEventId: registered.id,
+        disasterEventId: reportingNew ? undefined : (form.disasterEventId || registered?.id),
+        registerNewDisaster: reportingNew || undefined,
         emergencyType: form.emergencyType,
         assistanceType: form.assistanceType,
         condition: form.condition,
@@ -160,10 +174,25 @@ export default function VictimRequest() {
         province: form.province || undefined,
         status: staff ? undefined : "PENDING",
       };
+      const recorded = reportingNew
+        ? "The disaster is now on file for staff to confirm."
+        : "Priority remains a staff decision.";
+      if (editingRequestId && staff) {
+        await api(`/api/v1/victim-requests/${editingRequestId}`, { method: "PUT", body: JSON.stringify({ ...body, status: "PENDING" }) });
+        setNotice(`Request ${editingRequestId} updated. ${recorded}`);
+        requests.reload();
+        if (reportingNew) {
+          disasters.reload();
+        }
+        return;
+      }
       const path = staff ? "/api/v1/victim-requests/emergency" : "/api/v1/victim-requests";
       const created = await api<{ id: string }>(path, { method: "POST", body: JSON.stringify(body) });
-      setNotice(`Request ${created.id} was recorded. Priority remains a staff decision.`);
+      setNotice(`Request ${created.id} was recorded. ${recorded}`);
       requests.reload();
+      if (reportingNew) {
+        disasters.reload();
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Registration failed");
     } finally {
@@ -188,7 +217,7 @@ export default function VictimRequest() {
           status,
         }),
       });
-      setNotice(`Request ${row.id} is now ${status}.`);
+      setNotice(`${row.contactName || label(row.emergencyType)} is now ${label(status)}.`);
       requests.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Status update failed");
@@ -197,41 +226,78 @@ export default function VictimRequest() {
 
   return (
     <div className="space-y-6">
-      {!admin && (
+      <SectionTabs
+        label="Request sections"
+        value={tab}
+        onChange={setTab}
+        tabs={requestTabs.map((id) => ({
+          id,
+          label: id === "register" ? "Register" : id === "queue" ? "Queue" : id === "team" ? "Team" : id === "map" ? "Map" : "Tools",
+        }))}
+        />
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+      {tab === "register" && !admin && (
       <Panel title="Request help">
         <p className="text-sm text-slate-500">
           <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
             Choose device GPS or click the map.
           </span>{" "}
-          Public registration needs an exact point, a name, and a phone number. Staff can record an unknown or disaster-area location without a pin.
+          Request Help works with a sign-in or without one. Send an exact point, a name, and a phone number.
+          {staff && " Staff can record an unknown or disaster-area location without a pin."}
         </p>
         <form onSubmit={onSubmit} className="grid gap-4 md:grid-cols-2">
           <Field label="Disaster">
-            <select className={inputClass} value={form.emergencyType} onChange={(event) => setForm({ ...form, emergencyType: event.target.value })}>
-              {emergencyTypes.map((value) => <option key={value}>{value}</option>)}
-            </select>
+            <EnumSelect value={form.emergencyType} values={emergencyType} onChange={(value) => setForm({ ...form, emergencyType: value, disasterEventId: "" })} />
           </Field>
+          <IdSelect
+            label="Registered disaster"
+            required={false}
+            value={form.disasterEventId}
+            onChange={(id) => {
+              if (id === unregisteredDisaster) {
+                setForm({ ...form, disasterEventId: id });
+                return;
+              }
+              const row = (disasters.data ?? []).find((item) => item.id === id);
+              setForm({ ...form, disasterEventId: id, emergencyType: row?.disasterType ?? form.emergencyType, description: row?.description || form.description });
+            }}
+            options={[
+              {
+                id: unregisteredDisaster,
+                label: "Not registered yet",
+                fields: [
+                  { label: "Status", value: "Not on file yet" },
+                  { label: "Type", value: form.emergencyType },
+                  { label: "Next", value: "This request registers the disaster for staff to confirm" },
+                ],
+              },
+              ...(disasters.data ?? [])
+                .filter((row) => row.status === "ACTIVE" || row.status === "CONTAINED")
+                .map((row) => ({
+                id: row.id,
+                label: `${label(row.disasterType)} · ${row.description || label(row.status)}`,
+                fields: [
+                  { label: "Id", value: row.id },
+                  { label: "Type", value: label(row.disasterType) },
+                  { label: "Status", value: label(row.status) },
+                  { label: "Description", value: row.description },
+                ],
+              })),
+            ]}
+          />
           <Field label="Assistance">
-            <select className={inputClass} value={form.assistanceType} onChange={(event) => setForm({ ...form, assistanceType: event.target.value })}>
-              {assistanceTypes.map((value) => <option key={value}>{value}</option>)}
-            </select>
+            <EnumSelect value={form.assistanceType} values={assistanceType} onChange={(value) => setForm({ ...form, assistanceType: value })} />
           </Field>
           <Field label="Condition">
-            <select className={inputClass} value={form.condition} onChange={(event) => setForm({ ...form, condition: event.target.value })}>
-              {conditions.map((value) => <option key={value}>{value}</option>)}
-            </select>
+            <EnumSelect value={form.condition} values={victimCondition} onChange={(value) => setForm({ ...form, condition: value })} />
           </Field>
           <Field label="People">
             <input className={inputClass} type="number" min={1} value={form.numberOfPeople} onChange={(event) => setForm({ ...form, numberOfPeople: event.target.value })} required />
           </Field>
           {staff && (
             <Field label="Location accuracy">
-              <select className={inputClass} value={form.accuracy} onChange={(event) => setForm({ ...form, accuracy: event.target.value })}>
-                <option>EXACT</option>
-                <option>APPROXIMATE</option>
-                <option>UNKNOWN</option>
-                <option>DISASTER_AREA</option>
-              </select>
+              <EnumSelect value={form.accuracy} values={locationAccuracy} onChange={(value) => setForm({ ...form, accuracy: value })} />
             </Field>
           )}
           <Field label="Contact name">
@@ -273,17 +339,17 @@ export default function VictimRequest() {
             <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
           </div>
           {disasters.error && <p className="text-sm text-red-600 md:col-span-2">{disasters.error}</p>}
-          {error && <p className="text-sm text-red-600 md:col-span-2">{error}</p>}
-          {notice && <p className="text-sm text-emerald-700 md:col-span-2">{notice}</p>}
-          <button className={buttonClass} disabled={pending} type="submit">{pending ? "Saving…" : "Register request"}</button>
+          <button className={buttonClass} disabled={pending} type="submit">{pending ? "Saving…" : editingRequestId ? "Update request" : "Register request"}</button>
+          {editingRequestId && <button type="button" className={quietButtonClass} onClick={() => setEditingRequestId("")}>New request</button>}
         </form>
       </Panel>
       )}
 
-      {admin && <RequestMap requests={requests.data ?? []} />}
+      {tab === "map" && admin && <RequestMap requests={requests.data ?? []} />}
 
+      {tab === "queue" && (
       <Panel title={admin ? "Manage requests" : "Request queue"}>
-        {!staff && <p className="text-sm text-slate-500">Sign in as an officer or administrator to read and update requests. Registration above stays available.</p>}
+        {!staff && <p className="text-sm text-slate-500">Request Help works with a sign-in or without one. Open Register to send one. Officers and administrators read and update the queue.</p>}
         {staff && (
           <AsyncNotice
             loading={requests.loading}
@@ -292,30 +358,81 @@ export default function VictimRequest() {
             emptyText="No victim requests are recorded."
           >
             <RecordList
+              selectedId={editingRequestId}
+              onSelect={(id) => {
+                const row = (requests.data ?? []).find((item) => item.id === id);
+                if (!row) {
+                  return;
+                }
+                setEditingRequestId(row.id);
+                setForm((current) => ({
+                  ...current,
+                  emergencyType: row.emergencyType,
+                  assistanceType: row.assistanceType,
+                  condition: row.condition,
+                  description: row.description,
+                  numberOfPeople: String(row.numberOfPeople),
+                  contactName: row.contactName ?? "",
+                  contactNumber: row.contactNumber ?? "",
+                  district: row.district ?? "",
+                  province: row.province ?? "",
+                  disasterEventId: row.disasterEventId,
+                  accuracy: row.locationAccuracy ?? current.accuracy,
+                }));
+                if (row.latitude != null && row.longitude != null) {
+                  setSelected({ latitude: row.latitude, longitude: row.longitude });
+                }
+                if (!admin) {
+                  setTab("register");
+                }
+                setNotice(`${row.contactName || label(row.emergencyType)} loaded.`);
+              }}
               rows={(requests.data ?? []).map((row) => ({
                 id: row.id,
-                title: `${row.emergencyType} · ${row.status} · ${row.priorityLevel ?? "unscored"}`,
-                detail: `${row.numberOfPeople} people · ${row.condition} · ${row.district || "district not set"} · ${row.id}`,
+                title: `${row.contactName || label(row.emergencyType)} · ${label(row.status)}`,
+                detail: `${row.numberOfPeople} people · ${label(row.condition)}`,
+                columns: [
+                  { label: "Name", value: row.contactName || "—" },
+                  { label: "Emergency", value: label(row.emergencyType) },
+                  { label: "Assistance", value: label(row.assistanceType) },
+                  { label: "Condition", value: label(row.condition) },
+                  { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
+                  { label: "Status", value: label(row.status) },
+                  { label: "People", value: String(row.numberOfPeople) },
+                  { label: "District", value: row.district || "—" },
+                ],
               }))}
             />
-            <div className="space-y-2">
-              {(requests.data ?? []).map((row) => (
-                <div key={row.id} className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-500">{row.id}</span>
-                  {nextStatuses(row.status).map((status) => (
-                    <button key={status} type="button" className={buttonClass} onClick={() => updateStatus(row, status)}>
-                      {status}
+            {(() => {
+              const row = (requests.data ?? []).find((item) => item.id === editingRequestId);
+              if (!row) {
+                return <p className="text-sm text-slate-500">Select a request, then move it to the next status.</p>;
+              }
+              const next = nextRequestStatus[row.status] ?? [];
+              return (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-slate-700 dark:text-slate-200">{row.contactName || label(row.emergencyType)} · {label(row.status)}</span>
+                  {next.map((status) => (
+                    <button key={status} type="button" className={buttonClass} disabled={pending} onClick={() => updateStatus(row, status)}>
+                      {label(status)}
                     </button>
                   ))}
+                  {next.length === 0 && <span className="text-sm text-slate-500">This request has no further status change.</span>}
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </AsyncNotice>
         )}
       </Panel>
-      {staff && <RequestTools />}
+      )}
+      {tab === "team" && staff && <RequestTeamAssign requests={requests.data ?? []} onChanged={requests.reload} />}
+      {tab === "tools" && staff && <RequestTools />}
     </div>
   );
+}
+
+function openRequest(status: string): boolean {
+  return status === "PENDING" || status === "ASSIGNED" || status === "IN_PROGRESS";
 }
 
 type ZonePin = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
@@ -328,23 +445,27 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
     requests.forEach((request) => {
-      if (request.latitude == null || request.longitude == null) {
+      if (request.latitude == null || request.longitude == null || !openRequest(request.status)) {
         return;
       }
       next.push({
         id: `request-${request.id}`,
         latitude: request.latitude,
         longitude: request.longitude,
-        color: "#dc2626",
+        color: "#ec4899",
         label: `${request.emergencyType} · ${request.status} · ${request.priorityLevel ?? "unscored"} · ${request.numberOfPeople} people`,
+        title: `${request.emergencyType} request`,
+        detail: `Open request, currently ${request.status}. Priority ${request.priorityLevel ?? "not set"}. ${request.numberOfPeople} people need help here.`,
       });
     });
     (zones.data ?? []).forEach((zone) => next.push({
       id: `zone-${zone.id}`,
       latitude: zone.latitude,
       longitude: zone.longitude,
-      color: "#ea580c",
+      color: "#eab308",
       label: `${zone.zoneName} · risk ${zone.effectiveRiskLevel ?? "UNASSESSED"}`,
+      title: zone.zoneName,
+      detail: `Disaster zone. Current risk is ${zone.effectiveRiskLevel ?? "UNASSESSED"}.`,
       polygon: zone.boundaryGeoJson,
     }));
     (shelters.data ?? []).forEach((shelter) => next.push({
@@ -353,14 +474,17 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
       longitude: shelter.longitude,
       color: "#059669",
       label: `Shelter ${shelter.status} · ${shelter.availableBeds ?? 0} beds free`,
+      title: "Shelter",
+      detail: `${shelter.status}. ${shelter.availableBeds ?? 0} beds are still free.`,
     }));
     return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
   }, [requests, zones.data, shelters.data]);
+  useAnnounce(zones.error || shelters.error);
 
   return (
     <Panel title="Request map">
       <p className="text-sm text-slate-500">
-        Red pins are located requests. Orange pins are affected zones and green pins are shelters. Registration is not part of this account.
+        Pink pins are open requests. Yellow pins are zones of disasters that are still active. Green pins are shelters that are still operating.
       </p>
       {(zones.error || shelters.error) && <p className="text-sm text-red-600">{zones.error || shelters.error}</p>}
       <LeafletMap markers={markers} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />

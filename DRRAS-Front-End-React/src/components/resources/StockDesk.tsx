@@ -94,7 +94,7 @@ export default function StockDesk({ inventory }: { inventory: Inventory[] }) {
         <Field label="Low-stock threshold"><input className={inputClass} type="number" min={0} value={threshold} onChange={(event) => setThreshold(event.target.value)} required /></Field>
         <button className={buttonClass} type="submit">Find low stock</button>
       </form>
-      {low && <RecordList rows={low.map((row) => ({ id: row.id, title: `${row.quantityAvailable} on hand`, detail: `Reserved ${row.quantityReserved ?? 0} · ${row.id}` }))} />}
+      {low && <RecordList selectedId={inventoryId} onSelect={setInventoryId} rows={low.map((row) => ({ id: row.id, title: `${row.quantityAvailable} on hand`, detail: row.id, columns: [{ label: "On hand", value: String(row.quantityAvailable) }, { label: "Reserved", value: String(row.quantityReserved ?? 0) }, { label: "Id", value: row.id }] }))} />}
       {low && low.length === 0 && <p className="text-sm text-slate-500">No inventory is at or below that threshold.</p>}
       <IdSelect label="Inventory row" value={inventoryId} onChange={setInventoryId} required={false} options={options} />
       <div className="flex flex-wrap gap-2">

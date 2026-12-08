@@ -31,7 +31,10 @@ export default function ShelterSnapshot() {
         >
           {shelters.map((shelter) => (
             <div key={shelter.id} className="border-b border-slate-200 py-3 first:pt-0 last:border-0 dark:border-slate-800">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{shelter.name}</p>
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                <House size={15} strokeWidth={2} className="mr-1.5 inline text-sky-500" />
+                {shelter.name}
+              </p>
               <p className="text-xs text-slate-500">
                 {shelter.status ?? "status not set"}
                 {" · "}

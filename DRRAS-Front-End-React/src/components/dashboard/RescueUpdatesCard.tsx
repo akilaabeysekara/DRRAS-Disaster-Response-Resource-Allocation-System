@@ -25,7 +25,10 @@ function RescueUpdatesCard() {
           <AsyncNotice loading={query.loading} error={query.error} empty={(query.data ?? []).length === 0} emptyText="No rescue updates are recorded." onRetry={query.reload}>
             {(query.data ?? []).map((update) => (
               <div key={update.id} className="border-b border-slate-200 py-3 first:pt-0 last:border-0 dark:border-slate-800">
-                <p className="text-xs text-slate-700 dark:text-slate-300">{update.message}</p>
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  <Ambulance size={15} strokeWidth={2} className="mr-1.5 inline text-red-500" />
+                  {update.message}
+                </p>
                 <p className="mt-1 text-xs text-slate-500">{update.createdAt ?? update.rescueMissionId}</p>
               </div>
             ))}

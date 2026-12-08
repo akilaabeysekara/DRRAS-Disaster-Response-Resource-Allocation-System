@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, textareaClass } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { pageOf, rowsOf } from "../lib/records";
 import { isAdmin, isStaff } from "../lib/roles";
+import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
 import { useQuery } from "../lib/useQuery";
 
@@ -18,11 +19,14 @@ type Alert = {
 type Disaster = { id: string; disasterType: string; description: string };
 
 const severities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+const alertTabs = ["alerts", "publish"] as const;
 
 export default function AlertsPage() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
   const admin = isAdmin(session?.role);
+  const [tab, setTab] = useSectionTab(alertTabs, "alerts");
+  const visible = staff && tab === "publish" ? "publish" : "alerts";
   const [page, setPage] = useState(0);
   const alerts = useQuery<Alert[] | { content: Alert[]; page: number; totalPages: number; totalElements: number; first: boolean; last: boolean; size: number }>(
     `/api/v1/alerts?page=${page}&size=8&sort=createdAt,desc`,
@@ -30,12 +34,18 @@ export default function AlertsPage() {
   const disasters = useQuery<Disaster[]>(staff ? "/api/v1/disaster-events" : null);
   const feedback = useFeedback();
   const [form, setForm] = useState({ title: "", message: "", severity: "HIGH", disasterEventId: "", active: true });
+  const [editingAlertId, setEditingAlertId] = useState("");
   const rows = rowsOf(alerts.data);
   const paging = pageOf(alerts.data);
 
   async function createAlert(event: FormEvent) {
     event.preventDefault();
     await feedback.run(async () => {
+      if (editingAlertId) {
+        await api(`/api/v1/alerts/${editingAlertId}`, { method: "PUT", body: JSON.stringify(form) });
+        alerts.reload();
+        return "Alert updated.";
+      }
       await api("/api/v1/alerts", { method: "POST", body: JSON.stringify(form) });
       alerts.reload();
       return "Alert published.";
@@ -66,15 +76,45 @@ export default function AlertsPage() {
 
   return (
     <div className="space-y-6">
+      <Feedback message={feedback.message} error={feedback.error} />
+      {staff && (
+        <SectionTabs
+          label="Alert sections"
+          value={visible}
+          onChange={setTab}
+          tabs={[
+            { id: "alerts", label: "Alerts" },
+            { id: "publish", label: "Publish" },
+          ]}
+        />
+      )}
+      {visible === "alerts" && (
       <Panel title="Alerts">
         <p className="text-sm text-slate-500">Active warnings are public. Publishing and withdrawing them is an officer action. Deletion is limited to administrators.</p>
-        <Feedback message={feedback.message} error={feedback.error} />
         <AsyncNotice loading={alerts.loading} error={alerts.error} empty={rows.length === 0} emptyText="No alerts are recorded." onRetry={alerts.reload}>
-          <RecordList rows={rows.map((row) => ({
-            id: row.id,
-            title: `${row.active ? "Active" : "Inactive"} · ${row.severity} · ${row.title}`,
-            detail: row.message,
-          }))} />
+          <RecordList
+            selectedId={editingAlertId}
+            onSelect={staff ? (id) => {
+              const row = rows.find((item) => item.id === id);
+              if (!row) {
+                return;
+              }
+              setEditingAlertId(row.id);
+              setForm({ title: row.title, message: row.message, severity: row.severity, disasterEventId: row.disasterEventId, active: row.active });
+              setTab("publish");
+            } : undefined}
+            rows={rows.map((row) => ({
+              id: row.id,
+              title: row.title,
+              detail: row.message,
+              columns: [
+                { label: "Title", value: row.title },
+                { label: "Severity", value: row.severity },
+                { label: "Active", value: row.active ? "Yes" : "No" },
+                { label: "Message", value: row.message },
+              ],
+            }))}
+          />
           {staff && rows.map((row) => (
             <div key={row.id} className="flex flex-wrap gap-2">
               <button type="button" className={quietButtonClass} onClick={() => setActive(row, !row.active)}>
@@ -92,7 +132,8 @@ export default function AlertsPage() {
           </div>
         )}
       </Panel>
-      {staff && (
+      )}
+      {visible === "publish" && (
         <Panel title="Publish an alert">
           <form onSubmit={createAlert} className="grid gap-3 md:grid-cols-2">
             <Field label="Title"><input className={inputClass} maxLength={100} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required /></Field>
@@ -110,7 +151,7 @@ export default function AlertsPage() {
               </select>
             </Field>
             <Field label="Message"><textarea className={textareaClass} value={form.message} onChange={(event) => setForm({ ...form, message: event.target.value })} required /></Field>
-            <button className={buttonClass} type="submit" disabled={feedback.pending}>Publish</button>
+            <button className={buttonClass} type="submit" disabled={feedback.pending}>{editingAlertId ? "Update alert" : "Publish"}</button>
           </form>
         </Panel>
       )}

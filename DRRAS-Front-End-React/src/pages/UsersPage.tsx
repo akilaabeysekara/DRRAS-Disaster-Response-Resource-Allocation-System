@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { api } from "../lib/api";
 import { PASSWORD_POLICY, passwordAccepted } from "../lib/passwordPolicy";
 import { rowsOf } from "../lib/records";
+import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
 import { useQuery } from "../lib/useQuery";
 
@@ -16,22 +17,39 @@ type User = {
 };
 
 const roles = ["ADMIN", "OFFICER", "PUBLIC"] as const;
+const accountTabs = ["accounts", "create"] as const;
 
 export default function UsersPage() {
+  const [tab, setTab] = useSectionTab(accountTabs, "accounts");
   const users = useQuery<User[]>("/api/v1/users");
   const feedback = useFeedback();
   const [form, setForm] = useState({ username: "", email: "", password: "", phone: "", role: "OFFICER" });
+  const [editingUserId, setEditingUserId] = useState("");
   const rows = rowsOf(users.data);
 
   async function createUser(event: FormEvent) {
     event.preventDefault();
-    if (!passwordAccepted(form.password)) {
+    if (!editingUserId && !passwordAccepted(form.password)) {
       await feedback.run(async () => {
         throw new Error(PASSWORD_POLICY);
       });
       return;
     }
     await feedback.run(async () => {
+      if (editingUserId) {
+        await api(`/api/v1/users/${editingUserId}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            username: form.username,
+            email: form.email,
+            phone: form.phone,
+            role: form.role,
+            password: form.password || undefined,
+          }),
+        });
+        users.reload();
+        return "Account updated.";
+      }
       await api("/api/v1/users", {
         method: "POST",
         body: JSON.stringify({ ...form, active: true }),
@@ -71,15 +89,44 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6">
+      <Feedback message={feedback.message} error={feedback.error} />
+      <SectionTabs
+        label="Account sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "accounts", label: "Accounts" },
+          { id: "create", label: "Create" },
+        ]}
+      />
+      {tab === "accounts" && (
       <Panel title="Accounts">
         <p className="text-sm text-slate-500">Only administrators can create officers, disable accounts, or delete users. Passwords are write-only.</p>
-        <Feedback message={feedback.message} error={feedback.error} />
         <AsyncNotice loading={users.loading} error={users.error} empty={rows.length === 0} emptyText="No accounts are recorded." onRetry={users.reload}>
-          <RecordList rows={rows.map((user) => ({
-            id: user.id,
-            title: `${user.username} · ${user.role} · ${user.active === false ? "disabled" : "active"}`,
-            detail: `${user.email} · ${user.phone}`,
-          }))} />
+          <RecordList
+            selectedId={editingUserId}
+            onSelect={(id) => {
+              const user = rows.find((item) => item.id === id);
+              if (!user) {
+                return;
+              }
+              setEditingUserId(user.id);
+              setForm({ username: user.username, email: user.email, password: "", phone: user.phone, role: user.role });
+              setTab("create");
+            }}
+            rows={rows.map((user) => ({
+              id: user.id,
+              title: user.username,
+              detail: user.email,
+              columns: [
+                { label: "Name", value: user.username },
+                { label: "Email", value: user.email },
+                { label: "Phone", value: user.phone },
+                { label: "Role", value: user.role },
+                { label: "Status", value: user.active === false ? "disabled" : "active" },
+              ],
+            }))}
+          />
           <div className="space-y-3">
             {rows.map((user) => (
               <div key={user.id} className="flex flex-wrap items-center gap-2">
@@ -98,11 +145,13 @@ export default function UsersPage() {
           </div>
         </AsyncNotice>
       </Panel>
+      )}
+      {tab === "create" && (
       <Panel title="Create an account">
         <form onSubmit={createUser} className="grid gap-3 md:grid-cols-2">
           <Field label="Username"><input className={inputClass} value={form.username} required pattern="[A-Za-z0-9_]{3,50}" onChange={(event) => setForm({ ...form, username: event.target.value })} /></Field>
           <Field label="Email"><input className={inputClass} type="email" value={form.email} required onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-          <Field label="Password"><input className={inputClass} type="password" value={form.password} required onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+          <Field label="Password"><input className={inputClass} type="password" value={form.password} required={!editingUserId} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
           <Field label="Phone"><input className={inputClass} value={form.phone} required placeholder="0771234567" onChange={(event) => setForm({ ...form, phone: event.target.value })} /></Field>
           <Field label="Role">
             <select className={inputClass} value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
@@ -110,9 +159,10 @@ export default function UsersPage() {
             </select>
           </Field>
           <p className="text-xs text-slate-500 md:col-span-2">{PASSWORD_POLICY} Phone numbers are 10 digits, with an optional leading +.</p>
-          <button className={buttonClass} type="submit" disabled={feedback.pending}>Create account</button>
+          <button className={buttonClass} type="submit" disabled={feedback.pending}>{editingUserId ? "Update account" : "Create account"}</button>
         </form>
       </Panel>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, RecordList } from "../components/ui/FormBits";
+import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
 import { rowsOf } from "../lib/records";
+import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
 import { useQuery } from "../lib/useQuery";
 
@@ -29,15 +31,20 @@ type Report = {
   writtenOff: { resourceName?: string; quantity: number }[];
 };
 
+const reportTabs = ["report", "totals"] as const;
+
 export default function ReportsPage() {
+  const [tab, setTab] = useSectionTab(reportTabs, "report");
   const disasters = useQuery<Disaster[]>("/api/v1/disaster-events");
   const feedback = useFeedback();
   const [disasterId, setDisasterId] = useState("");
   const [report, setReport] = useState<Report | null>(null);
+  useAnnounce(disasters.error);
 
   async function loadReport() {
     await feedback.run(async () => {
       setReport(await api<Report>(`/api/v1/reports/disasters/${disasterId}`));
+      setTab("totals");
       return "Assistance report loaded from recorded data.";
     });
   }
@@ -66,6 +73,16 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
+      <SectionTabs
+        label="Report sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "report", label: "Report" },
+          { id: "totals", label: "Totals" },
+        ]}
+      />
+      {tab === "report" && (
       <Panel title="Disaster assistance report">
         <p className="text-sm text-slate-500">The report counts recorded people, households, locations, and aid. It does not change those records.</p>
         <Feedback message={feedback.message} error={feedback.error} />
@@ -83,8 +100,12 @@ export default function ReportsPage() {
         </div>
         {disasters.error && <p className="text-sm text-red-600">{disasters.error}</p>}
       </Panel>
-      {report && (
+      )}
+      {tab === "totals" && (
         <Panel title="Recorded totals">
+          {!report && <p className="text-sm text-slate-500">Choose a disaster on Report and load it. The counts appear here.</p>}
+          {report && (
+          <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {figures.map(([label, value]) => (
               <div key={label} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
@@ -113,6 +134,8 @@ export default function ReportsPage() {
               )}
           </Field>
           <input className={inputClass} readOnly value={report.disasterEventId} aria-label="Disaster id" />
+          </>
+          )}
         </Panel>
       )}
     </div>

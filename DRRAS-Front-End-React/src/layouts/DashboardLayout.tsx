@@ -1,19 +1,36 @@
-import { Outlet } from "react-router-dom";
-import { AlertTriangle } from "lucide-react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { AlertTriangle, Siren } from "lucide-react";
 import ChatBot from "../components/chatbot/ChatBot";
+import { useAuth } from "../context/AuthContext";
+import { isAdmin } from "../lib/roles";
 
 function DashboardLayout() {
+  const onDashboard = useLocation().pathname === "/dashboard";
+  const { session } = useAuth();
+  const admin = isAdmin(session?.role);
+
   return (
     <div className="flex flex-1 flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <div className="border-b border-red-800 bg-red-700 dark:border-red-900 dark:bg-red-950">
-        <div className="mx-auto flex min-h-11 max-w-screen-2xl items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <AlertTriangle size={18} strokeWidth={2.2} className="shrink-0 text-amber-200" />
-          <p className="text-sm leading-5 text-red-50">
-            <span className="font-semibold text-white">Active disaster warnings.</span>{" "}
-            Monitor official disaster updates and emergency notifications.
-          </p>
+      {onDashboard && (
+        <div className="sticky top-16 z-40 shrink-0 border-b border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950">
+          <div className="mx-auto flex min-h-11 max-w-screen-2xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+            <AlertTriangle size={18} strokeWidth={2.2} className="shrink-0 text-red-600 dark:text-red-300" aria-hidden="true" />
+            <p className="min-w-0 flex-1 text-sm leading-5 text-red-800 dark:text-red-100">
+              <span className="font-semibold text-red-700 dark:text-red-200">Active disaster warnings.</span>{" "}
+              Monitor official disaster updates and emergency notifications.
+            </p>
+            {!admin && (
+              <Link
+                to="/victim-requests"
+                className="drras-request-help inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-sm font-bold whitespace-nowrap text-red-600 ring-1 ring-red-300 transition hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-white dark:text-red-600 dark:ring-red-300 dark:hover:bg-red-100"
+              >
+                <Siren size={14} strokeWidth={2.2} className="shrink-0 text-red-600" aria-hidden="true" />
+                Request Help
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <main className="flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col">
