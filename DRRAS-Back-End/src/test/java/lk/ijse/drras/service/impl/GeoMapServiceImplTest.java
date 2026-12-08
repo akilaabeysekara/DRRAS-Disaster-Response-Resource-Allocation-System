@@ -96,6 +96,20 @@ class GeoMapServiceImplTest {
     }
 
     @Test
+    void closedRequestsStayOffTheMap() {
+        VictimRequest open = request(6.91, 79.86);
+        VictimRequest closed = request(6.92, 79.87);
+        closed.setStatus(RequestStatus.COMPLETED);
+        when(victimRequestRepository.findMapCandidates(any(), any(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(List.of(open, closed));
+        when(requestPersonRepository.findByVictimRequest_Id(open.getId())).thenReturn(List.of());
+
+        List<VictimMapMarkerDTO> markers = service.victims(query(null, null, "Colombo", null, null, null, null, null, null, null, null));
+
+        assertThat(markers).extracting(VictimMapMarkerDTO::getId).containsExactly(open.getId());
+    }
+
+    @Test
     void markerOmitsIdentityAndIncludesTheSharedHousehold() throws Exception {
         VictimRequest request = request(6.91, 79.86);
         request.setContactName("Nimal Perera");

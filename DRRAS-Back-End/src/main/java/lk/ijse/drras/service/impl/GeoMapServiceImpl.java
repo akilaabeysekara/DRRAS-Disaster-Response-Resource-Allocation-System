@@ -45,7 +45,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -95,6 +97,11 @@ public class GeoMapServiceImpl implements GeoMapService {
                 query.disasterEventId(), query.district(), query.province(), parseRequestStatus(query.status()),
                 minLat, maxLat, minLng, maxLng
         );
+        if (query.status() == null) {
+            rows = rows.stream()
+                    .filter(request -> request.getStatus() != null && request.getStatus().isOpen())
+                    .toList();
+        }
         if (query.hasRadius()) {
             rows = rows.stream().filter(request -> within(query, request.getLocation())).toList();
         }
@@ -115,6 +122,10 @@ public class GeoMapServiceImpl implements GeoMapService {
                 query.zoneId(), query.disasterEventId(), query.district(), query.province(),
                 query.minLatitude(), query.maxLatitude(), query.minLongitude(), query.maxLongitude()
         );
+        rows = rows.stream().filter(zone -> {
+            DisasterEvent disaster = zone.getDisasterEvent();
+            return disaster != null && disaster.getStatus() != null && disaster.getStatus().acceptsRequests();
+        }).toList();
         if (query.hasRadius()) {
             rows = rows.stream().filter(zone -> within(query, zone.getLocation())).toList();
         }
@@ -132,6 +143,11 @@ public class GeoMapServiceImpl implements GeoMapService {
                 query.disasterEventId(), query.district(), query.province(), parseDisasterStatus(query.status()),
                 query.minLatitude(), query.maxLatitude(), query.minLongitude(), query.maxLongitude()
         );
+        if (query.status() == null) {
+            rows = rows.stream()
+                    .filter(event -> event.getStatus() != null && event.getStatus().acceptsRequests())
+                    .toList();
+        }
         if (query.hasRadius()) {
             rows = rows.stream().filter(event -> within(query, event.getLocation())).toList();
         }
@@ -148,6 +164,11 @@ public class GeoMapServiceImpl implements GeoMapService {
                 query.district(), query.province(), parseShelterStatus(query.status()),
                 query.minLatitude(), query.maxLatitude(), query.minLongitude(), query.maxLongitude()
         );
+        if (query.status() == null) {
+            rows = rows.stream()
+                    .filter(shelter -> shelter.getStatus() != null && shelter.getStatus() != ShelterStatus.CLOSED)
+                    .toList();
+        }
         if (query.hasRadius()) {
             rows = rows.stream().filter(shelter -> within(query, shelter.getLocation())).toList();
         }
@@ -164,6 +185,9 @@ public class GeoMapServiceImpl implements GeoMapService {
                 query.district(), query.province(),
                 query.minLatitude(), query.maxLatitude(), query.minLongitude(), query.maxLongitude()
         );
+        rows = rows.stream()
+                .filter(row -> row.getQuantityAvailable() != null && row.getQuantityAvailable() > 0)
+                .toList();
         if (query.hasRadius()) {
             rows = rows.stream().filter(row -> within(query, row.getLocation())).toList();
         }
@@ -173,10 +197,10 @@ public class GeoMapServiceImpl implements GeoMapService {
     @Override
     @Transactional(readOnly = true)
     public List<WeatherMapMarkerDTO> weather(GeoQuery query) {
-        List<WeatherData> rows = weatherDataRepository.findLocatedCandidates(
+        List<WeatherData> rows = latestWeather(weatherDataRepository.findLocatedCandidates(
                 query.district(), query.province(),
                 query.minLatitude(), query.maxLatitude(), query.minLongitude(), query.maxLongitude()
-        );
+        ));
         if (query.hasRadius()) {
             rows = rows.stream().filter(row -> within(query, row.getLocation())).toList();
         }
@@ -196,6 +220,28 @@ public class GeoMapServiceImpl implements GeoMapService {
                     .toList();
         }
         return GeoQueryLimits.page(rows, query).stream().map(this::toLocationMarker).toList();
+    }
+
+    private static List<WeatherData> latestWeather(List<WeatherData> rows) {
+        Map<UUID, WeatherData> latest = new LinkedHashMap<>();
+        for (WeatherData row : rows) {
+            GeoLocation location = row.getLocation();
+            if (location == null || location.getId() == null) {
+                continue;
+            }
+            WeatherData current = latest.get(location.getId());
+            if (current == null || isNewer(row, current)) {
+                latest.put(location.getId(), row);
+            }
+        }
+        return List.copyOf(latest.values());
+    }
+
+    private static boolean isNewer(WeatherData candidate, WeatherData current) {
+        if (candidate.getRecordedAt() == null) {
+            return false;
+        }
+        return current.getRecordedAt() == null || candidate.getRecordedAt().isAfter(current.getRecordedAt());
     }
 
     private DisasterZone loadZone(GeoQuery query) {
