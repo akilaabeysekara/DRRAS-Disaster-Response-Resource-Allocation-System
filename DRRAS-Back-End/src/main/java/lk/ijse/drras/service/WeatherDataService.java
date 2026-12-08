@@ -20,4 +20,10 @@ public interface WeatherDataService {
     List<WeatherDataDTO> getAllWeatherData();
 
     PageResponse<WeatherDataDTO> pageWeatherData(Pageable pageable);
+
+    /**
+     * Reads OpenWeather for the caller's coordinates and stores a weather observation.
+     * A reading already stored within 8 km during the last 30 minutes is returned again.
+     */
+    WeatherDataDTO recordCurrentObservation(double latitude, double longitude);
 }

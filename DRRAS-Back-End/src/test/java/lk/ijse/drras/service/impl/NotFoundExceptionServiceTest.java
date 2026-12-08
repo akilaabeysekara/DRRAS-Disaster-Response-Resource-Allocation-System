@@ -76,7 +76,7 @@ class NotFoundExceptionServiceTest {
     void weatherDataNotFound() {
         when(weatherDataRepository.findById(missingId)).thenReturn(Optional.empty());
         WeatherDataServiceImpl service = new WeatherDataServiceImpl(
-                weatherDataRepository, geoLocationRepository, modelMapper);
+                weatherDataRepository, geoLocationRepository, modelMapper, null);
 
         assertThatThrownBy(() -> service.updateWeatherData(missingId, new WeatherDataDTO()))
                 .isInstanceOf(ResourceNotFoundException.class)

@@ -30,4 +30,9 @@ public class WeatherDataDTO {
 
     @NotBlank(message = "Location ID is required")
     private String locationId;
+
+    /** Place labels copied from the stored location. Omitted on a manual save. */
+    private String address;
+    private String district;
+    private String province;
 }

@@ -3,6 +3,7 @@ package lk.ijse.drras.controller;
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.WeatherDataDTO;
 import lk.ijse.drras.service.WeatherDataService;
+import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class WeatherDataController {
 
     private final WeatherDataService weatherDataService;
+
+    @PostMapping("/current")
+    public ResponseEntity<APIResponse<WeatherDataDTO>> recordCurrentObservation(
+            @RequestParam double latitude,
+            @RequestParam double longitude
+    ) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Weather observation recorded",
+                weatherDataService.recordCurrentObservation(latitude, longitude)
+        ));
+    }
 
     @PostMapping
     public ResponseEntity<?> saveWeatherData(

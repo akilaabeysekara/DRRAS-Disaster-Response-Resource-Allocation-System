@@ -18,6 +18,7 @@ DRRAS_JWT_SECRET=replace-with-at-least-32-bytes-of-random-data
 DRRAS_CORS_ALLOWED_ORIGINS=https://your-frontend.example.com
 DRRAS_JWT_EXPIRATION_MS=86400000
 DRRAS_HF_TOKEN=
+DRRAS_OPENWEATHER_API_KEY=
 
 DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
 DRRAS_ADMIN_BOOTSTRAP_EMAIL=admin@your-domain.example
@@ -36,6 +37,7 @@ The Compose file maps those values into the application environment:
 | `DB_USERNAME` / `DB_PASSWORD` | The application user `drras_app` on the API. The one-shot migrate service uses `drras_migrator` and `DRRAS_MYSQL_MIGRATOR_PASSWORD`. |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins. Credentials stay disabled. |
 | `ADMIN_BOOTSTRAP_*` | First administrator only. See below. |
+| `OPENWEATHER_API_KEY` | Optional. Mapped from `DRRAS_OPENWEATHER_API_KEY`. Empty leaves weather recording to stored observations. |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
 
 The production profile logs at INFO. SQL statements, bind values, and security debug logs are off. Actuator exposes health only. Stack traces are not included in error responses.

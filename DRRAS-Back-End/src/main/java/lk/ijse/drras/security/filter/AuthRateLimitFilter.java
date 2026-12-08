@@ -16,9 +16,10 @@ import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Fixed one-minute limits for the three public write endpoints.
+ * Fixed one-minute limits for the public write endpoints.
  * The bucket is the direct socket address plus the path. Proxy headers are not read.
  * Authenticated staff calls to victim-request creation are not counted.
+ * Current-weather recording stays limited for every caller because it calls OpenWeather.
  */
 @Slf4j
 @Component
@@ -27,6 +28,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     static final String LOGIN_PATH = "/api/v1/auth/login";
     static final String REGISTER_PATH = "/api/v1/auth/register";
     static final String VICTIM_REQUEST_PATH = "/api/v1/victim-requests";
+    static final String WEATHER_CURRENT_PATH = "/api/v1/weather-data/current";
     static final String TOO_MANY_REQUESTS_BODY =
             "{\"status\":429,\"message\":\"Too many requests\",\"data\":null}";
 
@@ -36,6 +38,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private final int loginLimit;
     private final int registerLimit;
     private final int victimRequestLimit;
+    private final int weatherLimit;
     private final Clock clock;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
@@ -43,14 +46,16 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     public AuthRateLimitFilter(
             @Value("${drras.rate-limit.login-per-minute:10}") int loginLimit,
             @Value("${drras.rate-limit.register-per-minute:5}") int registerLimit,
-            @Value("${drras.rate-limit.victim-requests-per-minute:10}") int victimRequestLimit) {
-        this(loginLimit, registerLimit, victimRequestLimit, Clock.systemUTC());
+            @Value("${drras.rate-limit.victim-requests-per-minute:10}") int victimRequestLimit,
+            @Value("${drras.rate-limit.weather-per-minute:6}") int weatherLimit) {
+        this(loginLimit, registerLimit, victimRequestLimit, weatherLimit, Clock.systemUTC());
     }
 
-    AuthRateLimitFilter(int loginLimit, int registerLimit, int victimRequestLimit, Clock clock) {
+    AuthRateLimitFilter(int loginLimit, int registerLimit, int victimRequestLimit, int weatherLimit, Clock clock) {
         this.loginLimit = loginLimit;
         this.registerLimit = registerLimit;
         this.victimRequestLimit = victimRequestLimit;
+        this.weatherLimit = weatherLimit;
         this.clock = clock;
     }
 
@@ -93,6 +98,9 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
         if (VICTIM_REQUEST_PATH.equals(path) && !StaffAccess.isStaff()) {
             return victimRequestLimit;
+        }
+        if (WEATHER_CURRENT_PATH.equals(path)) {
+            return weatherLimit;
         }
         return null;
     }

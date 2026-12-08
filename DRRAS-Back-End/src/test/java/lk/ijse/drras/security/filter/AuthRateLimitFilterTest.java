@@ -30,7 +30,7 @@ class AuthRateLimitFilterTest {
 
     private final FilterChain chain = mock(FilterChain.class);
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
-    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, clock);
+    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, 6, clock);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @AfterEach
@@ -124,6 +124,12 @@ class AuthRateLimitFilterTest {
             assertThat(post(AuthRateLimitFilter.VICTIM_REQUEST_PATH, "10.4.4.4").getStatus()).isEqualTo(200);
         }
         assertTooManyRequests(post(AuthRateLimitFilter.VICTIM_REQUEST_PATH, "10.4.4.4"));
+
+        for (int i = 0; i < 6; i++) {
+            assertThat(post(AuthRateLimitFilter.WEATHER_CURRENT_PATH, "10.4.4.4").getStatus()).isEqualTo(200);
+        }
+        assertTooManyRequests(post(AuthRateLimitFilter.WEATHER_CURRENT_PATH, "10.4.4.4"));
+        assertThat(post(AuthRateLimitFilter.WEATHER_CURRENT_PATH, "10.9.9.9").getStatus()).isEqualTo(200);
 
         for (int i = 0; i < 12; i++) {
             assertThat(send("GET", AuthRateLimitFilter.LOGIN_PATH, "10.4.4.4").getStatus()).isEqualTo(200);

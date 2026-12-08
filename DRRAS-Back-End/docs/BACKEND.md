@@ -29,6 +29,7 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `JWT_SECRET` | At least 32 bytes. Changing it signs everyone out. |
 | `JWT_EXPIRATION_MS` | Token lifetime. Default 86400000. |
 | `HF_TOKEN` | Optional model narrator. Empty means the assistant returns the recorded answer only. |
+| `OPENWEATHER_API_KEY` | Optional OpenWeather key. The dashboard records a current-location observation when it is set. |
 | `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 12 to 100 characters with a letter and a digit. |
 | `CORS_ALLOWED_ORIGINS` | Required on the `prod` profile. Explicit `http` or `https` origins, comma-separated. No wildcard. |
 
@@ -62,7 +63,7 @@ Successful JSON responses use `status`, `message`, and `data`. List endpoints re
 
 | Caller | Access |
 |---|---|
-| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/victim-requests`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
+| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
 | Signed-in user | Logout, create a donor or donation, and `POST /api/v1/ai/chat`, `POST /api/v1/chat/message`, `POST /api/v1/decision-support/assist`. |
 | `ADMIN` or `OFFICER` | Operational reads and writes, including `/api/v1/geo-map/**` and the decision-support reads. |
 | `ADMIN` | `/api/v1/users/**`, every `DELETE`, and donation-payment writes. |
@@ -87,7 +88,7 @@ The main resources are:
 - `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` — advisory only
 - `/api/v1/chat/message` and `/api/v1/ai/chat` — the same advisory answer; a configured model may narrate it and cannot perform an operation
 
-Anonymous login is limited to 10 requests a minute, registration to 5, and anonymous victim requests to 10. The limiter uses the connection address.
+Anonymous login is limited to 10 requests a minute, registration to 5, anonymous victim requests to 10, and current-weather recording to 6. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather.
 
 ## Testing
 
