@@ -76,7 +76,7 @@ export function AboutPage() {
       </Section>
       <Section title="How the platform supports response">
         <p>
-          Anyone can read alerts, disaster events, zones, shelter lists, damage reports, donations, and weather, and can submit an assistance request with a location. Signed-in people can also record a donation and use the in-app assistant. Officers maintain operational records. Administrators manage accounts and the deletions the API reserves for them.
+          Anyone can read alerts, disaster events, zones, shelter lists, damage reports, and weather, and can submit an assistance request with a location. A signed-in public account can pay by card. Officers and administrators record goods and read donation records. Officers maintain operational records. Administrators manage accounts and the deletions the API reserves for them.
         </p>
       </Section>
       <Section title="Who uses it">
@@ -102,7 +102,7 @@ export function ObjectivesPage() {
     ["Resource and inventory management", "Officers track stock and locations used for the response. Those operational lists are not part of the public map."],
     ["Rescue team and mission coordination", "Officers record teams and missions and update mission status. The system stores the assignment; it does not radio a team."],
     ["Shelter management", "Shelter lists and the shelters tab show capacity. Public shelter details omit precise coordinates. Staff update occupancy."],
-    ["Donation and aid distribution", "Anyone can read donations. A signed-in person can record a donor and a donation. Officers record aid packages and each distribution step."],
+    ["Donation and aid distribution", "Guests are invited to create an account. A public account can pay by card. Officers and administrators record goods and read donation records. Officers record aid packages and each distribution step."],
     ["AI-assisted emergency decision support", "Signed-in users can ask the assistant. Staff can open decision support for risks, priorities, shortages, and allocation advice. Answers describe recorded data. They are not orders."],
     ["Transparency and accountability", "Request, donation, and distribution statuses stay on the record. Administrators control accounts. Deletion of operational records is limited to the administrator API."],
   ];
@@ -128,7 +128,7 @@ export function PrivacyPage() {
     >
       <Section title="Information the platform collects">
         <p>
-          Registration asks for a username, email, phone number, and password. An assistance request asks for a contact name, phone number, description, address, district, province, the kind of help, the person’s condition, how many people are affected, and a location. Donations store the donor and donation details entered while signed in. Officers and administrators also enter operational records such as households, rescue missions, inventory, and shelter occupancy.
+          Registration asks for a username, email, phone number, and password. An assistance request asks for a contact name, phone number, description, address, district, province, the kind of help, the person’s condition, how many people are affected, and a location. A card donation stores the donor name, account email, phone number, amount, currency, card brand, last four digits, and a payment reference. A receipt with those details is emailed to the donor. The full card number and security code are not stored and are not included in the email. Officers record goods. Officers and administrators also enter operational records such as households, rescue missions, inventory, and shelter occupancy.
         </p>
       </Section>
       <Section title="Personal information">
@@ -143,7 +143,7 @@ export function PrivacyPage() {
       </Section>
       <Section title="GPS and location">
         <p>
-          Device GPS is read only after the person presses “Use device GPS” and the browser allows it. Otherwise the person chooses a point on the map. A clicked point can be sent to the OpenStreetMap Nominatim service to suggest an address. Public shelter lists do not include latitude and longitude. The public map shows pins for disasters, zones, shelters, and weather, without names, phone numbers, or street addresses on those pins. Victim locations and inventory stay on staff views.
+          Device GPS is read only after the person presses “Use device GPS” and the browser allows it. Otherwise the person chooses a point on the map. A clicked point can be sent to the OpenStreetMap Nominatim service to suggest an address. Public shelter lists do not include latitude and longitude. The public map shows pins for disasters, zones, shelters, and weather, without names, phone numbers, or street addresses on those pins. Request locations stay on the staff map. Stock stays on the resources pages.
         </p>
       </Section>
       <Section title="How information is used">
@@ -271,7 +271,7 @@ export function HelpPage() {
     >
       <Section title="Register and sign in" id="register">
         <p>
-          Open Sign in and choose register. Enter a username, email, phone number, and a password of 12 to 100 characters with a letter and a digit. Registration always creates a public account. After sign-in, Account in the top right shows the username, email, and role for this browser tab.
+          Open Sign in and choose register. Enter a username, email, phone number, and a password of 12 to 100 characters with a letter and a digit. Registration always creates a public account. After sign-in, the top right shows Admin, Officer, or Public. Open that control to see the username, email, and role for this browser tab.
         </p>
       </Section>
       <Section title="Report a disaster" id="report-disaster">
@@ -296,7 +296,7 @@ export function HelpPage() {
       </Section>
       <Section title="Donations" id="donations">
         <p>
-          The <Link className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-sky-300" to="/donations">Donations</Link> list is public. Sign in to record a donor and a donation. Officers record aid packages and each later step: dispatch, delivery, and confirmation. Those steps stay separate.
+          Guests on <Link className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-sky-300" to="/donations">Donations</Link> are asked to create an account and sign in. A public account can pay by card. Officers and administrators record goods and see donation records. Officers record aid packages and each later step: dispatch, delivery, and confirmation. Those steps stay separate.
         </p>
       </Section>
       <Section title="Request statuses" id="statuses">
@@ -394,7 +394,7 @@ const faqs: Array<{ group: string; items: Array<[string, string]> }> = [
   {
     group: "Donations",
     items: [
-      ["Do I need an account to donate?", "You can read the list without an account. Recording a donor and a donation requires sign-in."],
+      ["Do I need an account to donate?", "Yes. Create a public account and sign in, then pay by card. Officers and administrators record goods and see donation records."],
       ["Does a donation mark aid as delivered?", "No. Dispatch, delivery, and confirmation are later officer steps."],
     ],
   },

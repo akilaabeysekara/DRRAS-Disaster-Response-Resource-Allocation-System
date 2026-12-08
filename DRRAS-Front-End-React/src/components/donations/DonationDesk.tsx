@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { buttonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { AcceptedCardRow, type AcceptedCard } from "./CardMarks";
+import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { useAnnounce } from "../../lib/alerts";
 import { api } from "../../lib/api";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
@@ -7,7 +9,7 @@ import { useQuery } from "../../lib/useQuery";
 
 type Donation = { id: string; type: string; status?: string };
 type Item = { id: string; quantity: number; donationId: string; resourceId: string };
-type Payment = { id: string; amount: number; currency: string; paymentMethod: string; donationId: string };
+type Payment = { id: string; amount: number; currency: string; paymentMethod: string; donationId: string; cardBrand?: string; cardLast4?: string };
 type Resource = { id: string; name: string };
 type EventRow = { id: string; eventType: string; message?: string; createdAt?: string };
 
@@ -15,20 +17,25 @@ export default function DonationDesk({
   donations,
   admin,
   onChanged,
+  section,
 }: {
   donations: Donation[];
   admin: boolean;
   onChanged: () => void;
+  section: "verify" | "items" | "payments";
 }) {
   const feedback = useFeedback();
   const resources = useQuery<Resource[]>("/api/v1/resources");
+  const inventory = useQuery<{ id: string; resourceId: string; quantityAvailable: number }[]>("/api/v1/inventory");
   const items = useQuery<Item[]>("/api/v1/donation-items");
   const payments = useQuery<Payment[]>("/api/v1/donation-payments");
+  const acceptedCards = useQuery<AcceptedCard[]>("/api/v1/donation-payments/accepted-cards");
   const donors = useQuery<{ id: string; name: string; email: string }[]>("/api/v1/donors");
   const [donationId, setDonationId] = useState("");
   const [events, setEvents] = useState<EventRow[] | null>(null);
   const [item, setItem] = useState({ donationId: "", resourceId: "", quantity: "1", inventoryId: "" });
-  const [payment, setPayment] = useState({ amount: "", currency: "LKR", paymentMethod: "CASH", transactionReference: "", donationId: "" });
+  const [payment, setPayment] = useState({ amount: "", currency: "LKR", method: "CASH", cardLast4: "", transactionReference: "", donationId: "" });
+  useAnnounce(donors.error || payments.error || items.error);
 
   async function decide(id: string, action: "verify" | "reject") {
     await feedback.run(async () => {
@@ -65,47 +72,68 @@ export default function DonationDesk({
   async function createPayment(event: FormEvent) {
     event.preventDefault();
     await feedback.run(async () => {
-      await api("/api/v1/donation-payments", {
+      const card = payment.method !== "CASH";
+      const saved = await api<{ receiptEmail?: string }>("/api/v1/donation-payments", {
         method: "POST",
-        body: JSON.stringify({ ...payment, amount: Number(payment.amount) }),
+        body: JSON.stringify({
+          amount: Number(payment.amount),
+          currency: payment.currency,
+          paymentMethod: card ? "CARD" : "CASH",
+          cardBrand: card ? payment.method : undefined,
+          cardLast4: card ? payment.cardLast4 : undefined,
+          transactionReference: payment.transactionReference,
+          donationId: payment.donationId,
+        }),
       });
       payments.reload();
-      return "Payment recorded. Only an administrator can write payment records.";
+      return saved.receiptEmail
+        ? `Payment recorded. Receipt sent to ${saved.receiptEmail}.`
+        : "Payment recorded. A receipt email could not be sent.";
     });
   }
 
+  const title = section === "items" ? "Donated goods" : section === "payments" ? "Payments" : "Verify donations";
+
   return (
-    <Panel title="Verification, items, and payments">
+    <Panel title={title}>
       <Feedback message={feedback.message} error={feedback.error} />
-      {donations.filter((row) => !row.status || row.status === "PENDING").map((row) => (
-        <div key={row.id} className="flex flex-wrap items-center gap-2 text-sm">
-          <span>{row.type} · {row.id}</span>
-          <button type="button" className={buttonClass} onClick={() => decide(row.id, "verify")}>Verify</button>
-          <button type="button" className={quietButtonClass} onClick={() => decide(row.id, "reject")}>Reject</button>
-        </div>
-      ))}
-      <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-        <Field label="Donation id"><input className={inputClass} value={donationId} onChange={(event) => setDonationId(event.target.value)} /></Field>
-        <button type="button" className={quietButtonClass} disabled={!donationId} onClick={loadEvents}>History</button>
-      </div>
-      {events && <RecordList rows={events.map((row) => ({ id: row.id, title: row.eventType, detail: row.message || row.createdAt || "" }))} />}
-      <form onSubmit={createItem} className="grid gap-3 md:grid-cols-2">
-        <Field label="Donation id"><input className={inputClass} value={item.donationId} required onChange={(event) => setItem({ ...item, donationId: event.target.value })} /></Field>
-        <Field label="Resource">
-          <select className={inputClass} value={item.resourceId} required onChange={(event) => setItem({ ...item, resourceId: event.target.value })}>
-            <option value="">Select</option>
-            {rowsOf(resources.data).map((resource) => <option key={resource.id} value={resource.id}>{resource.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Quantity"><input className={inputClass} type="number" min={1} value={item.quantity} onChange={(event) => setItem({ ...item, quantity: event.target.value })} required /></Field>
-        <Field label="Inventory id"><input className={inputClass} value={item.inventoryId} onChange={(event) => setItem({ ...item, inventoryId: event.target.value })} /></Field>
-        <button className={buttonClass} type="submit">Add donated goods</button>
-      </form>
-      <AsyncItems items={rowsOf(items.data)} error={items.error} loading={items.loading} />
-      <RecordList rows={rowsOf(donors.data).map((donor) => ({ id: donor.id, title: donor.name, detail: donor.email }))} />
-      {rowsOf(donors.data).length === 0 && !donors.loading && !donors.error && <p className="text-sm text-slate-500">No donors are recorded.</p>}
-      {donors.error && <p className="text-sm text-red-600">{donors.error}</p>}
-      {admin && (
+      {section === "verify" && (
+        <>
+          {donations.filter((row) => !row.status || row.status === "PENDING").map((row) => (
+            <div key={row.id} className="flex flex-wrap items-center gap-2 text-sm">
+              <span>{row.type} · {row.id}</span>
+              <button type="button" className={buttonClass} onClick={() => decide(row.id, "verify")}>Verify</button>
+              <button type="button" className={quietButtonClass} onClick={() => decide(row.id, "reject")}>Reject</button>
+            </div>
+          ))}
+          <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+            <IdSelect label="Donation" value={donationId} required={false} onChange={setDonationId} options={donations.map((row) => ({ id: row.id, label: `${row.type} · ${row.status ?? "recorded"}`, fields: [{ label: "Id", value: row.id }, { label: "Type", value: row.type }, { label: "Status", value: row.status ?? "" }] }))} />
+            <button type="button" className={quietButtonClass} disabled={!donationId} onClick={loadEvents}>History</button>
+          </div>
+          {events && <RecordList rows={events.map((row) => ({ id: row.id, title: row.eventType, detail: row.message || row.createdAt || "" }))} />}
+          <RecordList rows={rowsOf(donors.data).map((donor) => ({ id: donor.id, title: donor.name, detail: donor.email }))} />
+          {rowsOf(donors.data).length === 0 && !donors.loading && !donors.error && <p className="text-sm text-slate-500">No donors are recorded.</p>}
+          {donors.error && <p className="text-sm text-red-600">{donors.error}</p>}
+        </>
+      )}
+      {section === "items" && (
+        <>
+          <form onSubmit={createItem} className="grid gap-3 md:grid-cols-2">
+            <IdSelect label="Donation" value={item.donationId} onChange={(id) => setItem({ ...item, donationId: id })} options={donations.map((row) => ({ id: row.id, label: `${row.type} · ${row.status ?? "recorded"}`, fields: [{ label: "Id", value: row.id }, { label: "Type", value: row.type }] }))} />
+            <Field label="Resource">
+              <select className={inputClass} value={item.resourceId} required onChange={(event) => setItem({ ...item, resourceId: event.target.value })}>
+                <option value="">Select</option>
+                {rowsOf(resources.data).map((resource) => <option key={resource.id} value={resource.id}>{resource.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Quantity"><input className={inputClass} type="number" min={1} value={item.quantity} onChange={(event) => setItem({ ...item, quantity: event.target.value })} required /></Field>
+            <IdSelect label="Inventory" required={false} value={item.inventoryId} onChange={(id) => { const stock = (inventory.data ?? []).find((row) => row.id === id); setItem({ ...item, inventoryId: id, resourceId: stock?.resourceId || item.resourceId }); }} options={(inventory.data ?? []).map((row) => ({ id: row.id, label: `${row.quantityAvailable} available`, fields: [{ label: "Id", value: row.id }, { label: "Resource", value: row.resourceId }, { label: "Available", value: String(row.quantityAvailable) }] }))} />
+            <button className={buttonClass} type="submit">Add donated goods</button>
+          </form>
+          <AsyncItems items={rowsOf(items.data)} error={items.error} loading={items.loading} />
+        </>
+      )}
+      {section === "payments" && admin && (
         <form onSubmit={createPayment} className="grid gap-3 md:grid-cols-2">
           <Field label="Amount"><input className={inputClass} type="number" min={0} step="0.01" value={payment.amount} required onChange={(event) => setPayment({ ...payment, amount: event.target.value })} /></Field>
           <Field label="Currency">
@@ -113,24 +141,37 @@ export default function DonationDesk({
               <option>LKR</option><option>USD</option>
             </select>
           </Field>
+          <div className="md:col-span-2">
+            <AcceptedCardRow cards={acceptedCards.data ?? []} active={payment.method === "CASH" ? null : payment.method} />
+          </div>
           <Field label="Method">
-            <select className={inputClass} value={payment.paymentMethod} onChange={(event) => setPayment({ ...payment, paymentMethod: event.target.value })}>
-              <option>CASH</option><option>CARD</option>
+            <select className={inputClass} value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })}>
+              <option value="CASH">Cash</option>
+              {(acceptedCards.data ?? []).map((card) => <option key={card.code} value={card.code}>{card.name}</option>)}
             </select>
           </Field>
+          {payment.method !== "CASH" && (
+            <Field label="Last four digits">
+              <input className={inputClass} inputMode="numeric" maxLength={4} value={payment.cardLast4} required onChange={(event) => setPayment({ ...payment, cardLast4: event.target.value })} />
+            </Field>
+          )}
           <Field label="Reference"><input className={inputClass} value={payment.transactionReference} onChange={(event) => setPayment({ ...payment, transactionReference: event.target.value })} /></Field>
-          <Field label="Donation id"><input className={inputClass} value={payment.donationId} required onChange={(event) => setPayment({ ...payment, donationId: event.target.value })} /></Field>
+          <IdSelect label="Donation" value={payment.donationId} onChange={(id) => setPayment({ ...payment, donationId: id })} options={donations.map((row) => ({ id: row.id, label: `${row.type} · ${row.status ?? "recorded"}`, fields: [{ label: "Id", value: row.id }, { label: "Type", value: row.type }] }))} />
           <button className={`${buttonClass} self-end`} type="submit">Record payment</button>
         </form>
       )}
-      {payments.error && <p className="text-sm text-red-600">{payments.error}</p>}
-      <RecordList rows={rowsOf(payments.data).map((row) => ({
-        id: row.id,
-        title: `${row.amount} ${row.currency} · ${row.paymentMethod}`,
-        detail: row.donationId,
-      }))} />
-      {rowsOf(payments.data).length === 0 && !payments.loading && !payments.error && (
-        <p className="text-sm text-slate-500">No payments are recorded. An administrator records them.</p>
+      {section === "payments" && (
+        <>
+          {payments.error && <p className="text-sm text-red-600">{payments.error}</p>}
+          <RecordList rows={rowsOf(payments.data).map((row) => ({
+            id: row.id,
+            title: `${row.amount} ${row.currency} · ${row.paymentMethod}`,
+            detail: [row.cardBrand, row.cardLast4 ? `ending ${row.cardLast4}` : null, row.donationId].filter(Boolean).join(" · "),
+          }))} />
+          {rowsOf(payments.data).length === 0 && !payments.loading && !payments.error && (
+            <p className="text-sm text-slate-500">No payments are recorded.</p>
+          )}
+        </>
       )}
     </Panel>
   );
