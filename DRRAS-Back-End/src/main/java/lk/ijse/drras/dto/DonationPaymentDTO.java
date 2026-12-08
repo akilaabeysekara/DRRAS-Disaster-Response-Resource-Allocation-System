@@ -1,5 +1,6 @@
 package lk.ijse.drras.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import lk.ijse.drras.enums.CurrencyType;
 import lk.ijse.drras.enums.PaymentMethod;
@@ -28,6 +29,12 @@ public class DonationPaymentDTO {
 
     @NotNull(message = "Donation ID is required")
     private String donationId;
+
+    private String cardBrand;
+    private String cardLast4;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String receiptEmail;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

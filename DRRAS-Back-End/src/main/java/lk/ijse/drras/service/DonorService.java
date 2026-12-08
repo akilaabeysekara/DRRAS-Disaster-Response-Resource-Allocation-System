@@ -11,6 +11,8 @@ public interface DonorService {
 
     DonorDTO createDonor(DonorDTO dto);
 
+    DonorDTO currentDonor();
+
     DonorDTO updateDonor(UUID id, DonorDTO dto);
 
     DonorDTO getDonorById(UUID id);

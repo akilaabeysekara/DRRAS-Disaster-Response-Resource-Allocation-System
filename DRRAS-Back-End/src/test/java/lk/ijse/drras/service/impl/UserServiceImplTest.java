@@ -38,12 +38,14 @@ class UserServiceImplTest {
     private UserRepository userRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private PublicDonorLink publicDonorLink;
 
     private UserServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new UserServiceImpl(userRepository, new ModelMapper(), passwordEncoder);
+        service = new UserServiceImpl(userRepository, new ModelMapper(), passwordEncoder, publicDonorLink);
     }
 
     @Test

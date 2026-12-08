@@ -35,6 +35,15 @@ public class DonorController {
         );
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<APIResponse<DonorDTO>> currentDonor() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Donor retrieved successfully",
+                donorService.currentDonor()
+        ));
+    }
+
     //Update donor
     @PutMapping("/{id}")
     public ResponseEntity<APIResponse<DonorDTO>> updateDonor(

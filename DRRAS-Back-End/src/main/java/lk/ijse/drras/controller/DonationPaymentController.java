@@ -1,6 +1,9 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.AcceptedCardDTO;
+import lk.ijse.drras.dto.CardDonationReceipt;
+import lk.ijse.drras.dto.CardDonationRequest;
 import lk.ijse.drras.dto.DonationPaymentDTO;
 import lk.ijse.drras.service.DonationPaymentService;
 import lk.ijse.drras.util.APIResponse;
@@ -9,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 import lk.ijse.drras.util.SortFields;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,6 +23,25 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class DonationPaymentController {
 
     private final DonationPaymentService paymentService;
+
+    @PostMapping("/card")
+    public ResponseEntity<APIResponse<CardDonationReceipt>> chargeCard(
+            @Valid @RequestBody CardDonationRequest request) {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Card donation accepted",
+                paymentService.chargeCard(request)
+        ));
+    }
+
+    @GetMapping("/accepted-cards")
+    public ResponseEntity<APIResponse<List<AcceptedCardDTO>>> acceptedCards() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Accepted cards retrieved successfully",
+                paymentService.acceptedCards()
+        ));
+    }
 
     //Create
     @PostMapping

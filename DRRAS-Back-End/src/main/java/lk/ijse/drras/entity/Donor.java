@@ -32,5 +32,7 @@ public class Donor extends BaseEntity {
     @Column(nullable = false, length = 20)
     private String phone;
 
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", unique = true)
+    private User user;
 }

@@ -28,6 +28,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final ModelMapper modelMapper;
     private final PasswordEncoder passwordEncoder;
+    private final PublicDonorLink publicDonorLink;
 
     @Override
     @Transactional
@@ -55,6 +56,7 @@ public class UserServiceImpl implements UserService {
         user.setActive(true);
 
         User savedUser = userRepository.save(user);
+        publicDonorLink.ensure(savedUser);
 
         return convertToDTO(savedUser);
     }
@@ -103,7 +105,9 @@ public class UserServiceImpl implements UserService {
             user.setTokenVersion(user.getTokenVersion() + 1);
         }
 
-        return convertToDTO(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        publicDonorLink.ensure(savedUser);
+        return convertToDTO(savedUser);
     }
 
     @Override

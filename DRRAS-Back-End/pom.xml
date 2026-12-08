@@ -64,6 +64,12 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
+        <!-- Donation receipts are emailed to the donor. Sending is skipped when MAIL_HOST is empty. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Health and readiness only. Exposure is limited in the production profile. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

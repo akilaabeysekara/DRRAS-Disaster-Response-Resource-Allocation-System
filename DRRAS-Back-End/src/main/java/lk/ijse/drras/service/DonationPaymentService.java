@@ -1,5 +1,8 @@
 package lk.ijse.drras.service;
 
+import lk.ijse.drras.dto.AcceptedCardDTO;
+import lk.ijse.drras.dto.CardDonationReceipt;
+import lk.ijse.drras.dto.CardDonationRequest;
 import lk.ijse.drras.dto.DonationPaymentDTO;
 
 import java.util.List;
@@ -10,6 +13,10 @@ import org.springframework.data.domain.Pageable;
 public interface DonationPaymentService {
 
     DonationPaymentDTO createPayment(DonationPaymentDTO dto);
+
+    List<AcceptedCardDTO> acceptedCards();
+
+    CardDonationReceipt chargeCard(CardDonationRequest request);
 
     DonationPaymentDTO updatePayment(UUID id, DonationPaymentDTO dto);
 

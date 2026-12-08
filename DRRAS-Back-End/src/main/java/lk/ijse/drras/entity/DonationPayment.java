@@ -39,6 +39,12 @@ public class DonationPayment extends BaseEntity {
     @Column(nullable = false, unique = true, length = 100)
     private String transactionReference;
 
+    @Column(length = 20)
+    private String cardBrand;
+
+    @Column(length = 4)
+    private String cardLast4;
+
     @NotNull
     @ManyToOne
     @JoinColumn(nullable = false)

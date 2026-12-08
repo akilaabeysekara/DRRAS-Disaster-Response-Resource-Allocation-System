@@ -1,22 +1,37 @@
 package lk.ijse.drras.service.impl;
 
+import lk.ijse.drras.dto.AcceptedCardDTO;
+import lk.ijse.drras.dto.CardDonationReceipt;
+import lk.ijse.drras.dto.CardDonationRequest;
 import lk.ijse.drras.dto.DonationPaymentDTO;
 import lk.ijse.drras.entity.Donation;
+import lk.ijse.drras.entity.DonationEvent;
 import lk.ijse.drras.entity.DonationPayment;
+import lk.ijse.drras.entity.Donor;
+import lk.ijse.drras.entity.User;
+import lk.ijse.drras.enums.CardBrand;
+import lk.ijse.drras.enums.DonationEventType;
 import lk.ijse.drras.enums.DonationStatus;
 import lk.ijse.drras.enums.DonationType;
+import lk.ijse.drras.enums.PaymentMethod;
+import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.repository.DonationEventRepository;
 import lk.ijse.drras.repository.DonationPaymentRepository;
 import lk.ijse.drras.repository.DonationRepository;
+import lk.ijse.drras.repository.DonorRepository;
 import lk.ijse.drras.service.DonationPaymentService;
+import lk.ijse.drras.util.CardAuthorizer;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lk.ijse.drras.util.PageResponse;
 import org.springframework.data.domain.Pageable;
 
@@ -26,7 +41,12 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
 
     private final DonationPaymentRepository paymentRepository;
     private final DonationRepository donationRepository;
+    private final DonationEventRepository donationEventRepository;
+    private final DonorRepository donorRepository;
+    private final PublicDonorLink publicDonorLink;
+    private final ActingUser actingUser;
     private final ModelMapper modelMapper;
+    private final DonationReceiptMailer receiptMailer;
 
     @Override
     @Transactional
@@ -36,7 +56,79 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
         DonationPayment payment = modelMapper.map(dto, DonationPayment.class);
         payment.setDonation(donation);
         payment.setTransactionReference(requireReference(dto.getTransactionReference(), null));
-        return convertToDTO(paymentRepository.save(payment));
+        requireLedgerShape(payment);
+        DonationPayment saved = paymentRepository.save(payment);
+        DonationPaymentDTO created = convertToDTO(saved);
+        created.setReceiptEmail(receiptMailer.send(saved));
+        return created;
+    }
+
+    @Override
+    public List<AcceptedCardDTO> acceptedCards() {
+        return Arrays.stream(CardBrand.values()).map(brand -> {
+            AcceptedCardDTO card = new AcceptedCardDTO();
+            card.setCode(brand.name());
+            card.setName(brand.displayName());
+            return card;
+        }).toList();
+    }
+
+    @Override
+    @Transactional
+    public CardDonationReceipt chargeCard(CardDonationRequest request) {
+        User actor = actingUser.require();
+        Donor donor = actor.getRole() == UserRole.PUBLIC
+                ? publicDonorLink.ensure(actor)
+                : donorRepository.findByUser_Id(actor.getId())
+                        .orElseThrow(() -> new CustomException("A public account pays by card"));
+        CardAuthorizer.AuthorizedCard card = CardAuthorizer.authorize(
+                request.getCardNumber(),
+                request.getExpiryMonth(),
+                request.getExpiryYear(),
+                request.getCvv(),
+                LocalDate.now());
+        request.setCardNumber(null);
+        request.setCvv(null);
+
+        Donation donation = new Donation();
+        donation.setType(DonationType.MONEY);
+        donation.setStatus(DonationStatus.PENDING);
+        donation.setDonor(donor);
+        donation = donationRepository.save(donation);
+
+        DonationPayment payment = new DonationPayment();
+        payment.setDonation(donation);
+        payment.setAmount(request.getAmount());
+        payment.setCurrency(request.getCurrency());
+        payment.setPaymentMethod(PaymentMethod.CARD);
+        payment.setCardBrand(card.brand());
+        payment.setCardLast4(card.last4());
+        payment.setTransactionReference(cardReference(card.last4()));
+        requireLedgerShape(payment);
+        payment = paymentRepository.save(payment);
+        String receiptEmail = receiptMailer.send(payment);
+
+        DonationEvent event = new DonationEvent();
+        event.setDonation(donation);
+        event.setEventType(DonationEventType.REGISTERED);
+        event.setMessage("Card payment accepted for " + card.brand() + " ending " + card.last4()
+                + ". The card number is not stored."
+                + (receiptEmail == null
+                ? " A receipt email was not sent."
+                : " A receipt was emailed to " + receiptEmail + "."));
+        donationEventRepository.save(event);
+
+        CardDonationReceipt receipt = new CardDonationReceipt();
+        receipt.setDonationId(donation.getId().toString());
+        receipt.setPaymentId(payment.getId().toString());
+        receipt.setAmount(payment.getAmount());
+        receipt.setCurrency(payment.getCurrency());
+        receipt.setCardBrand(card.brand());
+        receipt.setCardLast4(card.last4());
+        receipt.setTransactionReference(payment.getTransactionReference());
+        receipt.setStatus(donation.getStatus());
+        receipt.setReceiptEmail(receiptEmail);
+        return receipt;
     }
 
     @Override
@@ -70,6 +162,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
             payment.setDonation(openMoneyDonation(dto.getDonationId()));
         }
 
+        requireLedgerShape(payment);
         DonationPayment updated = paymentRepository.save(payment);
 
         return convertToDTO(updated);
@@ -121,6 +214,8 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
         dto.setCurrency(payment.getCurrency());
         dto.setPaymentMethod(payment.getPaymentMethod());
         dto.setTransactionReference(payment.getTransactionReference());
+        dto.setCardBrand(payment.getCardBrand());
+        dto.setCardLast4(payment.getCardLast4());
         dto.setDonationId(payment.getDonation().getId().toString());
         dto.setCreatedAt(payment.getCreatedAt());
         dto.setUpdatedAt(payment.getUpdatedAt());
@@ -162,5 +257,39 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
             throw new CustomException("Payment reference has already been recorded");
         }
         return trimmed;
+    }
+
+    private static void requireLedgerShape(DonationPayment payment) {
+        if (payment.getPaymentMethod() == PaymentMethod.CASH) {
+            if (hasText(payment.getCardBrand()) || hasText(payment.getCardLast4())) {
+                throw new CustomException("A cash payment does not take card details");
+            }
+            payment.setCardBrand(null);
+            payment.setCardLast4(null);
+            return;
+        }
+        if (payment.getPaymentMethod() != PaymentMethod.CARD) {
+            throw new CustomException("Payment method is not supported");
+        }
+        CardBrand brand = CardBrand.parse(payment.getCardBrand())
+                .orElseThrow(() -> new CustomException("Card brand is not accepted"));
+        String last4 = payment.getCardLast4() == null ? "" : payment.getCardLast4().trim();
+        if (!last4.chars().allMatch(Character::isDigit) || last4.length() != 4) {
+            throw new CustomException("Card last four digits are required");
+        }
+        payment.setCardBrand(brand.name());
+        payment.setCardLast4(last4);
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private String cardReference(String last4) {
+        String reference = "CARD-" + last4 + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        if (paymentRepository.existsByTransactionReference(reference)) {
+            throw new CustomException("Payment reference has already been recorded");
+        }
+        return reference;
     }
 }

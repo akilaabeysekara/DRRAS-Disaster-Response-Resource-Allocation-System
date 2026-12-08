@@ -22,6 +22,8 @@ import lk.ijse.drras.service.DonationService;
 import lk.ijse.drras.service.InventoryService;
 import lk.ijse.drras.service.InventoryStockService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +51,7 @@ public class DonationServiceImpl implements DonationService {
         if (dto.getType() == null) {
             throw new CustomException("Donation type is required");
         }
+        applyPublicDonor();
         Donor donor = donorRepository.findById(UUID.fromString(dto.getDonorId()))
                 .orElseThrow(() -> new CustomException("Donor not found"));
 
@@ -202,6 +205,21 @@ public class DonationServiceImpl implements DonationService {
         inventoryStockService.receive(inventory.getId(), quantity);
         record(donation, DonationEventType.STOCK_RECEIVED,
                 "Stock received: " + quantity + " " + item.getResource().getName() + ".");
+    }
+
+    private void applyPublicDonor() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || "anonymousUser".equals(authentication.getName())) {
+            return;
+        }
+        boolean publicRole = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_PUBLIC".equals(authority.getAuthority()));
+        if (publicRole) {
+            throw new CustomException("Goods donations are recorded by officers and administrators");
+        }
     }
 
     private static void requireTransition(Donation donation, DonationStatus target) {
