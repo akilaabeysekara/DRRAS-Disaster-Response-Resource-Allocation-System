@@ -14,8 +14,11 @@ import lombok.Data;
 @Data
 public class EmergencyRegistrationDTO {
 
-    @NotNull(message = "Disaster event is required")
+    /** Absent when the victim is reporting a disaster that is not on file yet. */
     private String disasterEventId;
+
+    /** Creates an unverified disaster from this report instead of using one already on file. */
+    private Boolean registerNewDisaster;
 
     private String locationId;
 

@@ -41,8 +41,12 @@ public class VictimRequestDTO {
     @NotNull(message = "Request status is required")
     private RequestStatus status;
 
-    @NotNull(message = "Disaster event is required")
+    /** Absent when the victim is reporting a disaster that is not on file yet. */
     private String disasterEventId;
+
+    /** Creates an unverified disaster from this report instead of using one already on file. */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Boolean registerNewDisaster;
 
     private String locationId;
 

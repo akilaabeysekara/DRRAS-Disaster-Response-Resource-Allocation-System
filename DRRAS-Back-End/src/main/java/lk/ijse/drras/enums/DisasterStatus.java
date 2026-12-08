@@ -12,6 +12,11 @@ public enum DisasterStatus {
         return this == ACTIVE || this == CONTAINED;
     }
 
+    /** A victim can report against a confirmed event or one that is still awaiting confirmation. */
+    public boolean acceptsRequests() {
+        return isActive() || this == UNVERIFIED;
+    }
+
     public boolean canTransitionTo(DisasterStatus target) {
         if (target == null) {
             return false;

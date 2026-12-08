@@ -5,10 +5,14 @@ import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.VictimRequestEventDTO;
 import lk.ijse.drras.entity.DisasterEvent;
+import lk.ijse.drras.entity.DisasterEventHistory;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
 import lk.ijse.drras.entity.VictimRequestEvent;
+import lk.ijse.drras.enums.DisasterEventType;
+import lk.ijse.drras.enums.DisasterStatus;
+import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.LocationAccuracy;
 import lk.ijse.drras.enums.LocationChangeKind;
 import lk.ijse.drras.enums.LocationSource;
@@ -19,6 +23,7 @@ import lk.ijse.drras.enums.VictimRequestEventType;
 import lk.ijse.drras.exception.ConflictException;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
+import lk.ijse.drras.repository.DisasterEventHistoryRepository;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.RescueMissionRepository;
@@ -34,6 +39,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -53,6 +59,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     private final ResourceReservationRepository resourceReservationRepository;
     private final RescueMissionRepository rescueMissionRepository;
     private final VictimRequestEventRepository victimRequestEventRepository;
+    private final DisasterEventHistoryRepository disasterEventHistoryRepository;
     private final ActingUser actingUser;
     private final EntityManager entityManager;
 
@@ -74,10 +81,13 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         // Lock the disaster before inserting the request. Rescue, inventory, and shelter
         // never lock a disaster, so this does not invert their request-row order.
-        DisasterEvent disasterEvent = disasterEventRepository
-                .findByIdForUpdate(parseId(dto.getDisasterEventId(), "Disaster event is required"))
-                .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
-        requireOpenDisaster(disasterEvent);
+        DisasterEvent disasterEvent = resolveDisaster(
+                dto.getRegisterNewDisaster(),
+                dto.getDisasterEventId(),
+                dto.getEmergencyType(),
+                dto.getDescription(),
+                pinFrom(dto),
+                null);
 
         LocationAccuracy accuracy = dto.getLocationAccuracy() == null
                 ? LocationAccuracy.EXACT
@@ -124,10 +134,13 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         }
 
         User actor = actingUser.require();
-        DisasterEvent disasterEvent = disasterEventRepository
-                .findByIdForUpdate(parseId(dto.getDisasterEventId(), "Disaster event is required"))
-                .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
-        requireOpenDisaster(disasterEvent);
+        DisasterEvent disasterEvent = resolveDisaster(
+                dto.getRegisterNewDisaster(),
+                dto.getDisasterEventId(),
+                dto.getEmergencyType(),
+                dto.getDescription(),
+                pinFrom(dto),
+                actor);
         GeoLocation location = resolveRegistrationPin(
                 dto.getLocationAccuracy(), pinFrom(dto), disasterEvent, false);
 
@@ -161,14 +174,29 @@ public class VictimRequestServiceImpl implements VictimRequestService {
         entityManager.flush();
         entityManager.clear();
 
-        UUID requestedDisasterId = dto.getDisasterEventId() == null || dto.getDisasterEventId().isBlank()
-                ? null
-                : parseId(dto.getDisasterEventId(), "Disaster event is required");
+        boolean openingDisaster = Boolean.TRUE.equals(dto.getRegisterNewDisaster());
+        boolean hasDisasterId = dto.getDisasterEventId() != null && !dto.getDisasterEventId().isBlank();
+        if (openingDisaster && hasDisasterId) {
+            throw new CustomException("Choose a registered disaster or report one that is not registered yet");
+        }
+        UUID requestedDisasterId = hasDisasterId
+                ? parseId(dto.getDisasterEventId(), "Disaster event is required")
+                : null;
         boolean changingDisaster = requestedDisasterId != null && !requestedDisasterId.equals(currentDisasterId);
 
         User actor = actingUser.require();
         DisasterEvent destination = null;
-        if (changingDisaster) {
+        if (openingDisaster) {
+            EmergencyType reportedType = dto.getEmergencyType();
+            if (reportedType == null) {
+                throw new CustomException("Emergency type is required");
+            }
+            if (dto.getDescription() == null || dto.getDescription().isBlank()) {
+                throw new CustomException("Description is required");
+            }
+            destination = openUnregisteredDisaster(reportedType, dto.getDescription(), pinFrom(dto), actor);
+            changingDisaster = !destination.getId().equals(currentDisasterId);
+        } else if (changingDisaster) {
             destination = disasterEventRepository.findByIdForUpdate(requestedDisasterId)
                     .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
             requireOpenDisaster(destination);
@@ -334,9 +362,70 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     }
 
     private void requireOpenDisaster(DisasterEvent disasterEvent) {
-        if (disasterEvent.getStatus() == null || !disasterEvent.getStatus().isActive()) {
+        if (disasterEvent.getStatus() == null || !disasterEvent.getStatus().acceptsRequests()) {
             throw new CustomException("Victim requests can only be registered for an active disaster");
         }
+    }
+
+    private DisasterEvent resolveDisaster(
+            Boolean registerNewDisaster,
+            String disasterEventId,
+            EmergencyType emergencyType,
+            String description,
+            PinInput pin,
+            User actor
+    ) {
+        boolean opening = Boolean.TRUE.equals(registerNewDisaster);
+        boolean hasId = disasterEventId != null && !disasterEventId.isBlank();
+        if (opening && hasId) {
+            throw new CustomException("Choose a registered disaster or report one that is not registered yet");
+        }
+        if (opening) {
+            if (emergencyType == null) {
+                throw new CustomException("Emergency type is required");
+            }
+            if (description == null || description.isBlank()) {
+                throw new CustomException("Description is required");
+            }
+            return openUnregisteredDisaster(emergencyType, description, pin, actor);
+        }
+        DisasterEvent disasterEvent = disasterEventRepository
+                .findByIdForUpdate(parseId(disasterEventId, "Disaster event is required"))
+                .orElseThrow(() -> new ResourceNotFoundException("Disaster event not found"));
+        requireOpenDisaster(disasterEvent);
+        return disasterEvent;
+    }
+
+    /**
+     * A victim can meet a disaster before staff have registered it. The report becomes
+     * an unverified event, with its own location, so later requests can select it.
+     */
+    private DisasterEvent openUnregisteredDisaster(
+            EmergencyType emergencyType,
+            String description,
+            PinInput pin,
+            User actor
+    ) {
+        if (!pin.hasCoordinates()) {
+            throw new CustomException("A map location is required when the disaster is not registered yet");
+        }
+        GeoLocation location = savePin(
+                pin.latitude(), pin.longitude(), pin.address(), pin.district(), pin.province());
+        DisasterEvent event = new DisasterEvent();
+        event.setDisasterType(emergencyType);
+        event.setDescription(description.trim());
+        event.setStartTime(LocalDateTime.now());
+        event.setStatus(DisasterStatus.UNVERIFIED);
+        event.setLocation(location);
+        DisasterEvent saved = disasterEventRepository.save(event);
+
+        DisasterEventHistory history = new DisasterEventHistory();
+        history.setDisasterEvent(saved);
+        history.setEventType(DisasterEventType.REGISTERED);
+        history.setMessage("Reported by a victim before the disaster was registered.");
+        history.setActor(actor);
+        disasterEventHistoryRepository.save(history);
+        return saved;
     }
 
     /**

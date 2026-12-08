@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import lk.ijse.drras.dto.VictimRequestDTO;
 import lk.ijse.drras.dto.EmergencyRegistrationDTO;
 import lk.ijse.drras.entity.DisasterEvent;
+import lk.ijse.drras.entity.DisasterEventHistory;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.User;
 import lk.ijse.drras.entity.VictimRequest;
@@ -12,6 +13,7 @@ import lk.ijse.drras.entity.VictimRequestEvent;
 import lk.ijse.drras.enums.LocationAccuracy;
 import lk.ijse.drras.enums.LocationChangeKind;
 import lk.ijse.drras.enums.LocationSource;
+import lk.ijse.drras.enums.DisasterEventType;
 import lk.ijse.drras.enums.DisasterStatus;
 import lk.ijse.drras.enums.EmergencyType;
 import lk.ijse.drras.enums.PriorityLevel;
@@ -19,6 +21,7 @@ import lk.ijse.drras.enums.RequestStatus;
 import lk.ijse.drras.enums.ReservationStatus;
 import lk.ijse.drras.enums.VictimCondition;
 import lk.ijse.drras.exception.CustomException;
+import lk.ijse.drras.repository.DisasterEventHistoryRepository;
 import lk.ijse.drras.repository.DisasterEventRepository;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.RescueMissionRepository;
@@ -55,6 +58,7 @@ class VictimRequestServiceImplTest {
     @Mock private ResourceReservationRepository resourceReservationRepository;
     @Mock private RescueMissionRepository rescueMissionRepository;
     @Mock private VictimRequestEventRepository victimRequestEventRepository;
+    @Mock private DisasterEventHistoryRepository disasterEventHistoryRepository;
     @Mock private ActingUser actingUser;
     @Mock private EntityManager entityManager;
 
@@ -78,6 +82,7 @@ class VictimRequestServiceImplTest {
                 resourceReservationRepository,
                 rescueMissionRepository,
                 victimRequestEventRepository,
+                disasterEventHistoryRepository,
                 actingUser,
                 entityManager
         );
@@ -141,6 +146,93 @@ class VictimRequestServiceImplTest {
                 .hasMessage("Victim requests can only be registered for an active disaster");
 
         verify(victimRequestRepository, never()).save(any());
+    }
+
+    @Test
+    void publicRegistrationOpensAnUnverifiedDisasterWhenNoneIsOnFile() {
+        UUID openedId = UUID.fromString("ffffffff-ffff-ffff-ffff-ffffffffffff");
+        when(disasterEventRepository.save(any(DisasterEvent.class))).thenAnswer(invocation -> {
+            DisasterEvent event = invocation.getArgument(0);
+            event.setId(openedId);
+            return event;
+        });
+        when(geoLocationRepository.save(any(GeoLocation.class))).thenAnswer(invocation -> {
+            GeoLocation location = invocation.getArgument(0);
+            location.setId(UUID.randomUUID());
+            return location;
+        });
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> {
+            VictimRequest request = invocation.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
+
+        VictimRequestDTO dto = requestDto();
+        dto.setDisasterEventId(null);
+        dto.setRegisterNewDisaster(true);
+
+        VictimRequestDTO created = service.createVictimRequest(dto);
+
+        ArgumentCaptor<DisasterEvent> opened = ArgumentCaptor.forClass(DisasterEvent.class);
+        verify(disasterEventRepository).save(opened.capture());
+        assertThat(opened.getValue().getStatus()).isEqualTo(DisasterStatus.UNVERIFIED);
+        assertThat(opened.getValue().getDisasterType()).isEqualTo(EmergencyType.OTHER);
+        assertThat(opened.getValue().getDescription()).isEqualTo("One person needs assistance");
+        assertThat(opened.getValue().getLocation().getLatitude()).isEqualTo(6.91);
+        ArgumentCaptor<DisasterEventHistory> history = ArgumentCaptor.forClass(DisasterEventHistory.class);
+        verify(disasterEventHistoryRepository).save(history.capture());
+        assertThat(history.getValue().getEventType()).isEqualTo(DisasterEventType.REGISTERED);
+        assertThat(history.getValue().getActor()).isNull();
+        assertThat(created.getDisasterEventId()).isEqualTo(openedId.toString());
+        assertThat(created.getLocationId()).isNotEqualTo(opened.getValue().getLocation().getId().toString());
+        verify(disasterEventRepository, never()).findByIdForUpdate(any());
+    }
+
+    @Test
+    void unregisteredDisasterRequiresAMapLocation() {
+        VictimRequestDTO dto = requestDto();
+        dto.setDisasterEventId(null);
+        dto.setRegisterNewDisaster(true);
+        dto.setLatitude(null);
+        dto.setLongitude(null);
+
+        assertThatThrownBy(() -> service.createVictimRequest(dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("A map location is required when the disaster is not registered yet");
+        verify(disasterEventRepository, never()).save(any());
+    }
+
+    @Test
+    void registrationRejectsBothARegisteredDisasterAndANewReport() {
+        VictimRequestDTO dto = requestDto();
+        dto.setRegisterNewDisaster(true);
+
+        assertThatThrownBy(() -> service.createVictimRequest(dto))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("Choose a registered disaster or report one that is not registered yet");
+    }
+
+    @Test
+    void publicRegistrationAcceptsAnUnverifiedDisasterThatIsAlreadyOnFile() {
+        DisasterEvent event = new DisasterEvent();
+        event.setId(eventId);
+        event.setStatus(DisasterStatus.UNVERIFIED);
+        when(disasterEventRepository.findByIdForUpdate(eventId)).thenReturn(Optional.of(event));
+        when(geoLocationRepository.save(any(GeoLocation.class))).thenAnswer(invocation -> {
+            GeoLocation location = invocation.getArgument(0);
+            location.setId(UUID.randomUUID());
+            return location;
+        });
+        when(victimRequestRepository.save(any())).thenAnswer(invocation -> {
+            VictimRequest request = invocation.getArgument(0);
+            request.setId(requestId);
+            return request;
+        });
+
+        VictimRequestDTO created = service.createVictimRequest(requestDto());
+
+        assertThat(created.getDisasterEventId()).isEqualTo(eventId.toString());
+        verify(disasterEventRepository, never()).save(any());
     }
 
     @Test
