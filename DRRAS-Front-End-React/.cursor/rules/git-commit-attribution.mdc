@@ -1,0 +1,23 @@
+---
+description: Never add AI or Cursor co-author attribution to Git commits
+alwaysApply: true
+---
+
+# Git Commit Attribution
+
+Applies to every DRRAS commit: features, bug fixes, refactoring, tests, and deployment.
+
+- Write a normal commit message. Do not append `Co-authored-by: Cursor`, `Co-authored-by: AI`, or any other AI-agent co-author trailer.
+- Do not identify Cursor or another AI coding agent as the commit author or committer.
+- Keep the developer name and email already configured in the repository. Do not change `user.name`, `user.email`, or pass `--author`.
+- Do not rewrite existing history or change attribution on past commits unless the project owner explicitly authorizes it.
+
+```text
+# Correct
+fix: reject allocation when stock is insufficient
+
+# Incorrect
+fix: reject allocation when stock is insufficient
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+```
