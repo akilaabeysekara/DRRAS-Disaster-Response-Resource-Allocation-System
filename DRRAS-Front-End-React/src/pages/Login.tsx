@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAnnounce } from "../lib/alerts";
 import { useAuth } from "../context/AuthContext";
 import { PASSWORD_POLICY } from "../lib/passwordPolicy";
 import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
@@ -10,9 +11,11 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const reason = (location.state as { reason?: string } | null)?.reason;
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const requestedMode = (location.state as { mode?: "login" | "register" } | null)?.mode;
+  const [mode, setMode] = useState<"login" | "register">(requestedMode === "register" ? "register" : "login");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  useAnnounce(error || reason || "");
   const [form, setForm] = useState({
     username: "",
     email: "",

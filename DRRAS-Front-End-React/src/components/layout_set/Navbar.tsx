@@ -1,8 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAnnounce } from "../../lib/alerts";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
-import { canSee, navigation, type NavItem } from "../../lib/roles";
+import { canSee, navigation, roleName, type NavItem } from "../../lib/roles";
 import BrandMark from "./BrandMark";
 
 import {
@@ -88,6 +89,7 @@ function Navbar() {
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  useAnnounce(notice);
   const [moreOpen, setMoreOpen] = useState(false);
   const items = useMemo(
     () => navigation.filter((item) => canSee(item.access, session?.role)),
@@ -213,7 +215,7 @@ function Navbar() {
           {session && (
             <NavLink
               to="/account"
-              aria-label="Account"
+              aria-label={roleName(session.role) ?? "Account"}
               className={({ isActive }) =>
                 `flex h-10 items-center gap-2 rounded-lg px-2.5 text-sm font-medium sm:px-3 ${
                   isActive ? "bg-sky-400/15 text-sky-100 ring-1 ring-sky-300/40" : "text-slate-200 hover:bg-white/10"
@@ -221,7 +223,7 @@ function Navbar() {
               }
             >
               <UserRound size={18} className="shrink-0 text-sky-300" />
-              <span className="hidden sm:inline">Account</span>
+              <span className="text-white">{roleName(session.role)}</span>
             </NavLink>
           )}
 

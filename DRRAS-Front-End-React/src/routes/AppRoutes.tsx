@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom
 import { RequireAccess } from "../components/auth/RequireAccess";
 import Footer from "../components/layout_set/Footer";
 import Navbar from "../components/layout_set/Navbar";
+import AlertHost from "../components/ui/AlertHost";
 import { AuthProvider } from "../context/AuthContext";
 import DashboardLayout from "../layouts/DashboardLayout";
 import AccountPage from "../pages/AccountPage";
@@ -25,6 +26,7 @@ function AppShell() {
   return (
     <div className="flex min-h-dvh w-full flex-1 flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Navbar />
+      <AlertHost />
       <div className="flex w-full flex-1 flex-col">
         <Outlet />
       </div>

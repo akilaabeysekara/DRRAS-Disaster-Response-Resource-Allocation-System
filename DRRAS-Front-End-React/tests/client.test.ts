@@ -6,6 +6,23 @@ import { victimLocationBody } from "../src/lib/victimLocation";
 import { errorMessage } from "../src/lib/api";
 import { rowsOf } from "../src/lib/records";
 import { canSee } from "../src/lib/roles";
+import { acknowledgementType, handoverReason, label, remainderDisposition, riskLevel } from "../src/lib/catalog";
+
+describe("enum labels", () => {
+  it("turns backend codes into readable words", () => {
+    expect(label("DEVICE_GPS")).toBe("Device GPS");
+    expect(label("OFFICER_AUTHORIZED")).toBe("Officer Authorized");
+    expect(label("NGO")).toBe("NGO");
+    expect(label(undefined)).toBe("—");
+  });
+
+  it("keeps handover choices aligned with the server", () => {
+    expect(acknowledgementType).toEqual(["RECIPIENT", "OFFICER_AUTHORIZED"]);
+    expect(handoverReason).toContain("RECIPIENT_REFUSED");
+    expect(remainderDisposition).toEqual(["RETURN_TO_STOCK", "WRITE_OFF"]);
+    expect(riskLevel[0]).toBe("UNASSESSED");
+  });
+});
 
 describe("password policy", () => {
   it("accepts a mixed password in range", () => {

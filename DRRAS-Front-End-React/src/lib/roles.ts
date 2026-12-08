@@ -33,6 +33,19 @@ export function isAdmin(role: Role | null | undefined): boolean {
   return role === "ADMIN";
 }
 
+export function roleName(role: Role | null | undefined): "Admin" | "Officer" | "Public" | null {
+  if (role === "ADMIN") {
+    return "Admin";
+  }
+  if (role === "OFFICER") {
+    return "Officer";
+  }
+  if (role === "PUBLIC") {
+    return "Public";
+  }
+  return null;
+}
+
 export function canSee(access: NavAccess, role: Role | null | undefined): boolean {
   if (access === "anyone") {
     return true;
