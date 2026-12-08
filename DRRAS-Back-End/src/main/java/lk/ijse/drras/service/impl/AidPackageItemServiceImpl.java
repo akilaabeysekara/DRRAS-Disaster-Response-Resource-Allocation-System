@@ -42,6 +42,7 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
                 .orElseThrow(() -> new CustomException("Aid package not found"));
         Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                 .orElseThrow(() -> new CustomException("Resource not found"));
+        requireUniqueResource(packageId, resource.getId(), null);
 
         AidPackageItem item = new AidPackageItem();
         item.setQuantity(dto.getQuantity());
@@ -81,8 +82,11 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
 
             Resource resource = resourceRepository.findById(UUID.fromString(dto.getResourceId()))
                     .orElseThrow(() -> new CustomException("Resource not found"));
+            requireUniqueResource(targetPackageId, resource.getId(), item.getId());
 
             item.setResource(resource);
+        } else {
+            requireUniqueResource(targetPackageId, item.getResource().getId(), item.getId());
         }
 
         AidPackageItem updated = aidPackageItemRepository.save(item);
@@ -134,11 +138,23 @@ public class AidPackageItemServiceImpl implements AidPackageItemService {
         dto.setId(item.getId().toString());
         dto.setQuantity(item.getQuantity());
         dto.setAidPackageId(item.getAidPackage().getId().toString());
+        dto.setPackageName(item.getAidPackage().getName());
+        dto.setPackageType(item.getAidPackage().getType() == null ? null : item.getAidPackage().getType().name());
         dto.setResourceId(item.getResource().getId().toString());
+        dto.setResourceName(item.getResource().getName());
+        dto.setResourceUnit(item.getResource().getUnit());
         dto.setCreatedAt(item.getCreatedAt());
         dto.setUpdatedAt(item.getUpdatedAt());
 
         return dto;
+    }
+
+    private void requireUniqueResource(UUID packageId, UUID resourceId, UUID currentItemId) {
+        aidPackageItemRepository.findByAidPackage_IdAndResource_Id(packageId, resourceId)
+                .filter(existing -> currentItemId == null || !currentItemId.equals(existing.getId()))
+                .ifPresent(existing -> {
+                    throw new CustomException("This resource is already in the aid package. Update that line instead of adding it again.");
+                });
     }
 
     private void requireEditable(UUID packageId) {

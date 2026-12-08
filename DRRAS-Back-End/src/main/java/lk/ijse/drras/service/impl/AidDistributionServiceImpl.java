@@ -420,7 +420,27 @@ public class AidDistributionServiceImpl implements AidDistributionService {
         dto.setPersonId(distribution.getPerson() == null ? null : distribution.getPerson().getId().toString());
         dto.setCreatedAt(distribution.getCreatedAt());
         dto.setUpdatedAt(distribution.getUpdatedAt());
+        dto.setHeldStock(heldStock(distribution));
         return dto;
+    }
+
+    private List<AidDistributionDTO.HeldStock> heldStock(AidDistribution distribution) {
+        if (distribution.getReservations() == null) {
+            return List.of();
+        }
+        return distribution.getReservations().stream()
+                .sorted(Comparator.comparing(ResourceReservation::getId))
+                .map(reservation -> {
+                    AidDistributionDTO.HeldStock hold = new AidDistributionDTO.HeldStock();
+                    hold.setReservationId(reservation.getId().toString());
+                    hold.setQuantity(reservation.getQuantity());
+                    hold.setStatus(reservation.getStatus());
+                    if (reservation.getInventory() != null && reservation.getInventory().getResource() != null) {
+                        hold.setResourceName(reservation.getInventory().getResource().getName());
+                    }
+                    return hold;
+                })
+                .toList();
     }
 
     private DistributionEventDTO toEventDto(DistributionEvent event) {

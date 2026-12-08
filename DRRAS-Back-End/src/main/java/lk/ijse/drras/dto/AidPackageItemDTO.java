@@ -21,6 +21,11 @@ public class AidPackageItemDTO {
     @NotNull(message = "Resource ID is required")
     private String resourceId;
 
+    private String packageName;
+    private String packageType;
+    private String resourceName;
+    private String resourceUnit;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
