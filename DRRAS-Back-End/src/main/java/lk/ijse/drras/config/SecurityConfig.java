@@ -36,7 +36,6 @@ public class SecurityConfig {
             "/api/v1/disaster-zones/**",
             "/api/v1/shelters/**",
             "/api/v1/damage-reports/**",
-            "/api/v1/donations/**",
             "/api/v1/weather-data/**"
     };
 
@@ -66,6 +65,7 @@ public class SecurityConfig {
             "/api/v1/resources/**",
             "/api/v1/shelters/**",
             "/api/v1/shelter-residents/**",
+            "/api/v1/team-package-assignments/**",
             "/api/v1/victim-requests/**",
             "/api/v1/weather-data/**"
     };
@@ -123,6 +123,12 @@ public class SecurityConfig {
                                 "/api/v1/geo-map/weather").permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/victim-requests").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/weather-data/current").permitAll()
+
+                        //A signed-in donor pays by card. This must stay ahead of the administrator payment rule.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/donation-payments/card").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donors/me").authenticated()
 
                         //ADMIN only
                         .requestMatchers("/api/v1/users/**").hasRole(ADMIN)
@@ -133,7 +139,6 @@ public class SecurityConfig {
                         //Any signed-in user
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/logout",
-                                "/api/v1/donations",
                                 "/api/v1/donors",
                                 "/api/v1/ai/chat",
                                 "/api/v1/chat/message",

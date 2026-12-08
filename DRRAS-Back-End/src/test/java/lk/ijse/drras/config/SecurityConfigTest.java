@@ -60,7 +60,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "drras.cors.allowed-origins=http://localhost:5173",
         "drras.rate-limit.login-per-minute=1000",
         "drras.rate-limit.register-per-minute=1000",
-        "drras.rate-limit.victim-requests-per-minute=1000"
+        "drras.rate-limit.victim-requests-per-minute=1000",
+        "drras.rate-limit.weather-per-minute=1000"
 })
 class SecurityConfigTest {
 
@@ -102,6 +103,7 @@ class SecurityConfigTest {
     @MockBean private ResourceService resourceService;
     @MockBean private ShelterResidentService shelterResidentService;
     @MockBean private ShelterService shelterService;
+    @MockBean private TeamPackageAssignmentService teamPackageAssignmentService;
     @MockBean private UserService userService;
     @MockBean private VictimRequestService victimRequestService;
     @MockBean private WeatherDataService weatherDataService;
@@ -126,7 +128,10 @@ class SecurityConfigTest {
         crud(list, "/api/v1/shelters",         Access.EVERYONE, Access.STAFF, Access.STAFF);
         crud(list, "/api/v1/damage-reports",   Access.EVERYONE, Access.STAFF, Access.STAFF);
         crud(list, "/api/v1/weather-data",     Access.EVERYONE, Access.STAFF, Access.STAFF);
-        crud(list, "/api/v1/donations",        Access.EVERYONE, Access.AUTHENTICATED, Access.STAFF);
+        crud(list, "/api/v1/donations",        Access.STAFF, Access.STAFF, Access.STAFF);
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/donors/me", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/donation-payments/card", Access.AUTHENTICATED));
         crud(list, "/api/v1/donors",           Access.STAFF, Access.AUTHENTICATED, Access.STAFF);
         crud(list, "/api/v1/victim-requests",  Access.STAFF, Access.EVERYONE, Access.STAFF);
         crud(list, "/api/v1/donation-payments", Access.STAFF, Access.ADMIN, Access.ADMIN);
@@ -136,7 +141,7 @@ class SecurityConfigTest {
                 "/api/v1/aid-distributions", "/api/v1/aid-packages", "/api/v1/aid-package-items",
                 "/api/v1/donation-items", "/api/v1/geo-locations", "/api/v1/inventory",
                 "/api/v1/rescue-missions", "/api/v1/rescue-teams", "/api/v1/rescue-updates",
-                "/api/v1/resources", "/api/v1/shelter-residents",
+                "/api/v1/resources", "/api/v1/shelter-residents", "/api/v1/team-package-assignments",
                 "/api/v1/people", "/api/v1/households")) {
             crud(list, staffOnly, Access.STAFF, Access.STAFF, Access.STAFF);
         }
@@ -184,6 +189,7 @@ class SecurityConfigTest {
 
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/login", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/weather-data/current", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/logout", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.AUTHENTICATED));
