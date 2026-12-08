@@ -8,6 +8,8 @@ export type MapMarker = {
   longitude: number;
   color: string;
   label: string;
+  title?: string;
+  detail?: string;
   polygon?: string | null;
 };
 
@@ -17,6 +19,49 @@ type LeafletMapProps = {
   onSelect?: (latitude: number, longitude: number) => void;
   className?: string;
 };
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function safeColor(color: string): string {
+  return /^#[0-9a-fA-F]{3,8}$/.test(color) ? color : "#64748b";
+}
+
+function popupHtml(marker: MapMarker): string {
+  const title = marker.title?.trim() || marker.label;
+  const detail = marker.detail?.trim();
+  const body = detail
+    ? `<strong class="drras-map-popup-title">${escapeHtml(title)}</strong><p class="drras-map-popup-detail">${escapeHtml(detail)}</p>`
+    : `<p class="drras-map-popup-detail">${escapeHtml(title)}</p>`;
+  return `<div class="drras-map-popup">${body}</div>`;
+}
+
+function dotIcon(color: string): L.DivIcon {
+  const size = 18;
+  return L.divIcon({
+    className: "drras-map-dot",
+    html: `<span style="background:${safeColor(color)}"></span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -12],
+  });
+}
+
+function bindDescription(layer: L.Layer, marker: MapMarker) {
+  layer.bindPopup(popupHtml(marker), { maxWidth: 280, closeButton: true, autoPan: true });
+}
+
+function openOnClick(element: Element | null | undefined, layer: L.Layer) {
+  element?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    layer.openPopup();
+  });
+}
 
 function parsePolygon(value: string | null | undefined): GeoJSON.GeoJSON | null {
   if (!value) {
@@ -85,33 +130,62 @@ export default function LeafletMap({
       return;
     }
     layerRef.current?.remove();
-    const group = L.layerGroup();
+    const dots = L.layerGroup();
+    const clickables: Array<{ element: () => Element | null | undefined; layer: L.Layer }> = [];
     markers.forEach((marker) => {
+      if (!Number.isFinite(marker.latitude) || !Number.isFinite(marker.longitude)) {
+        return;
+      }
       const polygon = parsePolygon(marker.polygon);
       if (polygon) {
-        L.geoJSON(polygon, {
-          style: { color: marker.color, weight: 2, fillOpacity: 0.15 },
-        }).bindTooltip(marker.label).addTo(group);
+        const shape = L.geoJSON(polygon, {
+          style: {
+            color: safeColor(marker.color),
+            weight: 2,
+            fillColor: safeColor(marker.color),
+            fillOpacity: 0.18,
+          },
+        });
+        bindDescription(shape, marker);
+        shape.addTo(dots);
+        clickables.push({
+          layer: shape,
+          element: () => {
+            let found: Element | null = null;
+            shape.eachLayer((path) => {
+              found = found ?? (path as L.Path).getElement?.() ?? null;
+            });
+            return found;
+          },
+        });
       }
-      if (Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude)) {
-        L.circleMarker([marker.latitude, marker.longitude], {
-          radius: 8,
-          color: marker.color,
-          fillColor: marker.color,
-          fillOpacity: 0.85,
-        }).bindTooltip(marker.label).addTo(group);
-      }
+      const point = L.marker([marker.latitude, marker.longitude], {
+        icon: dotIcon(marker.color),
+        keyboard: true,
+        title: marker.title?.trim() || marker.label,
+      });
+      bindDescription(point, marker);
+      point.addTo(dots);
+      clickables.push({ layer: point, element: () => point.getElement() });
     });
     if (selected && Number.isFinite(selected.latitude) && Number.isFinite(selected.longitude)) {
-      L.circleMarker([selected.latitude, selected.longitude], {
-        radius: 10,
-        color: "#2563eb",
-        fillColor: "#2563eb",
-        fillOpacity: 0.9,
-      }).bindTooltip("Selected location").addTo(group);
+      const pin = L.circleMarker([selected.latitude, selected.longitude], {
+        radius: 7,
+        color: "#1d4ed8",
+        weight: 2,
+        fillColor: "#60a5fa",
+        fillOpacity: 0.35,
+      });
+      pin.bindPopup(
+        `<div class="drras-map-popup"><strong class="drras-map-popup-title">Selected point</strong><p class="drras-map-popup-detail">Latitude ${selected.latitude.toFixed(5)}, longitude ${selected.longitude.toFixed(5)}.</p></div>`,
+        { maxWidth: 280 },
+      );
+      pin.addTo(dots);
+      clickables.push({ layer: pin, element: () => pin.getElement() });
     }
-    group.addTo(map);
-    layerRef.current = group;
+    dots.addTo(map);
+    clickables.forEach(({ element, layer }) => openOnClick(element(), layer));
+    layerRef.current = dots;
   }, [markers, selected]);
 
   return (

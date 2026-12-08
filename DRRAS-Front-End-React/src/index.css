@@ -43,6 +43,33 @@ html.dark body {
   font-family: inherit;
 }
 
+.drras-map-dot {
+  background: transparent;
+  border: none;
+}
+
+.drras-map-dot span {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  border: 2px solid #fff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.45);
+}
+
+.drras-map-popup-title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.drras-map-popup-detail {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .leaflet-control-zoom a {
   width: 32px !important;
   height: 32px !important;
@@ -64,8 +91,42 @@ form.grid > button {
   }
 }
 
+@keyframes drras-chat-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes drras-help-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgb(220 38 38 / 0.55), 0 0 10px 2px rgb(255 255 255 / 0.95);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(220 38 38 / 0), 0 0 16px 4px rgb(220 38 38 / 0.28);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .drras-chat-bob {
     animation: drras-chat-bob 2.4s ease-in-out infinite;
+  }
+
+  .drras-chat-pulse {
+    animation: drras-chat-pulse 1.8s ease-out infinite;
+  }
+
+  .drras-chat-pulse-late {
+    animation-delay: 0.9s;
+  }
+
+  .drras-request-help {
+    animation: drras-help-glow 1.8s ease-out infinite;
   }
 }

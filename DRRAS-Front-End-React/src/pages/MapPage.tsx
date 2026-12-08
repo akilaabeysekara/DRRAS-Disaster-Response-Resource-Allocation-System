@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
 import { Field, inputClass, Panel } from "../components/ui/FormBits";
+import { useAnnounce } from "../lib/alerts";
 import { useAuth } from "../context/AuthContext";
 import { isStaff } from "../lib/roles";
 import { useQuery } from "../lib/useQuery";
@@ -9,14 +10,32 @@ type VictimMarker = { id: string; latitude: number; longitude: number; emergency
 type ZoneMarker = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
 type DisasterMarker = { id: string; disasterType: string; status: string; latitude: number; longitude: number; severity?: string };
 type ShelterMarker = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number; district?: string };
-type InventoryMarker = { id: string; latitude: number; longitude: number; resourceName: string; availableQuantity: number; district?: string };
 type WeatherMarker = { id: string; latitude: number; longitude: number; temperature: number; rainfall: number; windSpeed: number };
-type LocationMarker = { id: string; latitude: number; longitude: number; address?: string; district?: string; referenceCount?: number };
 
-const publicLayers = ["zones", "disasters", "shelters", "weather"] as const;
-const staffLayers = ["victims", "inventory", "locations"] as const;
+const publicLayers = ["disasters", "zones", "shelters", "weather"] as const;
+const staffLayers = ["victims"] as const;
 const layers = [...publicLayers, ...staffLayers] as const;
 type Layer = (typeof layers)[number];
+
+const layerStyle: Record<Layer, { label: string; color: string }> = {
+  disasters: { label: "Disasters", color: "#dc2626" },
+  victims: { label: "Requests", color: "#ec4899" },
+  zones: { label: "Zones", color: "#eab308" },
+  weather: { label: "Weather", color: "#2563eb" },
+  shelters: { label: "Shelters", color: "#059669" },
+};
+
+function phrase(value: string | undefined, fallback: string): string {
+  if (!value?.trim()) {
+    return fallback;
+  }
+  return value.toLowerCase().replaceAll("_", " ");
+}
+
+function titleCase(value: string | undefined, fallback: string): string {
+  const text = phrase(value, fallback);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export default function MapPage() {
   const { session } = useAuth();
@@ -26,9 +45,7 @@ export default function MapPage() {
     zones: true,
     disasters: true,
     shelters: true,
-    inventory: true,
     weather: true,
-    locations: false,
   });
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
@@ -54,9 +71,7 @@ export default function MapPage() {
   const zones = useQuery<ZoneMarker[]>(enabled.zones ? `/api/v1/geo-map/zones${query}` : null);
   const disasters = useQuery<DisasterMarker[]>(enabled.disasters ? `/api/v1/geo-map/disasters${query}` : null);
   const shelters = useQuery<ShelterMarker[]>(enabled.shelters ? `/api/v1/geo-map/shelters${query}` : null);
-  const inventory = useQuery<InventoryMarker[]>(staff && enabled.inventory ? `/api/v1/geo-map/inventory${query}` : null);
   const weather = useQuery<WeatherMarker[]>(enabled.weather ? `/api/v1/geo-map/weather${query}` : null);
-  const locations = useQuery<LocationMarker[]>(staff && enabled.locations ? `/api/v1/geo-map/locations${query}` : null);
 
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
@@ -64,78 +79,76 @@ export default function MapPage() {
       id: `victim-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
-      color: "#dc2626",
+      color: layerStyle.victims.color,
       label: `Request ${item.emergencyType} · ${item.status} · ${item.priorityLevel ?? "unscored"} · ${item.numberOfPeople} people`,
+      title: `${titleCase(item.emergencyType, "Emergency")} request`,
+      detail: `Open request, currently ${phrase(item.status, "unspecified")}. Priority ${phrase(item.priorityLevel, "not set")}. ${item.numberOfPeople} ${item.numberOfPeople === 1 ? "person needs" : "people need"} help at this point.`,
     }));
     (zones.data ?? []).forEach((item) => next.push({
       id: `zone-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
-      color: "#ea580c",
+      color: layerStyle.zones.color,
       label: `${item.zoneName} · risk ${item.effectiveRiskLevel ?? "UNASSESSED"}`,
+      title: item.zoneName,
+      detail: `Disaster zone. Current risk is ${phrase(item.effectiveRiskLevel, "unassessed")}. The yellow shape is the zone boundary.`,
       polygon: item.boundaryGeoJson,
     }));
     (disasters.data ?? []).forEach((item) => next.push({
       id: `disaster-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
-      color: "#7c3aed",
+      color: layerStyle.disasters.color,
       label: `${item.disasterType} · ${item.status} · ${item.severity ?? "severity not set"}`,
+      title: `${titleCase(item.disasterType, "Disaster")} disaster`,
+      detail: `Status ${phrase(item.status, "unknown")}, severity ${phrase(item.severity, "not set")}. This pin is the disaster event.`,
     }));
     (shelters.data ?? []).forEach((item) => next.push({
       id: `shelter-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
-      color: "#059669",
+      color: layerStyle.shelters.color,
       label: `Shelter ${item.status} · ${item.availableBeds ?? 0} beds free · ${item.district ?? ""}`,
-    }));
-    (inventory.data ?? []).forEach((item) => next.push({
-      id: `inventory-${item.id}`,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      color: "#2563eb",
-      label: `${item.resourceName} · ${item.availableQuantity} available · ${item.district ?? ""}`,
+      title: "Shelter",
+      detail: `${titleCase(item.status, "Unknown status")}${item.district ? ` in ${item.district}` : ""}. ${item.availableBeds ?? 0} beds are still free.`,
     }));
     (weather.data ?? []).forEach((item) => next.push({
       id: `weather-${item.id}`,
       latitude: item.latitude,
       longitude: item.longitude,
-      color: "#0284c7",
+      color: layerStyle.weather.color,
       label: `${item.temperature}°C · rain ${item.rainfall} · wind ${item.windSpeed}`,
-    }));
-    (locations.data ?? []).forEach((item) => next.push({
-      id: `location-${item.id}`,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      color: "#64748b",
-      label: `${item.address || "Saved location"} · ${item.district ?? ""} · ${item.referenceCount ?? 0} references`,
+      title: "Weather reading",
+      detail: `${item.temperature}°C, rainfall ${item.rainfall}, wind ${item.windSpeed}. This is the latest observation at this place.`,
     }));
     return next;
-  }, [victims.data, zones.data, disasters.data, shelters.data, inventory.data, weather.data, locations.data]);
+  }, [victims.data, zones.data, disasters.data, shelters.data, weather.data]);
 
   const visibleLayers = staff ? layers : publicLayers;
   const queries = staff
-    ? [victims, zones, disasters, shelters, inventory, weather, locations]
+    ? [victims, zones, disasters, shelters, weather]
     : [zones, disasters, shelters, weather];
   const loading = queries.some((item) => item.loading);
   const error = queries.find((item) => item.error)?.error ?? "";
+  useAnnounce(error);
 
   return (
     <div className="space-y-6">
       <Panel title="Operations map">
         <p className="text-sm text-slate-500">
-          Disasters, affected zones, shelters, and weather are visible without an account. Victim locations and inventory stay with officers and administrators.
+          Each colour is a different layer, and each pin uses its own place. Click a pin to read what it is. Finished disasters, closed shelters, and completed requests stay off this map. Request locations stay with officers and administrators.
         </p>
         <div className="flex flex-wrap gap-3 text-sm">
           {visibleLayers.map((layer) => (
-            <label key={layer} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm capitalize text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <label key={layer} className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
               <input
                 type="checkbox"
                 className="h-4 w-4 accent-sky-700"
                 checked={enabled[layer]}
                 onChange={() => setEnabled((current) => ({ ...current, [layer]: !current[layer] }))}
               />
-              {layer}
+              <span className="h-3 w-3 rounded-full border border-white shadow-sm" style={{ backgroundColor: layerStyle[layer].color }} />
+              {layerStyle[layer].label}
             </label>
           ))}
         </div>
@@ -154,7 +167,7 @@ export default function MapPage() {
         {loading && <p className="text-sm text-slate-500">Loading map layers…</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {!loading && !error && markers.length === 0 && (
-          <p className="text-sm text-slate-500">No located records match the selected layers.</p>
+          <p className="text-sm text-slate-500">No ongoing records match the selected layers.</p>
         )}
         <LeafletMap markers={markers} className="h-[min(32rem,70vh)] min-h-80 border border-slate-200 dark:border-slate-700" />
       </Panel>
