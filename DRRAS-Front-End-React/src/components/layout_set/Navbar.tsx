@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAnnounce } from "../../lib/alerts";
 import { useTheme } from "../../context/ThemeContext";
@@ -97,7 +97,53 @@ function Navbar() {
   );
   const slotRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [fitCount, setFitCount] = useState(items.length);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setMoreOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMenuOpen && !moreOpen) {
+      return;
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      if (isMenuOpen) {
+        const insideMenu = menuRef.current?.contains(target) ?? false;
+        const onToggle = menuToggleRef.current?.contains(target) ?? false;
+        if (!insideMenu && !onToggle) {
+          setIsMenuOpen(false);
+        }
+      }
+      if (moreOpen && moreRef.current && !moreRef.current.contains(target)) {
+        setMoreOpen(false);
+      }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      setIsMenuOpen(false);
+      setMoreOpen(false);
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMenuOpen, moreOpen]);
 
   useLayoutEffect(() => {
     const slot = slotRef.current;
@@ -161,7 +207,7 @@ function Navbar() {
               </NavLink>
             ))}
             {overflow.length > 0 && (
-              <div className="relative">
+              <div className="relative" ref={moreRef}>
                 <button
                   type="button"
                   className={`${moreClass} ${overflowActive ? "bg-sky-400/15 text-sky-100 ring-1 ring-sky-300/40" : "text-slate-200 hover:bg-white/10 hover:text-white"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300`}
@@ -238,9 +284,11 @@ function Navbar() {
           </button>
 
           <button
+            ref={menuToggleRef}
             type="button"
             aria-label="Toggle navigation menu"
             aria-expanded={isMenuOpen}
+            aria-controls="mobile-navigation"
             onClick={() => setIsMenuOpen((previous) => !previous)}
             className={`${iconButton} lg:hidden`}
           >
@@ -250,7 +298,7 @@ function Navbar() {
       </div>
 
       {isMenuOpen && (
-        <nav className="border-t border-white/10 bg-[#07182e] px-4 py-3 lg:hidden" aria-label="Mobile">
+        <nav ref={menuRef} id="mobile-navigation" className="border-t border-white/10 bg-[#07182e] px-4 py-3 lg:hidden" aria-label="Mobile">
           <div className="mx-auto flex max-h-[min(70vh,32rem)] max-w-screen-2xl flex-col gap-1 overflow-y-auto">
             {items.map((item) => {
               const Icon = icons[item.path] ?? LayoutDashboard;
