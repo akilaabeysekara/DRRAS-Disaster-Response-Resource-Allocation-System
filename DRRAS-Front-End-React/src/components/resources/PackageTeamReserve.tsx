@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
@@ -175,12 +175,12 @@ export default function PackageTeamReserve() {
             ],
           }))}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="space-y-2">
           {rowsOf(assignments.data).filter((row) => row.status === "ASSIGNED").map((row) => (
-            <span key={row.id} className="flex flex-wrap gap-2">
-              <button type="button" className={buttonClass} disabled={feedback.pending} onClick={() => closeAssignment(row, "COMPLETED")}>Complete {row.teamName || "team"}</button>
-              <button type="button" className={quietButtonClass} disabled={feedback.pending} onClick={() => closeAssignment(row, "CANCELLED")}>Cancel {row.teamName || "team"}</button>
-            </span>
+            <ActionRow key={row.id} label={row.teamName || "Team"} detail={row.packageName || row.status}>
+              <button type="button" className={buttonClass} disabled={feedback.pending} aria-label={`Complete ${row.teamName || "team"}`} onClick={() => closeAssignment(row, "COMPLETED")}>Complete</button>
+              <button type="button" className={quietButtonClass} disabled={feedback.pending} aria-label={`Cancel ${row.teamName || "team"}`} onClick={() => closeAssignment(row, "CANCELLED")}>Cancel</button>
+            </ActionRow>
           ))}
         </div>
       </AsyncNotice>

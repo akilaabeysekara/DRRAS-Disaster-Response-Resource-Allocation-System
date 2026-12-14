@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { buttonClass, EnumSelect, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { ActionRow, actionSlotClass, buttonClass, EnumSelect, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import {
   label,
@@ -396,12 +396,15 @@ export default function StaffTools({
           <Field label="Reason for closing a membership">
             <EnumSelect value={closeReason} values={membershipReason} onChange={setCloseReason} />
           </Field>
-          {members && members.map((row) => (
-            <div key={row.id} className="flex flex-wrap items-center gap-2 text-sm">
-              <span>{label(row.role)} · {row.personId} {row.leftAt ? `· closed ${label(row.reason)}` : ""}</span>
-              {!row.leftAt && <button type="button" className={quietButtonClass} onClick={() => closeMember(row.id)}>Close membership</button>}
+          {members && (
+            <div className="space-y-2">
+              {members.map((row) => (
+                <ActionRow key={row.id} label={label(row.role)} detail={row.leftAt ? `${row.personId} · closed ${label(row.reason)}` : row.personId}>
+                  {!row.leftAt && <button type="button" className={quietButtonClass} onClick={() => closeMember(row.id)}>Close membership</button>}
+                </ActionRow>
+              ))}
             </div>
-          ))}
+          )}
           <form onSubmit={verifyHousehold} className="grid gap-3 md:grid-cols-3">
             <Field label="Composition status">
               <select className={inputClass} name="status" defaultValue="UNVERIFIED">
@@ -438,9 +441,9 @@ export default function StaffTools({
             </Field>
           )}
           {missionId && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(nextRescueStatus[missions?.find((mission) => mission.id === missionId)?.status ?? ""] ?? []).map((status) => (
-                <button key={status} type="button" className={buttonClass} onClick={() => advanceMission(status)}>{label(status)}</button>
+                <button key={status} type="button" className={`${buttonClass} ${actionSlotClass}`} onClick={() => advanceMission(status)}>{label(status)}</button>
               ))}
             </div>
           )}
@@ -453,11 +456,11 @@ export default function StaffTools({
         <Panel title="Occupancy">
           <IdSelect label="Shelter" value={shelterId} onChange={setShelterId} required={false} options={shelters.map((shelter) => ({ id: shelter.id, label: `${shelter.name} · ${label(shelter.status)}` }))} />
           {shelterId && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(nextShelterStatus[shelters.find((shelter) => shelter.id === shelterId)?.status ?? ""] ?? []).map((status) => (
-                <button key={status} type="button" className={buttonClass} onClick={() => changeShelter(status)}>{label(status)}</button>
+                <button key={status} type="button" className={`${buttonClass} ${actionSlotClass}`} onClick={() => changeShelter(status)}>{label(status)}</button>
               ))}
-              <button type="button" className={quietButtonClass} onClick={loadResidents}>Active stays</button>
+              <button type="button" className={`${quietButtonClass} ${actionSlotClass}`} onClick={loadResidents}>Active stays</button>
             </div>
           )}
           {residents && <RecordList selectedId={residentId} onSelect={setResidentId} rows={residents.map((stay) => ({ id: stay.id, title: stay.name || "Stay", detail: `${stay.peopleCount} people`, columns: [{ label: "Name", value: stay.name || "—" }, { label: "People", value: String(stay.peopleCount) }, { label: "Status", value: label(stay.status || "CHECKED_IN") }] }))} />}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import StockDesk from "../components/resources/StockDesk";
 import StockHolds from "../components/resources/StockHolds";
 import PackageTeamReserve from "../components/resources/PackageTeamReserve";
-import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
@@ -205,10 +205,15 @@ export default function Resources() {
                   ],
                 }))}
               />
-              <div className="flex flex-wrap gap-2">
-                {(inventory.data ?? []).map((row) => (
-                  <button key={row.id} type="button" className={buttonClass} onClick={() => receive(row.id)}>Receive into {row.id.slice(0, 8)}</button>
-                ))}
+              <div className="space-y-2">
+                {(inventory.data ?? []).map((row) => {
+                  const resourceName = (resources.data ?? []).find((item) => item.id === row.resourceId)?.name ?? row.id.slice(0, 8);
+                  return (
+                    <ActionRow key={row.id} label={resourceName} detail={`${row.quantityFree ?? row.quantityAvailable} free`}>
+                      <button type="button" className={buttonClass} aria-label={`Receive into ${row.id.slice(0, 8)}`} onClick={() => receive(row.id)}>Receive</button>
+                    </ActionRow>
+                  );
+                })}
               </div>
             </AsyncNotice>
           </Panel>

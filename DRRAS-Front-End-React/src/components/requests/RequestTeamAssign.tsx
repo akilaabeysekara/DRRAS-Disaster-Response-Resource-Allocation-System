@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { actionSlotClass, AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
@@ -155,10 +155,10 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
               { label: "Mission", value: mission.status },
             ]}
           />
-          <div className="flex flex-wrap gap-2">
-            {mission.status === "PENDING" && <button type="button" className={buttonClass} disabled={feedback.pending} onClick={() => advance("IN_PROGRESS")}>Start task</button>}
-            {mission.status === "IN_PROGRESS" && <button type="button" className={buttonClass} disabled={feedback.pending} onClick={() => advance("COMPLETED")}>Complete task</button>}
-            <button type="button" className={quietButtonClass} disabled={feedback.pending} onClick={() => advance("FAILED")}>Release team</button>
+          <div className="flex flex-wrap items-center gap-2">
+            {mission.status === "PENDING" && <button type="button" className={`${buttonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("IN_PROGRESS")}>Start task</button>}
+            {mission.status === "IN_PROGRESS" && <button type="button" className={`${buttonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("COMPLETED")}>Complete task</button>}
+            <button type="button" className={`${quietButtonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("FAILED")}>Release team</button>
           </div>
           <p className="text-sm text-slate-500">This request already has a response team. Another team cannot be assigned until this mission is completed or failed.</p>
         </div>

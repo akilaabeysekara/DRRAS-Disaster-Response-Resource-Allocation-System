@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { api } from "../lib/api";
 import { PASSWORD_POLICY, passwordAccepted } from "../lib/passwordPolicy";
 import { rowsOf } from "../lib/records";
@@ -127,20 +127,17 @@ export default function UsersPage() {
               ],
             }))}
           />
-          <div className="space-y-3">
+          <div className="space-y-2">
             {rows.map((user) => (
-              <div key={user.id} className="flex flex-wrap items-center gap-2">
-                <span className="min-w-24 text-sm font-medium text-slate-700 dark:text-slate-200">{user.username}</span>
-                <div className="w-40">
-                  <select className={inputClass} value={user.role} aria-label={`Role for ${user.username}`} onChange={(event) => updateUser(user, { role: event.target.value as User["role"] })}>
-                    {roles.map((role) => <option key={role}>{role}</option>)}
-                  </select>
-                </div>
+              <ActionRow key={user.id} label={user.username} detail={user.email}>
+                <select className={inputClass} value={user.role} aria-label={`Role for ${user.username}`} onChange={(event) => updateUser(user, { role: event.target.value as User["role"] })}>
+                  {roles.map((role) => <option key={role}>{role}</option>)}
+                </select>
                 <button type="button" className={quietButtonClass} onClick={() => updateUser(user, { active: user.active === false })}>
                   {user.active === false ? "Enable" : "Disable"}
                 </button>
                 <button type="button" className={dangerButtonClass} onClick={() => remove(user.id)}>Delete</button>
-              </div>
+              </ActionRow>
             ))}
           </div>
         </AsyncNotice>

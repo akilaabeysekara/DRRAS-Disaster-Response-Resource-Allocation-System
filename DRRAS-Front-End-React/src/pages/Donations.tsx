@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AcceptedCardRow, detectCardBrand, type AcceptedCard } from "../components/donations/CardMarks";
 import DonationDesk from "../components/donations/DonationDesk";
-import { AsyncNotice, buttonClass, dangerButtonClass, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
@@ -374,15 +374,16 @@ export default function Donations() {
                 ],
               }))}
             />
-            {(distributions.data ?? []).map((row) => (
-              <div key={row.id} className="flex flex-wrap items-center gap-2 border-b border-slate-200 py-2 dark:border-slate-800">
-                <span className="text-sm text-slate-700 dark:text-slate-200">{row.status} · {row.packageCount} packages · {row.id}</span>
-                <button type="button" className={buttonClass} onClick={() => act(row.id, "dispatch")}>Dispatch</button>
-                <button type="button" className={buttonClass} onClick={() => act(row.id, "deliver")}>Deliver</button>
-                <button type="button" className={buttonClass} onClick={() => act(row.id, "confirm")}>Confirm handover</button>
-                <button type="button" className={dangerButtonClass} onClick={() => act(row.id, "cancel")}>Cancel</button>
-              </div>
-            ))}
+            <div className="space-y-2">
+              {(distributions.data ?? []).map((row) => (
+                <ActionRow key={row.id} label={`${row.status} · ${row.packageCount} packages`} detail={row.id}>
+                  <button type="button" className={buttonClass} onClick={() => act(row.id, "dispatch")}>Dispatch</button>
+                  <button type="button" className={buttonClass} onClick={() => act(row.id, "deliver")}>Deliver</button>
+                  <button type="button" className={buttonClass} onClick={() => act(row.id, "confirm")}>Confirm handover</button>
+                  <button type="button" className={dangerButtonClass} onClick={() => act(row.id, "cancel")}>Cancel</button>
+                </ActionRow>
+              ))}
+            </div>
           </AsyncNotice>
         </Panel>
         )}

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { AcceptedCardRow, type AcceptedCard } from "./CardMarks";
-import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { ActionRow, buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { useAnnounce } from "../../lib/alerts";
+import { label } from "../../lib/catalog";
 import { api } from "../../lib/api";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
@@ -99,13 +100,14 @@ export default function DonationDesk({
       <Feedback message={feedback.message} error={feedback.error} />
       {section === "verify" && (
         <>
-          {donations.filter((row) => !row.status || row.status === "PENDING").map((row) => (
-            <div key={row.id} className="flex flex-wrap items-center gap-2 text-sm">
-              <span>{row.type} · {row.id}</span>
-              <button type="button" className={buttonClass} onClick={() => decide(row.id, "verify")}>Verify</button>
-              <button type="button" className={quietButtonClass} onClick={() => decide(row.id, "reject")}>Reject</button>
-            </div>
-          ))}
+          <div className="space-y-2">
+            {donations.filter((row) => !row.status || row.status === "PENDING").map((row) => (
+              <ActionRow key={row.id} label={label(row.type)} detail={row.id}>
+                <button type="button" className={buttonClass} onClick={() => decide(row.id, "verify")}>Verify</button>
+                <button type="button" className={quietButtonClass} onClick={() => decide(row.id, "reject")}>Reject</button>
+              </ActionRow>
+            ))}
+          </div>
           <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
             <IdSelect label="Donation" value={donationId} required={false} onChange={setDonationId} options={donations.map((row) => ({ id: row.id, label: `${row.type} · ${row.status ?? "recorded"}`, fields: [{ label: "Id", value: row.id }, { label: "Type", value: row.type }, { label: "Status", value: row.status ?? "" }] }))} />
             <button type="button" className={quietButtonClass} disabled={!donationId} onClick={loadEvents}>History</button>

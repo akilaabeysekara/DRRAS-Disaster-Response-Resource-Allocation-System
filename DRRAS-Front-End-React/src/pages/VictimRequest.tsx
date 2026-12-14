@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
 import RequestTools from "../components/requests/RequestTools";
 import RequestTeamAssign from "../components/requests/RequestTeamAssign";
-import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { assistanceType, emergencyType, label, locationAccuracy, nextRequestStatus, victimCondition } from "../lib/catalog";
@@ -410,15 +410,14 @@ export default function VictimRequest() {
               }
               const next = nextRequestStatus[row.status] ?? [];
               return (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-slate-700 dark:text-slate-200">{row.contactName || label(row.emergencyType)} · {label(row.status)}</span>
+                <ActionRow label={row.contactName || label(row.emergencyType)} detail={label(row.status)}>
                   {next.map((status) => (
                     <button key={status} type="button" className={buttonClass} disabled={pending} onClick={() => updateStatus(row, status)}>
                       {label(status)}
                     </button>
                   ))}
                   {next.length === 0 && <span className="text-sm text-slate-500">This request has no further status change.</span>}
-                </div>
+                </ActionRow>
               );
             })()}
           </AsyncNotice>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { ActionRow, buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { label } from "../../lib/catalog";
 import { districts } from "../../lib/districts";
@@ -132,17 +132,14 @@ export default function StockHolds({
       </form>
       {requests.error && <p className="text-sm text-red-600">{requests.error}</p>}
       {hold && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-slate-700 dark:text-slate-200">
-            {hold.quantity} held · {label(hold.status)}
-          </span>
+        <ActionRow label={`${hold.quantity} held`} detail={label(hold.status)}>
           {hold.status === "ACTIVE" && (
             <>
               <button type="button" className={buttonClass} disabled={feedback.pending} onClick={allocate}>Allocate</button>
               <button type="button" className={quietButtonClass} disabled={feedback.pending} onClick={cancel}>Cancel hold</button>
             </>
           )}
-        </div>
+        </ActionRow>
       )}
       <form onSubmit={findNearby} className="grid gap-3 md:grid-cols-[16rem_auto] md:items-end">
         <Field label="District">

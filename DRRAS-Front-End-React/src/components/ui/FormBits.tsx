@@ -23,6 +23,33 @@ export const quietButtonClass =
 export const dangerButtonClass =
   `${controlBase} border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950 ${focusRing}`;
 
+/** Equal width so action buttons in a list share vertical edges. */
+export const actionSlotClass = "w-44 shrink-0 whitespace-nowrap";
+
+export function ActionRow({
+  label: rowLabel,
+  detail,
+  children,
+  className = "",
+}: {
+  label: ReactNode;
+  detail?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const labelTitle = typeof rowLabel === "string" ? rowLabel : undefined;
+  const detailTitle = typeof detail === "string" ? detail : undefined;
+  return (
+    <div className={`grid items-center gap-x-3 gap-y-2 sm:grid-cols-[13rem_8.5rem_minmax(0,1fr)] ${className}`}>
+      <span className="min-w-0 truncate text-sm text-slate-700 dark:text-slate-200" title={labelTitle}>{rowLabel}</span>
+      <span className="min-w-0 truncate text-sm text-slate-500 dark:text-slate-400" title={detailTitle}>{detail}</span>
+      <div className="flex flex-wrap items-center gap-2 [&_button]:w-44 [&_button]:shrink-0 [&_button]:whitespace-nowrap [&_select]:w-44 [&_select]:shrink-0">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function tabClass(active: boolean): string {
   return active
     ? `${controlBase} bg-[#0c2744] text-white shadow-sm dark:bg-sky-800`

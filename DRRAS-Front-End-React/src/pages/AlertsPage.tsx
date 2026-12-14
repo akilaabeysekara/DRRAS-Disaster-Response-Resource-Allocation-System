@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
+import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { pageOf, rowsOf } from "../lib/records";
@@ -115,14 +115,18 @@ export default function AlertsPage() {
               ],
             }))}
           />
-          {staff && rows.map((row) => (
-            <div key={row.id} className="flex flex-wrap gap-2">
-              <button type="button" className={quietButtonClass} onClick={() => setActive(row, !row.active)}>
-                {row.active ? "Withdraw" : "Republish"}
-              </button>
-              {admin && <button type="button" className={dangerButtonClass} onClick={() => remove(row.id)}>Delete</button>}
+          {staff && (
+            <div className="space-y-2">
+              {rows.map((row) => (
+                <ActionRow key={row.id} label={row.title} detail={row.severity}>
+                  <button type="button" className={quietButtonClass} onClick={() => setActive(row, !row.active)}>
+                    {row.active ? "Withdraw" : "Republish"}
+                  </button>
+                  {admin && <button type="button" className={dangerButtonClass} onClick={() => remove(row.id)}>Delete</button>}
+                </ActionRow>
+              ))}
             </div>
-          ))}
+          )}
         </AsyncNotice>
         {paging && (
           <div className="flex items-center gap-2 text-sm">

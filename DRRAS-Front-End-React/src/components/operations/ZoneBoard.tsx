@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { buttonClass, EnumSelect, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { ActionRow, buttonClass, EnumSelect, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { label, nextDisasterStatus, riskLevel, vulnerabilityLevel, when } from "../../lib/catalog";
 import { rowsOf, type PageBody } from "../../lib/records";
@@ -189,16 +189,13 @@ export default function ZoneBoard({
             {disasters.map((disaster) => {
               const next = nextDisasterStatus[disaster.status ?? ""] ?? [];
               return (
-                <div key={disaster.id} className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-slate-700 dark:text-slate-200">
-                    {label(disaster.disasterType)} · {label(disaster.status)}
-                  </span>
+                <ActionRow key={disaster.id} label={label(disaster.disasterType)} detail={label(disaster.status)}>
                   {next.map((status) => (
                     <button key={status} type="button" className={buttonClass} disabled={feedback.pending} onClick={() => advanceDisaster(disaster, status)}>
                       {label(status)}
                     </button>
                   ))}
-                </div>
+                </ActionRow>
               );
             })}
             {disasters.length === 0 && <p className="text-sm text-slate-500">Register a disaster before changing its status.</p>}
