@@ -30,6 +30,10 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `JWT_EXPIRATION_MS` | Token lifetime. Default 86400000. |
 | `HF_TOKEN` | Optional model narrator. Empty means the assistant returns the recorded answer only. |
 | `OPENWEATHER_API_KEY` | Optional OpenWeather key. The dashboard records a current-location observation when it is set. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional SMTP settings. Empty `MAIL_HOST` still lets the application start. |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. |
+| `MAIL_FROM` | Sender address. Defaults to `MAIL_USERNAME`. |
+| `FRONTEND_BASE_URL` | Public site origin used in password-reset links. Development default is `http://localhost:5173`. |
 | `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 12 to 100 characters with a letter and a digit. |
 | `CORS_ALLOWED_ORIGINS` | Required on the `prod` profile. Explicit `http` or `https` origins, comma-separated. No wildcard. |
 
@@ -52,6 +56,9 @@ Flyway applies `src/main/resources/db/migration`. Hibernate uses `ddl-auto=valid
 | 9 | `V9__geographical_locations.sql` | Location history and map fields |
 | 10 | `V10__stock_accountability.sql` | Stock actors and reconciliation |
 | 11 | `V11__user_token_version.sql` | Token version used by logout and password change |
+| 12 | `V12__donor_account_and_card_payment.sql` | Donor account link and card brand |
+| 13 | `V13__team_package_assignment.sql` | Aid package carried by a response team |
+| 14 | `V14__password_reset_token.sql` | Hashed, single-use password reset tokens |
 
 `DrrasSchemaMigrate` is the production migration command. `DrrasDatabaseMigrate` only rehearses the historical V2 migration on local `drras_db`.
 
@@ -63,7 +70,7 @@ Successful JSON responses use `status`, `message`, and `data`. List endpoints re
 
 | Caller | Access |
 |---|---|
-| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
+| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
 | Signed-in user | Logout, create a donor or donation, and `POST /api/v1/ai/chat`, `POST /api/v1/chat/message`, `POST /api/v1/decision-support/assist`. |
 | `ADMIN` or `OFFICER` | Operational reads and writes, including `/api/v1/geo-map/**` and the decision-support reads. |
 | `ADMIN` | `/api/v1/users/**`, every `DELETE`, and donation-payment writes. |
@@ -73,7 +80,7 @@ Public reads omit personal data. Victim map markers do not include a name or pho
 
 The main resources are:
 
-- `/api/v1/auth` — login, register, logout
+- `/api/v1/auth` — login, register, logout, forgot password, and reset password
 - `/api/v1/users` — administrator account management
 - `/api/v1/disaster-events` and `/api/v1/disaster-zones` — disasters, affected areas, calculated risk, and manual risk override
 - `/api/v1/victim-requests` — public registration, staff emergency registration, status changes, and linked people
@@ -88,7 +95,27 @@ The main resources are:
 - `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` — advisory only
 - `/api/v1/chat/message` and `/api/v1/ai/chat` — the same advisory answer; a configured model may narrate it and cannot perform an operation
 
-Anonymous login is limited to 10 requests a minute, registration to 5, anonymous victim requests to 10, and current-weather recording to 6. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather.
+Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, and current-weather recording to 6. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather.
+
+## Password reset
+
+`POST /api/v1/auth/forgot-password` accepts `{ "email" }`. The response is the same whether or not that address is registered: `If an account exists for that email, a password reset link has been sent.` When SMTP is not configured, every address receives `Password reset email is temporarily unavailable. Try again later.` The SMTP error is not returned.
+
+For a registered address, the API generates 32 random bytes with `SecureRandom`, emails that token once, and stores only its SHA-256 hex digest in `password_reset_token`. The link is `{FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes (`drras.password-reset.ttl`). A newer request invalidates older unused links for that account. The raw token is not written to the database, the API response, or the log.
+
+`POST /api/v1/auth/reset-password` accepts `{ "token", "newPassword", "confirmPassword" }`. The new password uses the existing rule: 12 to 100 characters with a letter and a digit. The password is stored with the existing BCrypt encoder. A successful reset marks the token used and increments `users.token_version`, so JWTs issued before the change are rejected. An invalid, expired, or already-used token is rejected and does not change the password.
+
+## Email
+
+`EmailService` sends transactional mail through Spring `JavaMailSender`. Password reset uses it now. Donation receipts use the same transport. Message text stays in the caller.
+
+Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SMTP_AUTH`, and `MAIL_SMTP_STARTTLS`. Do not commit those values. STARTTLS is enabled by default on port 587.
+
+Brevo is configured later with the same variables and no code change. In Brevo, open SMTP & API, use host `smtp-relay.brevo.com`, port `587`, the SMTP login as `MAIL_USERNAME`, and the SMTP key as `MAIL_PASSWORD`. `MAIL_FROM` must be a verified sender. Set `FRONTEND_BASE_URL` to the public site origin, for example `https://drras.example.com`.
+
+Local testing without SMTP: leave `MAIL_HOST` empty, start the API, and submit Forgot Password. The page shows the temporary-unavailable message for every address. After SMTP is set, request a link, open it, choose a new password, and sign in. An older session token no longer works.
+
+Startup does not apply `V14__password_reset_token.sql`. An existing database must have that file applied before the next start, or startup stops on the pending migration. The Compose migrate service applies it. `DrrasSchemaMigrate` does not target the local development database.
 
 ## Testing
 

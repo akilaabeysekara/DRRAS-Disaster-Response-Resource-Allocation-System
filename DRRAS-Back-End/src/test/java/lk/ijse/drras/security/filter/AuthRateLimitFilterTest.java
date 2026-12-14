@@ -30,7 +30,7 @@ class AuthRateLimitFilterTest {
 
     private final FilterChain chain = mock(FilterChain.class);
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
-    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, 6, clock);
+    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, 6, 5, 10, clock);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @AfterEach
@@ -56,6 +56,22 @@ class AuthRateLimitFilterTest {
         assertTooManyRequests(post(AuthRateLimitFilter.LOGIN_PATH, "10.0.0.1"));
         clock.advance(Duration.ofSeconds(1));
         assertThat(post(AuthRateLimitFilter.LOGIN_PATH, "10.0.0.1").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void passwordResetRequestsHaveSeparateLimits() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            assertThat(post(AuthRateLimitFilter.FORGOT_PASSWORD_PATH, "192.0.2.50").getStatus()).isEqualTo(200);
+        }
+        assertTooManyRequests(post(AuthRateLimitFilter.FORGOT_PASSWORD_PATH, "192.0.2.50"));
+        assertThat(post(AuthRateLimitFilter.RESET_PASSWORD_PATH, "192.0.2.50").getStatus()).isEqualTo(200);
+        assertThat(post(AuthRateLimitFilter.LOGIN_PATH, "192.0.2.50").getStatus()).isEqualTo(200);
+
+        for (int i = 0; i < 10; i++) {
+            assertThat(post(AuthRateLimitFilter.RESET_PASSWORD_PATH, "192.0.2.51").getStatus()).isEqualTo(200);
+        }
+        assertTooManyRequests(post(AuthRateLimitFilter.RESET_PASSWORD_PATH, "192.0.2.51"));
+        assertThat(post(AuthRateLimitFilter.FORGOT_PASSWORD_PATH, "192.0.2.51").getStatus()).isEqualTo(200);
     }
 
     @Test

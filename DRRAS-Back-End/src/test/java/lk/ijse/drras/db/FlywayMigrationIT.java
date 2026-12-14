@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("11");
-        assertThat(current.getDescription()).isEqualTo("user token version");
+        assertThat(current.getVersion().getVersion()).isEqualTo("14");
+        assertThat(current.getDescription()).isEqualTo("password reset token");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())
@@ -55,13 +55,16 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
             assertThat(count(connection,
                     "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = ? AND table_name <> 'flyway_schema_history'",
-                    connection.getCatalog())).isEqualTo(42);
+                    connection.getCatalog())).isEqualTo(44);
             assertThat(nullable(connection, "victim_request_event", "actor_id")).isEqualTo("YES");
             assertThat(nullable(connection, "geo_location_event", "actor_id")).isEqualTo("NO");
             assertThat(nullable(connection, "zone_risk_event", "actor_id")).isEqualTo("NO");
             assertThat(nullable(connection, "resource_movement", "actor_id")).isEqualTo("YES");
             assertThat(nullable(connection, "resource_movement", "reason")).isEqualTo("YES");
             assertThat(nullable(connection, "resource_movement", "transfer_id")).isEqualTo("YES");
+            assertThat(nullable(connection, "password_reset_token", "token_hash")).isEqualTo("NO");
+            assertThat(nullable(connection, "password_reset_token", "expires_at")).isEqualTo("NO");
+            assertThat(nullable(connection, "password_reset_token", "used_at")).isEqualTo("YES");
             assertThat(count(connection, "SELECT COUNT(*) FROM users")).isZero();
         }
     }

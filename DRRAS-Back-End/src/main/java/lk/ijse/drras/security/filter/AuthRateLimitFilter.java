@@ -27,6 +27,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     static final String LOGIN_PATH = "/api/v1/auth/login";
     static final String REGISTER_PATH = "/api/v1/auth/register";
+    static final String FORGOT_PASSWORD_PATH = "/api/v1/auth/forgot-password";
+    static final String RESET_PASSWORD_PATH = "/api/v1/auth/reset-password";
     static final String VICTIM_REQUEST_PATH = "/api/v1/victim-requests";
     static final String WEATHER_CURRENT_PATH = "/api/v1/weather-data/current";
     static final String TOO_MANY_REQUESTS_BODY =
@@ -39,6 +41,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private final int registerLimit;
     private final int victimRequestLimit;
     private final int weatherLimit;
+    private final int forgotPasswordLimit;
+    private final int resetPasswordLimit;
     private final Clock clock;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
@@ -47,15 +51,20 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             @Value("${drras.rate-limit.login-per-minute:10}") int loginLimit,
             @Value("${drras.rate-limit.register-per-minute:5}") int registerLimit,
             @Value("${drras.rate-limit.victim-requests-per-minute:10}") int victimRequestLimit,
-            @Value("${drras.rate-limit.weather-per-minute:6}") int weatherLimit) {
-        this(loginLimit, registerLimit, victimRequestLimit, weatherLimit, Clock.systemUTC());
+            @Value("${drras.rate-limit.weather-per-minute:6}") int weatherLimit,
+            @Value("${drras.rate-limit.forgot-password-per-minute:5}") int forgotPasswordLimit,
+            @Value("${drras.rate-limit.reset-password-per-minute:10}") int resetPasswordLimit) {
+        this(loginLimit, registerLimit, victimRequestLimit, weatherLimit, forgotPasswordLimit, resetPasswordLimit, Clock.systemUTC());
     }
 
-    AuthRateLimitFilter(int loginLimit, int registerLimit, int victimRequestLimit, int weatherLimit, Clock clock) {
+    AuthRateLimitFilter(int loginLimit, int registerLimit, int victimRequestLimit, int weatherLimit,
+                        int forgotPasswordLimit, int resetPasswordLimit, Clock clock) {
         this.loginLimit = loginLimit;
         this.registerLimit = registerLimit;
         this.victimRequestLimit = victimRequestLimit;
         this.weatherLimit = weatherLimit;
+        this.forgotPasswordLimit = forgotPasswordLimit;
+        this.resetPasswordLimit = resetPasswordLimit;
         this.clock = clock;
     }
 
@@ -95,6 +104,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
         if (REGISTER_PATH.equals(path)) {
             return registerLimit;
+        }
+        if (FORGOT_PASSWORD_PATH.equals(path)) {
+            return forgotPasswordLimit;
+        }
+        if (RESET_PASSWORD_PATH.equals(path)) {
+            return resetPasswordLimit;
         }
         if (VICTIM_REQUEST_PATH.equals(path) && !StaffAccess.isStaff()) {
             return victimRequestLimit;

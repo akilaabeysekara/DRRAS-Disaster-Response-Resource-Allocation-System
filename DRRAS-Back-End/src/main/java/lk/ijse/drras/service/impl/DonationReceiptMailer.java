@@ -4,11 +4,9 @@ import lk.ijse.drras.entity.DonationPayment;
 import lk.ijse.drras.entity.Donor;
 import lk.ijse.drras.enums.CardBrand;
 import lk.ijse.drras.enums.PaymentMethod;
+import lk.ijse.drras.mail.EmailMessage;
+import lk.ijse.drras.mail.EmailService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,17 +16,10 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class DonationReceiptMailer {
 
-    private final JavaMailSender mailSender;
-    private final String host;
-    private final String from;
+    private final EmailService emailService;
 
-    public DonationReceiptMailer(
-            JavaMailSender mailSender,
-            @Value("${spring.mail.host:}") String host,
-            @Value("${drras.mail.from:}") String from) {
-        this.mailSender = mailSender;
-        this.host = host;
-        this.from = from;
+    public DonationReceiptMailer(EmailService emailService) {
+        this.emailService = emailService;
     }
 
     /**
@@ -37,23 +28,19 @@ public class DonationReceiptMailer {
     public String send(DonationPayment payment) {
         Donor donor = payment.getDonation() == null ? null : payment.getDonation().getDonor();
         String to = donor == null || donor.getEmail() == null ? "" : donor.getEmail().trim();
-        String sender = from == null ? "" : from.trim();
-        if (to.isBlank() || sender.isBlank() || host == null || host.isBlank()) {
+        if (to.isBlank() || !emailService.isConfigured()) {
             log.info("Donation receipt email was not sent because mail is not configured");
             return null;
         }
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(sender);
-        message.setTo(to);
-        message.setSubject("DRRAS donation receipt " + payment.getTransactionReference());
-        message.setText(body(donor, payment));
-        try {
-            mailSender.send(message);
-            return to;
-        } catch (MailException ex) {
-            log.warn("Donation receipt email failed: {}", ex.getMessage());
+        boolean sent = emailService.send(EmailMessage.text(
+                to,
+                "DRRAS donation receipt " + payment.getTransactionReference(),
+                body(donor, payment)));
+        if (!sent) {
+            log.warn("Donation receipt email failed");
             return null;
         }
+        return to;
     }
 
     private static String body(Donor donor, DonationPayment payment) {

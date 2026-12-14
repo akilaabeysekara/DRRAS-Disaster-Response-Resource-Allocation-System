@@ -113,7 +113,11 @@ public class SecurityConfig {
                                 "/actuator/health/readiness").permitAll()
 
                         //Anonymous access
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/disaster-zones/*/risk-history").hasAnyRole(ADMIN, OFFICER)
                         // Pins only: type, risk, shelter capacity, and weather. No names, phones, or street addresses.
                         .requestMatchers(HttpMethod.GET,

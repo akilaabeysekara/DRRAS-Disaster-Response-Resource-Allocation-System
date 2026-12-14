@@ -8,7 +8,7 @@ This repository is the completed 1.0 deliverable. It contains the Spring Boot AP
 
 The API is a layered monolith: controller, service, repository. Spring Boot 3.3.5 runs on Java 21. MySQL 8 holds the data. Flyway owns the schema and Hibernate validates it. Authentication is a Bearer JWT. Roles are `ADMIN`, `OFFICER`, and `PUBLIC`.
 
-The frontend is a Vite, React, and TypeScript application. In development it proxies `/api` to the API. A production build calls the API origin set in `VITE_API_BASE_URL`.
+The frontend is a Vite, React, and TypeScript application. In development it proxies `/api` to the API. A production build calls the API origin set in `VITE_API_BASE_URL`. Password recovery is a public forgot-password page and a reset page. The API emails a time-limited link through SMTP. Brevo, or another relay, is selected with environment variables.
 
 Decision support reads recorded data and does not register victims, reserve stock, allocate resources, approve aid, or start a rescue. Geographical screens use stored coordinates. Weather on the map and in risk notes comes from stored observations.
 

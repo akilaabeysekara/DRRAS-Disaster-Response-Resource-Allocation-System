@@ -233,8 +233,12 @@ export function orderChoices<T extends { label: string; fields?: UrgencyField[] 
 type PageLike<T> = { content?: T[]; totalElements: number };
 
 function isPage<T>(value: unknown): value is PageLike<T> {
+  // Boolean() is the original truthiness gate. It does not narrow null, and
+  // typeof null is "object", so the null comparison is what lets TypeScript
+  // accept `in`. That comparison runs only after Boolean(value) is true.
   return Boolean(value)
     && typeof value === "object"
+    && value !== null
     && "totalElements" in value
     && Array.isArray((value as PageLike<T>).content);
 }

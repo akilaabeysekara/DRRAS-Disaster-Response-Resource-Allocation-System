@@ -61,7 +61,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "drras.rate-limit.login-per-minute=1000",
         "drras.rate-limit.register-per-minute=1000",
         "drras.rate-limit.victim-requests-per-minute=1000",
-        "drras.rate-limit.weather-per-minute=1000"
+        "drras.rate-limit.weather-per-minute=1000",
+        "drras.rate-limit.forgot-password-per-minute=1000",
+        "drras.rate-limit.reset-password-per-minute=1000"
 })
 class SecurityConfigTest {
 
@@ -81,6 +83,7 @@ class SecurityConfigTest {
     @MockBean private AidPackageService aidPackageService;
     @MockBean private AlertService alertService;
     @MockBean private AuthService authService;
+    @MockBean private PasswordResetService passwordResetService;
     @MockBean private DamageReportService damageReportService;
     @MockBean private DecisionSupportService decisionSupportService;
     @MockBean private DisasterReportService disasterReportService;
@@ -189,6 +192,8 @@ class SecurityConfigTest {
 
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/login", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/register", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/forgot-password", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/reset-password", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/weather-data/current", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/logout", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));

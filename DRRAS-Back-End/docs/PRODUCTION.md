@@ -19,6 +19,12 @@ DRRAS_CORS_ALLOWED_ORIGINS=https://your-frontend.example.com
 DRRAS_JWT_EXPIRATION_MS=86400000
 DRRAS_HF_TOKEN=
 DRRAS_OPENWEATHER_API_KEY=
+DRRAS_MAIL_HOST=
+DRRAS_MAIL_PORT=587
+DRRAS_MAIL_USERNAME=
+DRRAS_MAIL_PASSWORD=
+DRRAS_MAIL_FROM=
+DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
 
 DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
 DRRAS_ADMIN_BOOTSTRAP_EMAIL=admin@your-domain.example
@@ -38,6 +44,8 @@ The Compose file maps those values into the application environment:
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins. Credentials stay disabled. |
 | `ADMIN_BOOTSTRAP_*` | First administrator only. See below. |
 | `OPENWEATHER_API_KEY` | Optional. Mapped from `DRRAS_OPENWEATHER_API_KEY`. Empty leaves weather recording to stored observations. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional SMTP. Empty `DRRAS_MAIL_HOST` still starts the API. Password reset then returns the same temporary-unavailable message for every address. |
+| `FRONTEND_BASE_URL` | Public site origin for reset links. Compose defaults to `http://127.0.0.1:4173`. |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
 
 The production profile logs at INFO. SQL statements, bind values, and security debug logs are off. Actuator exposes health only. Stack traces are not included in error responses.
@@ -142,13 +150,16 @@ curl -fsS http://127.0.0.1:8080/actuator/health
 
 ## Rate limiting
 
-Three public write endpoints are limited per direct client address, in one-minute windows:
+Public write endpoints are limited per direct client address, in one-minute windows:
 
 - `POST /api/v1/auth/login`: 10
 - `POST /api/v1/auth/register`: 5
+- `POST /api/v1/auth/forgot-password`: 5
+- `POST /api/v1/auth/reset-password`: 10
 - anonymous `POST /api/v1/victim-requests`: 10
+- `POST /api/v1/weather-data/current`: 6
 
-Authenticated `ADMIN` and `OFFICER` calls that create a victim request are not counted. No other path is limited. A limited caller receives HTTP 429 with the usual `status`, `message`, and `data` JSON fields.
+Authenticated `ADMIN` and `OFFICER` calls that create a victim request are not counted. Current weather stays limited for every caller. No other path is limited. A limited caller receives HTTP 429 with the usual `status`, `message`, and `data` JSON fields.
 
 The limiter uses the socket address from the connection. It does not read `X-Forwarded-For`, `X-Real-IP`, or `Forwarded`. Production also sets `server.forward-headers-strategy=none`. A reverse proxy in front of this one application process needs a trusted-proxy change that this deployment does not enable. This Compose file runs one application container, so the limits stay in that process. A second instance is not part of this deployment, and there is no shared limiter.
 
@@ -184,7 +195,26 @@ Serve the `dist` directory as a static site. Set `DRRAS_CORS_ALLOWED_ORIGINS` to
 
 On this machine the API is http://127.0.0.1:8080. The production build was made with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by the container `drras-frontend` at http://127.0.0.1:4173. CORS allows `http://127.0.0.1:4173` and `http://localhost:4173`. The administrator, officer, and public sign-in values are in the gitignored file `.env.accounts`. The bootstrap password is no longer in the API process. TLS is not enabled: `deploy/certs/` has no certificate files. A domain deployment needs those files, a matching API origin, and a matching CORS origin.
 
-Public registration and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
+Public registration, password reset, and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change, including a completed reset, increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
+
+## Password reset email
+
+Password reset uses the SMTP settings above. An empty `DRRAS_MAIL_HOST` still starts the stack. Forgot-password then returns one temporary-unavailable message for every address, so the response does not reveal whether the address is registered.
+
+Brevo is configured as a normal SMTP relay. DRRAS does not call a Brevo API. In the Brevo dashboard, create an SMTP key and verify the sender, then set:
+
+```properties
+DRRAS_MAIL_HOST=smtp-relay.brevo.com
+DRRAS_MAIL_PORT=587
+DRRAS_MAIL_USERNAME=your-brevo-smtp-login
+DRRAS_MAIL_PASSWORD=replace-with-the-brevo-smtp-key
+DRRAS_MAIL_FROM=no-reply@your-verified-domain
+DRRAS_MAIL_SMTP_AUTH=true
+DRRAS_MAIL_SMTP_STARTTLS=true
+DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
+```
+
+Restart the API container after changing `.env.prod`. The reset link is `{DRRAS_FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes. The database stores the SHA-256 hash of the token. The raw token is not stored, returned by the API, or written to the log. A successful reset increments `token_version`, so sessions issued before the change stop working.
 
 ## What not to run
 

@@ -62,8 +62,13 @@ export default function Login() {
           <input type="email" className={inputClass} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
         </Field>
         <Field label="Password">
-          <input type="password" className={inputClass} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
+          <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} className={inputClass} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
         </Field>
+        {mode === "login" && (
+          <p className="-mt-2 text-right text-sm">
+            <Link to="/forgot-password" className="font-medium text-sky-800 underline-offset-2 hover:underline dark:text-sky-300">Forgot Password?</Link>
+          </p>
+        )}
         {mode === "register" && (
           <>
             <p className="text-xs leading-5 text-slate-500">{PASSWORD_POLICY}</p>

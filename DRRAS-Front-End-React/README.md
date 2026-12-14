@@ -9,6 +9,8 @@ npm run dev
 
 The development site is http://localhost:5173. Sign in with a development account from the backend `.env`. Do not use those accounts in production.
 
+The sign-in page links to `/forgot-password`. `/reset-password` opens from the email link and does not require a session. Both routes stay public. A reset request shows the same confirmation for every email address.
+
 Public visitors can read alerts, disasters, shelters, and donations, and can register a victim request with device GPS or a map click. Officers and administrators use the map, operations, resources, aid, and decision-support screens. The screens are `/dashboard`, `/victim-requests`, `/map`, `/operations`, `/resources`, `/donations`, and `/decision-support`.
 
 The assistant and the allocation screen explain recorded data. They do not register a victim, reserve stock, change inventory, approve aid, or start a rescue. A person confirms those steps on the other screens.
@@ -28,4 +30,4 @@ npm test
 npm run build
 ```
 
-`npm test` checks the password policy, the victim-location payload, map place and address text, and API error text. `npm run build` typechecks the application and writes `dist`.
+`npm test` checks the password policy, password-reset form checks, the victim-location payload, map place and address text, and API error text. `npm run build` typechecks the application and writes `dist`.

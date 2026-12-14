@@ -77,6 +77,14 @@ OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY_VALUE}
 DEV_ADMIN_PASSWORD=$(openssl rand -hex 12)
 DEV_OFFICER_PASSWORD=$(openssl rand -hex 12)
 DEV_PUBLIC_PASSWORD=$(openssl rand -hex 12)
+
+# Optional SMTP. Leave MAIL_HOST unset to start without email.
+# MAIL_HOST=
+# MAIL_PORT=587
+# MAIL_USERNAME=
+# MAIL_PASSWORD=
+# MAIL_FROM=
+# FRONTEND_BASE_URL=http://localhost:5173
 EOF
 
 echo "Checking that ${APP_USER} can connect..."
