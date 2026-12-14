@@ -54,7 +54,6 @@ function Dashboard() {
               <Link className={buttonClass} to="/victim-requests">Request Help</Link>
               <Link className={quietButtonClass} to="/alerts">Read alerts</Link>
               <Link className={quietButtonClass} to="/donations">Donate</Link>
-              <Link className={quietButtonClass} to="/damage">View damage reports</Link>
             </div>
           </div>
         )}

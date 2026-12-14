@@ -16,7 +16,7 @@ export const navigation: NavItem[] = [
   { name: "Alerts", path: "/alerts", access: "anyone" },
   { name: "Map", path: "/map", access: "anyone" },
   { name: "Weather", path: "/weather", access: "anyone", staffFooter: true },
-  { name: "Damage", path: "/damage", access: "anyone", staffFooter: true },
+  { name: "Damage", path: "/damage", access: "staff", staffFooter: true },
   { name: "Donations", path: "/donations", access: "anyone", staffFooter: true },
   { name: "Resources", path: "/resources", access: "staff", staffFooter: true },
   { name: "Aid", path: "/aid", access: "staff", staffFooter: true },

@@ -76,7 +76,7 @@ export function AboutPage() {
       </Section>
       <Section title="How the platform supports response">
         <p>
-          Anyone can read alerts, disaster events, zones, shelter lists, damage reports, and weather, and can submit an assistance request with a location. A signed-in public account can pay by card. Officers and administrators record goods and read donation records. Officers maintain operational records. Administrators manage accounts and the deletions the API reserves for them.
+          Anyone can read alerts, disaster events, zones, shelter lists, and weather, and can submit an assistance request with a location. A signed-in public account can pay by card. Officers and administrators record goods, read donation records, and keep damage reports. Officers maintain operational records. Administrators manage accounts and the deletions the API reserves for them.
         </p>
       </Section>
       <Section title="Who uses it">
@@ -95,7 +95,7 @@ export function AboutPage() {
 
 export function ObjectivesPage() {
   const objectives = [
-    ["Disaster reporting and monitoring", "Disaster events, alerts, damage reports, and weather stay on shared pages so the situation is visible beyond the operations room."],
+    ["Disaster reporting and monitoring", "Disaster events, alerts, and weather stay on shared pages so the situation is visible beyond the operations room. Damage reports stay with officers and administrators."],
     ["Geographical risk assessment", "Zones and the public map show where events, shelters, and weather pins sit. Decision support, for staff, ranks recorded risks."],
     ["Victim and household registration", "Officers register people and households. Public users do not edit those records."],
     ["Emergency request prioritization", "Assistance requests move from pending to assigned, in progress, and completed. Staff set the status the server allows for that step."],

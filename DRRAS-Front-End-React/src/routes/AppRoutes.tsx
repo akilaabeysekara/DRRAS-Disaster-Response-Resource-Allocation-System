@@ -49,7 +49,7 @@ function AppRoutes() {
             <Route path="/operations" element={<Operations />} />
             <Route path="/alerts" element={<AlertsPage />} />
             <Route path="/weather" element={<WeatherPage />} />
-            <Route path="/damage" element={<DamagePage />} />
+            <Route path="/damage" element={<RequireAccess access="staff"><DamagePage /></RequireAccess>} />
             <Route path="/donations" element={<Donations />} />
             <Route path="/map" element={<MapPage />} />
             <Route path="/resources" element={<RequireAccess access="staff"><Resources /></RequireAccess>} />
