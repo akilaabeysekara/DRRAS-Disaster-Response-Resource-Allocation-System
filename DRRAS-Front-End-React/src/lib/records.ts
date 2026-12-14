@@ -1,3 +1,5 @@
+import { urgentFirst } from "./urgency";
+
 export type PageBody<T> = {
   content?: T[];
   page: number;
@@ -13,9 +15,9 @@ export function rowsOf<T>(data: T[] | PageBody<T> | null | undefined): T[] {
     return [];
   }
   if (Array.isArray(data)) {
-    return data;
+    return urgentFirst(data);
   }
-  return data.content ?? [];
+  return urgentFirst(data.content ?? []);
 }
 
 export function pageOf<T>(data: T[] | PageBody<T> | null | undefined): PageBody<T> | null {

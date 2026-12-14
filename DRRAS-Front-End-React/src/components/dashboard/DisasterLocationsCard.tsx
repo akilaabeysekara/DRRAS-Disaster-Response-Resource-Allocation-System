@@ -12,6 +12,7 @@ import {
 import DashboardCard from "./DashboardCard";
 import { AsyncNotice } from "../ui/FormBits";
 import { useQuery } from "../../lib/useQuery";
+import { urgentFirst } from "../../lib/urgency";
 
 type Disaster = { id: string; disasterType: string; description: string; status?: string };
 
@@ -32,7 +33,7 @@ function DisasterLocationsCard() {
     <DashboardCard title="ACTIVE DISASTERS" icon={<MapPin size={17} strokeWidth={2} />}>
       <div className="h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
         <AsyncNotice loading={query.loading} error={query.error} empty={(query.data ?? []).length === 0} emptyText="No active disasters." onRetry={query.reload}>
-          {(query.data ?? []).map((disaster) => {
+          {urgentFirst(query.data ?? []).map((disaster) => {
             const match = disasterIcons[disaster.disasterType] ?? disasterIcons.OTHER;
             const Icon = match.icon;
             return (

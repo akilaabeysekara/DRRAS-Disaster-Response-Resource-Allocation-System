@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { actionSlotClass, AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { api } from "../../lib/api";
+import { label } from "../../lib/catalog";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
 import { useQuery } from "../../lib/useQuery";
@@ -116,9 +117,11 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
             columns: [
               { label: "Name", value: row.contactName || "—" },
               { label: "Phone", value: row.contactNumber || "—" },
-              { label: "Assistance", value: row.assistanceType },
+              { label: "Assistance", value: label(row.assistanceType) },
               { label: "People", value: String(row.numberOfPeople) },
-              { label: "Status", value: row.status },
+              { label: "Condition", value: label(row.condition) },
+              { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
+              { label: "Status", value: label(row.status) },
               { label: "District", value: row.district || "—" },
             ],
           }))}

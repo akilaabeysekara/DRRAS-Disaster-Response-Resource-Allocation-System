@@ -5,6 +5,7 @@ import { label, nextDisasterStatus, riskLevel, vulnerabilityLevel, when } from "
 import { rowsOf, type PageBody } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
 import { useQuery } from "../../lib/useQuery";
+import { urgentFirst } from "../../lib/urgency";
 
 type Disaster = { id: string; disasterType: string; description: string; status?: string };
 type Zone = {
@@ -186,7 +187,7 @@ export default function ZoneBoard({
         <div className="space-y-4">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Disaster status</h3>
           <div className="space-y-2">
-            {disasters.map((disaster) => {
+            {urgentFirst(disasters).map((disaster) => {
               const next = nextDisasterStatus[disaster.status ?? ""] ?? [];
               return (
                 <ActionRow key={disaster.id} label={label(disaster.disasterType)} detail={label(disaster.status)}>

@@ -92,6 +92,11 @@ export default function DecisionSupport() {
                 id: row.zoneId,
                 title: `${row.zoneName} · ${row.effectiveLevel}`,
                 detail: `Score ${row.calculatedScore ?? "not calculated"}${row.weatherNote ? ` · ${row.weatherNote}` : ""}`,
+                columns: [
+                  { label: "Zone", value: row.zoneName },
+                  { label: "Risk", value: row.effectiveLevel },
+                  { label: "Score", value: row.calculatedScore != null ? String(row.calculatedScore) : "—" },
+                ],
               }))} />
             </AsyncNotice>
           </Panel>

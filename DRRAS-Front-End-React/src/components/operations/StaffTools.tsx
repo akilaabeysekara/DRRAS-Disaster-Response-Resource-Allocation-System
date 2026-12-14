@@ -15,6 +15,7 @@ import {
 } from "../../lib/catalog";
 import { useFeedback } from "../../lib/useFeedback";
 import { useQuery } from "../../lib/useQuery";
+import { urgentFirst } from "../../lib/urgency";
 
 type Disaster = { id: string; disasterType: string; status?: string; description: string };
 type Team = { id: string; teamName: string };
@@ -352,7 +353,7 @@ export default function StaffTools({
             <Field label="Disaster">
               <select className={inputClass} name="disasterEventId" required defaultValue="">
                 <option value="">Select</option>
-                {disasters.map((row) => <option key={row.id} value={row.id}>{label(row.disasterType)} · {row.description}</option>)}
+                {urgentFirst(disasters).map((row) => <option key={row.id} value={row.id}>{label(row.disasterType)} · {row.description}</option>)}
               </select>
             </Field>
             <Field label="Phone"><input className={inputClass} name="phone" /></Field>
@@ -376,7 +377,7 @@ export default function StaffTools({
             <Field label="Disaster">
               <select className={inputClass} name="disasterEventId" required defaultValue="">
                 <option value="">Select</option>
-                {disasters.map((row) => <option key={row.id} value={row.id}>{label(row.disasterType)} · {row.description}</option>)}
+                {urgentFirst(disasters).map((row) => <option key={row.id} value={row.id}>{label(row.disasterType)} · {row.description}</option>)}
               </select>
             </Field>
             <Field label="Residency"><EnumSelect value={residencyForm.residency} values={residencyClass} onChange={(residency) => setResidencyForm({ ...residencyForm, residency })} /></Field>
@@ -424,7 +425,7 @@ export default function StaffTools({
             <Field label="Victim request">
               <select className={inputClass} name="victimRequestId" required defaultValue="">
                 <option value="">Select</option>
-                {(requests.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.contactName || label(row.emergencyType)} · {label(row.status)}</option>)}
+                {urgentFirst(requests.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.contactName || label(row.emergencyType)} · {label(row.status)}</option>)}
               </select>
             </Field>
             <button className={buttonClass} type="submit">Available teams</button>
@@ -436,7 +437,7 @@ export default function StaffTools({
             <Field label="Mission">
               <select className={inputClass} value={missionId} onChange={(event) => setMissionId(event.target.value)}>
                 <option value="">Select</option>
-                {missions.map((mission) => <option key={mission.id} value={mission.id}>{label(mission.status)} · {mission.id.slice(0, 8)}</option>)}
+                {urgentFirst(missions).map((mission) => <option key={mission.id} value={mission.id}>{label(mission.status)} · {mission.id.slice(0, 8)}</option>)}
               </select>
             </Field>
           )}

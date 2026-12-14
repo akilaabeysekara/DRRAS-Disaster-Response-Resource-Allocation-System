@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DashboardCard from "./DashboardCard";
 import { AsyncNotice } from "../ui/FormBits";
 import { rowsOf } from "../../lib/records";
+import { urgentFirst } from "../../lib/urgency";
 import { useQuery } from "../../lib/useQuery";
 
 type Shelter = {
@@ -17,7 +18,7 @@ type Shelter = {
 
 export default function ShelterSnapshot() {
   const query = useQuery<Shelter[]>("/api/v1/shelters");
-  const shelters = rowsOf(query.data).filter((shelter) => shelter.status !== "CLOSED");
+  const shelters = urgentFirst(rowsOf(query.data).filter((shelter) => shelter.status !== "CLOSED"));
 
   return (
     <DashboardCard title="SHELTER SPACE" icon={<House size={17} strokeWidth={2} />}>

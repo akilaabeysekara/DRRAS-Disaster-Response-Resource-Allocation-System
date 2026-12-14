@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useAnnounce } from "../../lib/alerts";
 import { label } from "../../lib/catalog";
+import { orderChoices, orderRecordRows } from "../../lib/urgency";
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600";
@@ -181,14 +182,15 @@ export function IdSelect({
   options: Choice[];
   required?: boolean;
 }) {
-  const picked = options.find((option) => option.id === value);
+  const ordered = orderChoices(options);
+  const picked = ordered.find((option) => option.id === value);
   const detailCount = picked?.fields?.length ?? 0;
   return (
     <div className="min-w-0 space-y-2">
       <Field label={label}>
         <select className={inputClass} value={value} required={required} onChange={(event) => onChange(event.target.value)}>
           <option value="">Select</option>
-          {options.map((option) => (
+          {ordered.map((option) => (
             <option key={option.id} value={option.id}>{option.label}</option>
           ))}
         </select>
@@ -289,7 +291,8 @@ export function RecordList({
   selectedId?: string;
   onSelect?: (id: string) => void;
 }) {
-  const headers = rows.find((row) => row.columns && row.columns.length > 0)?.columns?.map((column) => column.label) ?? ["Record", "Details"];
+  const ordered = orderRecordRows(rows);
+  const headers = ordered.find((row) => row.columns && row.columns.length > 0)?.columns?.map((column) => column.label) ?? ["Record", "Details"];
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
       {onSelect && <p className="border-b border-slate-200 px-3 py-2 text-xs text-slate-500 dark:border-slate-800">Select a row to fill the form.</p>}
@@ -302,7 +305,7 @@ export function RecordList({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {ordered.map((row) => {
             const selected = selectedId === row.id;
             const cells = row.columns && row.columns.length > 0
               ? row.columns.map((column) => column.value)

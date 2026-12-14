@@ -1,4 +1,5 @@
 import { readSession } from "./session";
+import { sortPayload } from "./urgency";
 
 export class ApiError extends Error {
   status: number;
@@ -87,9 +88,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new ApiError(errorMessage(payload, fallback), response.status);
   }
   if (payload && typeof payload === "object" && "data" in payload) {
-    return (payload as { data: T }).data;
+    return sortPayload((payload as { data: T }).data);
   }
-  return payload as T;
+  return sortPayload(payload as T);
 }
 
 export async function askAssistant(message: string): Promise<string> {

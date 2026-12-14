@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
-import { pageOf, rowsOf } from "../lib/records";
+import { rowsOf } from "../lib/records";
+import { urgentFirst } from "../lib/urgency";
 import { isAdmin, isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
@@ -28,15 +29,16 @@ export default function AlertsPage() {
   const [tab, setTab] = useSectionTab(alertTabs, "alerts");
   const visible = staff && tab === "publish" ? "publish" : "alerts";
   const [page, setPage] = useState(0);
-  const alerts = useQuery<Alert[] | { content: Alert[]; page: number; totalPages: number; totalElements: number; first: boolean; last: boolean; size: number }>(
-    `/api/v1/alerts?page=${page}&size=8&sort=createdAt,desc`,
-  );
+  const alerts = useQuery<Alert[]>("/api/v1/alerts");
   const disasters = useQuery<Disaster[]>(staff ? "/api/v1/disaster-events" : null);
   const feedback = useFeedback();
   const [form, setForm] = useState({ title: "", message: "", severity: "HIGH", disasterEventId: "", active: true });
   const [editingAlertId, setEditingAlertId] = useState("");
-  const rows = rowsOf(alerts.data);
-  const paging = pageOf(alerts.data);
+  const pageSize = 8;
+  const allRows = rowsOf(alerts.data);
+  const pageCount = Math.max(1, Math.ceil(allRows.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const rows = allRows.slice(currentPage * pageSize, currentPage * pageSize + pageSize);
 
   async function createAlert(event: FormEvent) {
     event.preventDefault();
@@ -128,11 +130,11 @@ export default function AlertsPage() {
             </div>
           )}
         </AsyncNotice>
-        {paging && (
+        {allRows.length > pageSize && (
           <div className="flex items-center gap-2 text-sm">
-            <button type="button" className={quietButtonClass} disabled={paging.first} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button>
-            <span>Page {paging.page + 1} of {Math.max(paging.totalPages, 1)} · {paging.totalElements} alerts</span>
-            <button type="button" className={quietButtonClass} disabled={paging.last} onClick={() => setPage((value) => value + 1)}>Next</button>
+            <button type="button" className={quietButtonClass} disabled={currentPage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button>
+            <span>Page {currentPage + 1} of {pageCount} · {allRows.length} alerts</span>
+            <button type="button" className={quietButtonClass} disabled={currentPage >= pageCount - 1} onClick={() => setPage((value) => value + 1)}>Next</button>
           </div>
         )}
       </Panel>
@@ -149,7 +151,7 @@ export default function AlertsPage() {
             <Field label="Disaster">
               <select className={inputClass} value={form.disasterEventId} onChange={(event) => setForm({ ...form, disasterEventId: event.target.value })} required>
                 <option value="">Select a disaster</option>
-                {(disasters.data ?? []).map((disaster) => (
+                {urgentFirst(disasters.data ?? []).map((disaster) => (
                   <option key={disaster.id} value={disaster.id}>{disaster.disasterType} · {disaster.description}</option>
                 ))}
               </select>

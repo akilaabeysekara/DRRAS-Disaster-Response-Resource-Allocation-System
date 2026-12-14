@@ -3,6 +3,7 @@ import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordLis
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { rowsOf } from "../lib/records";
+import { urgentFirst } from "../lib/urgency";
 import { isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
@@ -120,7 +121,7 @@ export default function DamagePage() {
             <Field label="Disaster">
               <select className={inputClass} value={form.disasterEventId} required onChange={(event) => setForm({ ...form, disasterEventId: event.target.value })}>
                 <option value="">Select a disaster</option>
-                {(disasters.data ?? []).map((disaster) => (
+                {urgentFirst(disasters.data ?? []).map((disaster) => (
                   <option key={disaster.id} value={disaster.id}>{disaster.disasterType} · {disaster.description}</option>
                 ))}
               </select>

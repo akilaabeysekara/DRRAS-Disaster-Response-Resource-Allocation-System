@@ -5,8 +5,48 @@ import { passwordAccepted } from "../src/lib/passwordPolicy";
 import { victimLocationBody } from "../src/lib/victimLocation";
 import { errorMessage } from "../src/lib/api";
 import { rowsOf } from "../src/lib/records";
+import { urgentFirst } from "../src/lib/urgency";
 import { canSee } from "../src/lib/roles";
 import { acknowledgementType, handoverReason, label, remainderDisposition, riskLevel } from "../src/lib/catalog";
+
+describe("urgent lists", () => {
+  it("leads with active records and puts high risk first within a status", () => {
+    const rows = urgentFirst([
+      { id: "resolved", status: "RESOLVED", severity: "LOW" },
+      { id: "active-medium", status: "ACTIVE", severity: "MEDIUM" },
+      { id: "contained-high", status: "CONTAINED", severity: "HIGH" },
+      { id: "active-high", status: "ACTIVE", severity: "HIGH" },
+      { id: "dismissed-high", status: "DISMISSED", severity: "HIGH" },
+      { id: "active-low", status: "ACTIVE", severity: "LOW" },
+    ]);
+    expect(rows.map((row) => row.id)).toEqual([
+      "active-high",
+      "active-medium",
+      "active-low",
+      "contained-high",
+      "dismissed-high",
+      "resolved",
+    ]);
+  });
+
+  it("leads a risk list with critical and high", () => {
+    const rows = urgentFirst([
+      { id: "low", riskLevel: "LOW" },
+      { id: "critical", riskLevel: "CRITICAL" },
+      { id: "medium", riskLevel: "MEDIUM" },
+      { id: "high", riskLevel: "HIGH" },
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(["critical", "high", "medium", "low"]);
+  });
+
+  it("leaves a history list in its original order", () => {
+    const rows = urgentFirst([
+      { id: "1", previousLevel: "LOW", newLevel: "HIGH" },
+      { id: "2", previousLevel: "HIGH", newLevel: "CRITICAL" },
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(["1", "2"]);
+  });
+});
 
 describe("enum labels", () => {
   it("turns backend codes into readable words", () => {

@@ -378,6 +378,7 @@ export default function Operations() {
                 columns: [
                   { label: "Name", value: label(row.disasterType) },
                   { label: "Status", value: label(row.status) },
+                  { label: "Severity", value: label(row.severity) },
                   { label: "Id", value: row.id },
                   { label: "Description", value: row.description },
                 ],
@@ -538,7 +539,8 @@ export default function Operations() {
                     detail: `${row.teamType} · ${row.id}`,
                     columns: [
                       { label: "Name", value: row.teamName },
-                      { label: "Type", value: row.teamType },
+                      { label: "Type", value: label(row.teamType) },
+                      { label: "Status", value: row.available === false ? "Unavailable" : "Available" },
                       { label: "Id", value: row.id },
                     ],
                   }))}
@@ -560,7 +562,16 @@ export default function Operations() {
                       setMission({ rescueTeamId: row.rescueTeamId, victimRequestId: row.victimRequestId, notes: row.notes ?? "" });
                     }
                   }}
-                  rows={(missions.data ?? []).map((row) => ({ id: row.id, title: row.status, detail: `Team ${row.rescueTeamId} · request ${row.victimRequestId}` }))}
+                  rows={(missions.data ?? []).map((row) => ({
+                    id: row.id,
+                    title: label(row.status),
+                    detail: `Team ${row.rescueTeamId} · request ${row.victimRequestId}`,
+                    columns: [
+                      { label: "Status", value: label(row.status) },
+                      { label: "Team", value: row.rescueTeamId },
+                      { label: "Request", value: row.victimRequestId },
+                    ],
+                  }))}
                 />
               </AsyncNotice>
               <form onSubmit={addUpdate} className="grid gap-3 md:grid-cols-3">
