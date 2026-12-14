@@ -1,5 +1,6 @@
 package lk.ijse.drras.service;
 
+import lk.ijse.drras.dto.CityWeatherDTO;
 import lk.ijse.drras.dto.WeatherDataDTO;
 
 import java.util.List;
@@ -26,4 +27,10 @@ public interface WeatherDataService {
      * A reading already stored within 8 km during the last 30 minutes is returned again.
      */
     WeatherDataDTO recordCurrentObservation(double latitude, double longitude);
+
+    /**
+     * Live OpenWeather readings for all 25 districts, ordered by province and district.
+     * A complete snapshot is reused for ten minutes.
+     */
+    List<CityWeatherDTO> majorCityObservations();
 }

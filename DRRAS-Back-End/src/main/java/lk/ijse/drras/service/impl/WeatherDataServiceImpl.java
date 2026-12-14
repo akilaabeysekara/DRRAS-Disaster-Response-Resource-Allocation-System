@@ -1,23 +1,37 @@
 package lk.ijse.drras.service.impl;
 
+import lk.ijse.drras.dto.CityWeatherDTO;
 import lk.ijse.drras.dto.WeatherDataDTO;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.WeatherData;
+import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.service.WeatherDataService;
 import lk.ijse.drras.service.weather.OpenWeatherClient;
 import lk.ijse.drras.service.weather.OpenWeatherReading;
+import lk.ijse.drras.service.weather.SriLankaCities;
 import lk.ijse.drras.service.weather.SriLankaPlaces;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import lk.ijse.drras.util.PageResponse;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,10 +40,18 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class WeatherDataServiceImpl implements WeatherDataService {
 
+    private static final Logger log = LoggerFactory.getLogger(WeatherDataServiceImpl.class);
     private static final ZoneId COLOMBO = ZoneId.of("Asia/Colombo");
     private static final double REUSE_RADIUS_KM = 8;
     private static final double SEARCH_DEGREES = 0.12;
     private static final int FRESH_MINUTES = 30;
+    private static final Duration CITY_CACHE = Duration.ofMinutes(10);
+    private static final int CITY_FETCH_LIMIT = 8;
+
+    private final Object cityRefreshLock = new Object();
+    private final Semaphore cityFetchSlots = new Semaphore(CITY_FETCH_LIMIT);
+    private volatile List<CityWeatherDTO> cachedCities = List.of();
+    private volatile Instant cachedCitiesAt = Instant.EPOCH;
 
     private final WeatherDataRepository weatherDataRepository;
     private final GeoLocationRepository geoLocationRepository;
@@ -124,6 +146,106 @@ public class WeatherDataServiceImpl implements WeatherDataService {
         weatherData.setRecordedAt(reading.recordedAt());
         weatherData.setLocation(location);
         return toDto(weatherDataRepository.save(weatherData));
+    }
+
+    @Override
+    public List<CityWeatherDTO> majorCityObservations() {
+        List<CityWeatherDTO> cached = cachedCities;
+        if (cityCacheFresh(cached)) {
+            return cached;
+        }
+        synchronized (cityRefreshLock) {
+            cached = cachedCities;
+            if (cityCacheFresh(cached)) {
+                return cached;
+            }
+            List<CityWeatherDTO> loaded = loadMajorCities();
+            if (!loaded.isEmpty()) {
+                cachedCities = List.copyOf(loaded);
+                cachedCitiesAt = Instant.now();
+                return cachedCities;
+            }
+            if (cached != null && !cached.isEmpty()) {
+                return cached;
+            }
+            throw new CustomException("OpenWeather did not return weather for Sri Lanka's 25 districts.");
+        }
+    }
+
+    private boolean cityCacheFresh(List<CityWeatherDTO> cached) {
+        return cached != null
+                && !cached.isEmpty()
+                && cachedCitiesAt.plus(CITY_CACHE).isAfter(Instant.now());
+    }
+
+    private List<CityWeatherDTO> loadMajorCities() {
+        List<SriLankaCities.City> cities = SriLankaCities.majorCities();
+        CityWeatherDTO[] slots = new CityWeatherDTO[cities.size()];
+        AtomicReference<RuntimeException> firstFailure = new AtomicReference<>();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> tasks = new ArrayList<>();
+            for (int index = 0; index < cities.size(); index++) {
+                int slot = index;
+                SriLankaCities.City city = cities.get(index);
+                tasks.add(executor.submit(() -> readCity(city, slots, slot, firstFailure)));
+            }
+            for (Future<?> task : tasks) {
+                try {
+                    task.get(20, TimeUnit.SECONDS);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception exception) {
+                    log.warn("Live weather fetch did not finish for a district");
+                }
+            }
+        }
+        List<CityWeatherDTO> loaded = new ArrayList<>();
+        for (CityWeatherDTO slot : slots) {
+            if (slot != null) {
+                loaded.add(slot);
+            }
+        }
+        if (loaded.size() < cities.size()) {
+            log.warn("Live weather returned {} of {} districts", loaded.size(), cities.size());
+        }
+        if (loaded.isEmpty()) {
+            RuntimeException failure = firstFailure.get();
+            if (failure instanceof CustomException custom) {
+                throw custom;
+            }
+        }
+        return List.copyOf(loaded);
+    }
+
+    private void readCity(
+            SriLankaCities.City city,
+            CityWeatherDTO[] slots,
+            int slot,
+            AtomicReference<RuntimeException> firstFailure) {
+        try {
+            cityFetchSlots.acquire();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        try {
+            OpenWeatherReading reading = openWeatherClient.current(city.latitude(), city.longitude());
+            slots[slot] = new CityWeatherDTO(
+                    city.name(),
+                    city.district(),
+                    city.province(),
+                    reading.temperature(),
+                    reading.rainfall(),
+                    reading.windSpeed(),
+                    reading.humidity(),
+                    reading.recordedAt());
+        } catch (RuntimeException exception) {
+            firstFailure.compareAndSet(null, exception);
+            log.warn("Live weather skipped for {}", city.name());
+        } finally {
+            cityFetchSlots.release();
+        }
     }
 
     private WeatherData closestObservation(double latitude, double longitude) {

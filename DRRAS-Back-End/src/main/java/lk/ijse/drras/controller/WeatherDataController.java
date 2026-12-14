@@ -1,6 +1,7 @@
 package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
+import lk.ijse.drras.dto.CityWeatherDTO;
 import lk.ijse.drras.dto.WeatherDataDTO;
 import lk.ijse.drras.service.WeatherDataService;
 import lk.ijse.drras.util.APIResponse;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -66,6 +68,15 @@ public class WeatherDataController {
         return ResponseEntity.ok(
                 "Weather Data Deleted Successfully"
         );
+    }
+
+    @GetMapping("/cities")
+    public ResponseEntity<APIResponse<List<CityWeatherDTO>>> majorCityObservations() {
+        return ResponseEntity.ok(new APIResponse<>(
+                HttpStatus.OK.value(),
+                "Live weather for all 25 districts",
+                weatherDataService.majorCityObservations()
+        ));
     }
 
     @GetMapping("/{id}")

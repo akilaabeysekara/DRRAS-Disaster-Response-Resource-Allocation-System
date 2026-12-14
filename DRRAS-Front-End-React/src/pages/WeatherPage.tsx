@@ -1,35 +1,49 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { districts, provinces } from "../lib/districts";
-import { rowsOf } from "../lib/records";
 import { isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
-import { useQuery } from "../lib/useQuery";
 
-type Weather = {
-  id: string;
+type CityWeather = {
+  city: string;
+  district: string;
+  province: string;
   temperature: number;
   rainfall: number;
   windSpeed: number;
   humidity: number;
   recordedAt: string;
-  locationId?: string;
-  district?: string;
-  province?: string;
 };
 
 const weatherTabs = ["observations", "record"] as const;
+const cityRefreshMs = 10 * 60 * 1000;
+const provinceOrder = new Map<string, number>(provinces.map((province, index) => [province, index]));
+
+function compareCities(left: CityWeather, right: CityWeather): number {
+  const province = (provinceOrder.get(left.province) ?? 99) - (provinceOrder.get(right.province) ?? 99);
+  if (province !== 0) {
+    return province;
+  }
+  const district = left.district.localeCompare(right.district);
+  if (district !== 0) {
+    return district;
+  }
+  return left.city.localeCompare(right.city);
+}
 
 export default function WeatherPage() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
   const [tab, setTab] = useSectionTab(weatherTabs, "observations");
   const visible = staff && tab === "record" ? "record" : "observations";
-  const weather = useQuery<Weather[]>("/api/v1/weather-data");
   const feedback = useFeedback();
+  const [cities, setCities] = useState<CityWeather[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(true);
+  const [citiesError, setCitiesError] = useState("");
+  const [citiesAttempt, setCitiesAttempt] = useState(0);
   const [form, setForm] = useState({
     temperature: "",
     rainfall: "",
@@ -41,29 +55,11 @@ export default function WeatherPage() {
     address: "",
     district: "",
     province: "",
-    locationId: "",
   });
-  const [editingWeatherId, setEditingWeatherId] = useState("");
-  const rows = [...rowsOf(weather.data)].sort((left, right) => right.recordedAt.localeCompare(left.recordedAt));
 
   async function createObservation(event: FormEvent) {
     event.preventDefault();
     await feedback.run(async () => {
-      if (editingWeatherId && form.locationId) {
-        await api(`/api/v1/weather-data/${editingWeatherId}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            temperature: Number(form.temperature),
-            rainfall: Number(form.rainfall),
-            windSpeed: Number(form.windSpeed),
-            humidity: Number(form.humidity),
-            recordedAt: form.recordedAt.length === 16 ? `${form.recordedAt}:00` : form.recordedAt,
-            locationId: form.locationId,
-          }),
-        });
-        weather.reload();
-        return "Weather observation updated.";
-      }
       const location = await api<{ id: string }>("/api/v1/geo-locations", {
         method: "POST",
         body: JSON.stringify({
@@ -86,10 +82,47 @@ export default function WeatherPage() {
           locationId: location.id,
         }),
       });
-      weather.reload();
       return "Weather observation recorded at the selected point.";
     });
   }
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCities(background: boolean) {
+      if (!background) {
+        setCitiesLoading(true);
+        setCitiesError("");
+      }
+      try {
+        const next = await api<CityWeather[]>("/api/v1/weather-data/cities");
+        if (!active) {
+          return;
+        }
+        setCities(Array.isArray(next) ? [...next].sort(compareCities) : []);
+        setCitiesError("");
+      } catch (reason: unknown) {
+        if (!active || background) {
+          return;
+        }
+        setCities([]);
+        setCitiesError(reason instanceof Error ? reason.message : "Live weather could not be loaded.");
+      } finally {
+        if (active) {
+          setCitiesLoading(false);
+        }
+      }
+    }
+
+    void loadCities(false);
+    const timer = window.setInterval(() => {
+      void loadCities(true);
+    }, cityRefreshMs);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [citiesAttempt]);
 
   return (
     <div className="space-y-6">
@@ -107,40 +140,28 @@ export default function WeatherPage() {
       )}
       {visible === "observations" && (
       <Panel title="Weather observations">
-        <AsyncNotice loading={weather.loading} error={weather.error} empty={rows.length === 0} emptyText="No weather observations are recorded." onRetry={weather.reload}>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Live OpenWeather readings for all 25 districts, sorted by province. The list refreshes every 10 minutes.
+        </p>
+        <AsyncNotice
+          loading={citiesLoading}
+          error={citiesError}
+          empty={cities.length === 0}
+          emptyText="Live weather for Sri Lanka's 25 districts is not available."
+          onRetry={() => setCitiesAttempt((value) => value + 1)}
+        >
           <RecordList
-            selectedId={editingWeatherId}
-            onSelect={staff ? (id) => {
-              const row = rows.find((item) => item.id === id);
-              if (!row) {
-                return;
-              }
-              setEditingWeatherId(row.id);
-              setForm({
-                temperature: String(row.temperature),
-                rainfall: String(row.rainfall),
-                windSpeed: String(row.windSpeed),
-                humidity: String(row.humidity),
-                recordedAt: (row.recordedAt ?? "").slice(0, 16),
-                latitude: "",
-                longitude: "",
-                address: "",
-                district: row.district ?? "",
-                province: row.province ?? "",
-                locationId: row.locationId ?? "",
-              });
-              setTab("record");
-            } : undefined}
-            rows={rows.map((row) => ({
-              id: row.id,
-              title: `${row.temperature}°C`,
-              detail: row.recordedAt,
+            rows={cities.map((row) => ({
+              id: `${row.province}-${row.district}`,
+              title: row.district,
+              detail: row.province,
               columns: [
+                { label: "Province", value: row.province },
+                { label: "District", value: row.district },
                 { label: "Temperature", value: String(row.temperature) },
                 { label: "Rain", value: String(row.rainfall) },
                 { label: "Wind", value: String(row.windSpeed) },
                 { label: "Humidity", value: String(row.humidity) },
-                { label: "Place", value: [row.district, row.province].filter(Boolean).join(", ") },
               ],
             }))}
           />
@@ -170,7 +191,7 @@ export default function WeatherPage() {
                 {provinces.map((province) => <option key={province}>{province}</option>)}
               </select>
             </Field>
-            <button className={`${buttonClass} self-end`} type="submit" disabled={feedback.pending}>{editingWeatherId ? "Update observation" : "Save observation"}</button>
+            <button className={`${buttonClass} self-end`} type="submit" disabled={feedback.pending}>Save observation</button>
           </form>
         </Panel>
       )}

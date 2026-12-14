@@ -1,11 +1,13 @@
 package lk.ijse.drras.service.impl;
 
+import lk.ijse.drras.dto.CityWeatherDTO;
 import lk.ijse.drras.entity.GeoLocation;
 import lk.ijse.drras.entity.WeatherData;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.GeoLocationRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.service.weather.OpenWeatherClient;
+import lk.ijse.drras.service.weather.SriLankaCities;
 import lk.ijse.drras.service.weather.OpenWeatherReading;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -95,6 +98,54 @@ class WeatherDataServiceImplTest {
         assertThat(dto.getLocationId()).isEqualTo(stored.getLocation().getId().toString());
         assertThat(dto.getTemperature()).isEqualTo(28.4);
         verify(geoLocationRepository, never()).save(any());
+    }
+
+    @Test
+    void majorCityObservationsStayInProvinceOrderAndReuseTheSnapshot() {
+        WeatherDataServiceImpl service = service();
+        when(openWeatherClient.current(anyDouble(), anyDouble())).thenReturn(reading());
+
+        List<CityWeatherDTO> first = service.majorCityObservations();
+        List<CityWeatherDTO> second = service.majorCityObservations();
+
+        assertThat(first).hasSize(SriLankaCities.majorCities().size());
+        assertThat(first.get(0).getCity()).isEqualTo("Kandy");
+        assertThat(first.get(0).getDistrict()).isEqualTo("Kandy");
+        assertThat(first.get(0).getProvince()).isEqualTo("Central");
+        assertThat(first.get(first.size() - 1).getCity()).isEqualTo("Kalutara");
+        assertThat(first.get(first.size() - 1).getProvince()).isEqualTo("Western");
+        assertThat(first).extracting(CityWeatherDTO::getDistrict).contains(
+                "Colombo", "Gampaha", "Jaffna", "Kandy", "Galle", "Anuradhapura");
+        assertThat(second).isSameAs(first);
+        verify(openWeatherClient, times(SriLankaCities.majorCities().size())).current(anyDouble(), anyDouble());
+    }
+
+    @Test
+    void aFailedCityIsLeftOutOfTheLiveList() {
+        WeatherDataServiceImpl service = service();
+        when(openWeatherClient.current(anyDouble(), anyDouble())).thenAnswer(invocation -> {
+            double latitude = invocation.getArgument(0);
+            if (Math.abs(latitude - 6.9271) < 0.0001) {
+                throw new CustomException("OpenWeather did not return weather for this location.");
+            }
+            return reading();
+        });
+
+        List<CityWeatherDTO> cities = service.majorCityObservations();
+
+        assertThat(cities).extracting(CityWeatherDTO::getCity).doesNotContain("Colombo");
+        assertThat(cities).extracting(CityWeatherDTO::getCity).contains("Kandy", "Galle", "Jaffna");
+    }
+
+    @Test
+    void openWeatherFailureForEveryCityIsReported() {
+        WeatherDataServiceImpl service = service();
+        when(openWeatherClient.current(anyDouble(), anyDouble()))
+                .thenThrow(new CustomException("OpenWeather is not configured. Set OPENWEATHER_API_KEY."));
+
+        assertThatThrownBy(service::majorCityObservations)
+                .isInstanceOf(CustomException.class)
+                .hasMessage("OpenWeather is not configured. Set OPENWEATHER_API_KEY.");
     }
 
     @Test
