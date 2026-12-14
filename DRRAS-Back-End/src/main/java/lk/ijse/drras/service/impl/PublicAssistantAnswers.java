@@ -180,7 +180,7 @@ final class PublicAssistantAnswers {
     private static String recorded(AssistantQuestion question, Selection selection) {
         StringBuilder text = new StringBuilder();
         if (question.kind == AssistantQuestion.Kind.CLARIFY) {
-            text.append("CLARIFICATION\n");
+            text.append("CLARIFICATION\n\n");
             text.append("Which district, risk level, or shelter list should I check in the DRRAS records?\n");
             text.append("This answer does not invent an emergency.\n");
             return text.toString();
