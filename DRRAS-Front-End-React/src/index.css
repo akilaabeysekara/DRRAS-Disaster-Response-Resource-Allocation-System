@@ -113,6 +113,15 @@ form.grid > button {
   }
 }
 
+@keyframes drras-warning-loop {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .drras-chat-bob {
     animation: drras-chat-bob 2.4s ease-in-out infinite;
@@ -128,5 +137,14 @@ form.grid > button {
 
   .drras-request-help {
     animation: drras-help-glow 1.8s ease-out infinite;
+  }
+
+  .drras-warning-loop {
+    animation: drras-warning-loop var(--drras-warning-duration, 36s) linear infinite;
+  }
+
+  .drras-warning-loop:hover,
+  .drras-warning-loop:focus-within {
+    animation-play-state: paused;
   }
 }
