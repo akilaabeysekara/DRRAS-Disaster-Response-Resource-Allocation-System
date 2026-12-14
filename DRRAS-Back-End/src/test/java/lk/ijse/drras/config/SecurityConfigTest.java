@@ -63,7 +63,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "drras.rate-limit.victim-requests-per-minute=1000",
         "drras.rate-limit.weather-per-minute=1000",
         "drras.rate-limit.forgot-password-per-minute=1000",
-        "drras.rate-limit.reset-password-per-minute=1000"
+        "drras.rate-limit.reset-password-per-minute=1000",
+        "drras.rate-limit.assistant-per-minute=1000",
+        "drras.rate-limit.assistant-narration-per-minute=1000"
 })
 class SecurityConfigTest {
 
@@ -196,8 +198,8 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/reset-password", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/weather-data/current", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/auth/logout", Access.AUTHENTICATED));
-        list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.AUTHENTICATED));
-        list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/ai/chat", Access.EVERYONE));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/chat/message", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/risks", Access.STAFF));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/priorities", Access.STAFF));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/decision-support/shortages", Access.STAFF));

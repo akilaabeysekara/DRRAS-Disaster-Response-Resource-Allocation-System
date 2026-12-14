@@ -1,11 +1,16 @@
 package lk.ijse.drras.service.impl;
 
+import lk.ijse.drras.dto.AlertDTO;
 import lk.ijse.drras.dto.AllocationAdviceDTO;
 import lk.ijse.drras.dto.AllocationCandidateDTO;
 import lk.ijse.drras.dto.AssistantAnswerDTO;
 import lk.ijse.drras.dto.DecisionFactorDTO;
+import lk.ijse.drras.dto.DisasterEventDTO;
 import lk.ijse.drras.dto.PriorityRecommendationDTO;
+import lk.ijse.drras.dto.PublicGuidanceDTO;
+import lk.ijse.drras.dto.PublicShelterDTO;
 import lk.ijse.drras.dto.RiskAssessmentDTO;
+import lk.ijse.drras.dto.ShelterDTO;
 import lk.ijse.drras.dto.ShortageGroupDTO;
 import lk.ijse.drras.dto.ShortageReportDTO;
 import lk.ijse.drras.dto.VictimRequestDTO;
@@ -33,11 +38,17 @@ import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.repository.ZoneRiskEventRepository;
 import lk.ijse.drras.security.StaffAccess;
+import lk.ijse.drras.service.AlertService;
 import lk.ijse.drras.service.DecisionSupportService;
+import lk.ijse.drras.service.DisasterEventService;
 import lk.ijse.drras.service.SeverityScoringService;
+import lk.ijse.drras.service.ShelterService;
 import lk.ijse.drras.service.VictimRequestService;
 import lk.ijse.drras.service.geo.GeoMath;
+import lk.ijse.drras.util.PageResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,6 +63,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -79,6 +91,14 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
             DisasterStatus.ACTIVE,
             DisasterStatus.CONTAINED
     );
+    private static final Set<DisasterStatus> PUBLIC_EVENT_STATUSES = EnumSet.of(
+            DisasterStatus.UNVERIFIED,
+            DisasterStatus.ACTIVE,
+            DisasterStatus.CONTAINED,
+            DisasterStatus.RESOLVED
+    );
+    private static final int PUBLIC_RECORD_LIMIT = 40;
+    private static final int PUBLIC_ALERT_LIMIT = 10;
 
     /**
      * Planning hints only. A person is not a stock unit, and one request may point at several types.
@@ -110,6 +130,9 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
     private final ShelterRepository shelterRepository;
     private final SeverityScoringService severityScoringService;
     private final VictimRequestService victimRequestService;
+    private final DisasterEventService disasterEventService;
+    private final ShelterService shelterService;
+    private final AlertService alertService;
 
     @Override
     public List<RiskAssessmentDTO> risks(String disasterEventId, String minimumLevel) {
@@ -123,9 +146,10 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
                 : list(disasterZoneRepository.findMapCandidates(null, disasterId, null, null, null, null, null, null));
 
         Map<String, Optional<WeatherData>> weatherByDistrict = new HashMap<>();
+        Map<UUID, ZoneRiskEvent> latestByZone = latestRiskEvents(zones);
         List<RiskAssessmentDTO> assessments = new ArrayList<>();
         for (DisasterZone zone : zones) {
-            RiskAssessmentDTO assessment = assess(zone, weatherByDistrict);
+            RiskAssessmentDTO assessment = assess(zone, weatherByDistrict, latestByZone.get(zone.getId()));
             if (rank(assessment.getEffectiveLevel()) >= rank(minimum)) {
                 assessments.add(assessment);
             }
@@ -270,16 +294,73 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
 
     @Override
     public AssistantAnswerDTO assist(String message) {
-        List<RiskAssessmentDTO> riskRows = risks(null, null);
         if (!StaffAccess.isStaff()) {
-            return publicAnswer(riskRows);
+            return fromPublic(publicGuidance(message));
         }
+        List<RiskAssessmentDTO> riskRows = risks(null, null);
         List<PriorityRecommendationDTO> priorityRows = priorities(null, MAX_PRIORITY_LIMIT);
         ShortageReportDTO shortageReport = shortages(null, null);
         return staffAnswer(riskRows, priorityRows, shortageReport, message);
     }
 
-    private RiskAssessmentDTO assess(DisasterZone zone, Map<String, Optional<WeatherData>> weatherByDistrict) {
+    @Override
+    public PublicGuidanceDTO publicGuidance(String message) {
+        AssistantQuestion question = AssistantQuestion.parse(message);
+        return PublicAssistantAnswers.compose(
+                question,
+                risks(null, null),
+                question.includeEvents() ? loadEventFacts() : List.of(),
+                question.includeShelters() ? loadShelterFacts(question) : List.of(),
+                question.includeAlerts() ? loadAlertFacts() : List.of()
+        );
+    }
+
+    private Map<UUID, ZoneRiskEvent> latestRiskEvents(List<DisasterZone> zones) {
+        List<UUID> zoneIds = zones.stream()
+                .map(DisasterZone::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (zoneIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, ZoneRiskEvent> latest = new HashMap<>();
+        for (ZoneRiskEvent event : list(zoneRiskEventRepository.findByDisasterZone_IdIn(zoneIds))) {
+            if (event == null || event.getDisasterZone() == null || event.getDisasterZone().getId() == null) {
+                continue;
+            }
+            UUID zoneId = event.getDisasterZone().getId();
+            ZoneRiskEvent current = latest.get(zoneId);
+            if (current == null || newerThan(event, current)) {
+                latest.put(zoneId, event);
+            }
+        }
+        return latest;
+    }
+
+    private static boolean newerThan(ZoneRiskEvent candidate, ZoneRiskEvent current) {
+        int byTime = compareNullable(candidate.getCreatedAt(), current.getCreatedAt());
+        if (byTime != 0) {
+            return byTime > 0;
+        }
+        return compareNullable(candidate.getId(), current.getId()) > 0;
+    }
+
+    private static <T extends Comparable<? super T>> int compareNullable(T left, T right) {
+        if (left == null || right == null) {
+            if (left == null && right == null) {
+                return 0;
+            }
+            return left == null ? -1 : 1;
+        }
+        return left.compareTo(right);
+    }
+
+    private RiskAssessmentDTO assess(
+            DisasterZone zone,
+            Map<String, Optional<WeatherData>> weatherByDistrict,
+            ZoneRiskEvent latestEvent
+    ) {
         DisasterEvent event = zone.getDisasterEvent();
         ZoneRisk calculated = severityScoringService.assessZone(
                 event == null ? null : event.getSeverity(),
@@ -287,9 +368,7 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
                 zone.getAffectedPopulation(),
                 zone.getVulnerabilityLevel()
         );
-        Optional<ZoneRiskEvent> latest = zone.getId() == null
-                ? Optional.empty()
-                : zoneRiskEventRepository.findFirstByDisasterZone_IdOrderByCreatedAtDescIdDesc(zone.getId());
+        Optional<ZoneRiskEvent> latest = Optional.ofNullable(latestEvent);
         RiskLevel effective = latest.map(ZoneRiskEvent::getNewLevel).orElse(calculated.level());
         boolean overridden = latest.map(item -> item.getSource() == ZoneRiskSource.MANUAL).orElse(false);
 
@@ -298,6 +377,10 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
         dto.setZoneName(zone.getZoneName());
         dto.setDisasterEventId(event == null ? null : event.getId());
         dto.setDistrict(district(zone.getLocation()));
+        dto.setDisasterTypeName(event == null || event.getDisasterType() == null ? null : event.getDisasterType().name());
+        dto.setDisasterStatusName(event == null || event.getStatus() == null ? null : event.getStatus().name());
+        dto.setDisasterStartTime(event == null ? null : event.getStartTime());
+        dto.setZoneUpdatedAt(zone.getUpdatedAt());
         dto.setCalculatedScore(calculated.score());
         dto.setCalculatedLevel(calculated.level());
         dto.setEffectiveLevel(effective);
@@ -544,30 +627,132 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
         return rank(candidates, false);
     }
 
-    private AssistantAnswerDTO publicAnswer(List<RiskAssessmentDTO> riskRows) {
-        StringBuilder text = new StringBuilder();
-        text.append("This answer is advisory and did not change any record. ");
-        text.append("It includes zone level and district only.\n");
-        if (riskRows.isEmpty()) {
-            text.append("No active area at or above HIGH is on record. This answer does not invent an emergency.");
-        } else {
-            text.append("Areas at or above HIGH:\n");
-            for (RiskAssessmentDTO risk : riskRows.stream().limit(MAX_CANDIDATES).toList()) {
-                text.append("- ")
-                        .append(text(risk.getZoneName()))
-                        .append(", ")
-                        .append(text(risk.getDistrict()))
-                        .append(": ")
-                        .append(risk.getEffectiveLevel())
-                        .append('\n');
+    private List<PublicAssistantAnswers.EventFact> loadEventFacts() {
+        List<PublicAssistantAnswers.EventFact> facts = new ArrayList<>();
+        int pageNumber = 0;
+        while (facts.size() < PUBLIC_RECORD_LIMIT) {
+            PageResponse<DisasterEventDTO> page = disasterEventService.pageDisasterEvents(PageRequest.of(
+                    pageNumber, PUBLIC_RECORD_LIMIT, Sort.by(Sort.Order.desc("startTime"), Sort.Order.asc("id"))));
+            List<DisasterEventDTO> content = page == null ? List.of() : list(page.getContent());
+            if (content.isEmpty()) {
+                break;
             }
+            for (DisasterEventDTO event : content) {
+                if (event == null || !PUBLIC_EVENT_STATUSES.contains(event.getStatus())) {
+                    continue;
+                }
+                facts.add(new PublicAssistantAnswers.EventFact(
+                        event.getDisasterType() == null ? null : event.getDisasterType().name(),
+                        event.getStatus().name(),
+                        district(event.getDistrict()),
+                        clip(redactDigits(event.getDescription())),
+                        event.getStartTime(),
+                        event.getUpdatedAt()
+                ));
+                if (facts.size() == PUBLIC_RECORD_LIMIT) {
+                    break;
+                }
+            }
+            if (page == null || page.isLast() || content.size() < PUBLIC_RECORD_LIMIT) {
+                break;
+            }
+            pageNumber++;
         }
+        return facts;
+    }
+
+    private List<PublicAssistantAnswers.ShelterFact> loadShelterFacts(AssistantQuestion question) {
+        String district = question.districts.size() == 1 ? question.districts.iterator().next() : null;
+        List<ShelterDTO> rows = new ArrayList<>(list(shelterService.getAllShelters()));
+        rows.removeIf(Objects::isNull);
+        rows.sort(Comparator
+                .comparing((ShelterDTO shelter) -> shelter.getName() == null ? "" : shelter.getName(), String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(shelter -> shelter.getId() == null ? "" : shelter.getId()));
+        List<PublicAssistantAnswers.ShelterFact> facts = new ArrayList<>();
+        for (ShelterDTO shelter : rows) {
+            if (facts.size() == PUBLIC_RECORD_LIMIT) {
+                break;
+            }
+            if (shelter == null || (district != null && !district.equals(district(shelter.getDistrict())))) {
+                continue;
+            }
+            PublicShelterDTO visible = PublicShelterDTO.from(shelter);
+            facts.add(new PublicAssistantAnswers.ShelterFact(
+                    visible.getName(),
+                    district(shelter.getDistrict()),
+                    visible.getStatus() == null ? null : visible.getStatus().name(),
+                    visible.getCapacity() == null ? 0 : visible.getCapacity(),
+                    visible.getCurrentOccupancy() == null ? 0 : visible.getCurrentOccupancy(),
+                    visible.getAvailableCapacity() == null ? 0 : visible.getAvailableCapacity(),
+                    visible.getUpdatedAt()
+            ));
+        }
+        return facts;
+    }
+
+    private List<PublicAssistantAnswers.AlertFact> loadAlertFacts() {
+        PageResponse<AlertDTO> page = alertService.pageActiveAlerts(
+                PageRequest.of(0, PUBLIC_ALERT_LIMIT, Sort.by(Sort.Order.desc("createdAt"))));
+        Map<String, String> districtByEvent = new HashMap<>();
+        List<PublicAssistantAnswers.AlertFact> facts = new ArrayList<>();
+        for (AlertDTO alert : page == null ? List.<AlertDTO>of() : list(page.getContent())) {
+            if (alert == null) {
+                continue;
+            }
+            facts.add(new PublicAssistantAnswers.AlertFact(
+                    clip(redactDigits(alert.getTitle())),
+                    alert.getSeverity() == null ? null : alert.getSeverity().name(),
+                    clip(redactDigits(alert.getMessage())),
+                    districtByEvent.computeIfAbsent(alert.getDisasterEventId(), this::districtOfEvent),
+                    alert.getUpdatedAt()
+            ));
+        }
+        return facts;
+    }
+
+    private String districtOfEvent(String eventId) {
+        if (eventId == null || eventId.isBlank()) {
+            return UNSPECIFIED;
+        }
+        try {
+            DisasterEventDTO event = disasterEventService.getDisasterEventById(UUID.fromString(eventId));
+            return district(event == null ? null : event.getDistrict());
+        } catch (IllegalArgumentException | ResourceNotFoundException exception) {
+            return UNSPECIFIED;
+        }
+    }
+
+    private static AssistantAnswerDTO fromPublic(PublicGuidanceDTO guidance) {
         AssistantAnswerDTO answer = new AssistantAnswerDTO();
-        answer.setAnswer(text.toString().trim());
-        answer.setDataUsed(List.of("risks"));
-        answer.setInsufficientData(riskRows.isEmpty());
+        if (guidance == null) {
+            answer.setAnswer("Recorded decision-support data is not available. Nothing was allocated.");
+            answer.setInsufficientData(true);
+            answer.setNarratedByModel(false);
+            return answer;
+        }
+        answer.setAnswer(guidance.getRecordedAnswer());
+        answer.setDataUsed(new ArrayList<>(guidance.getDataUsed()));
+        answer.setInsufficientData(guidance.isInsufficientData());
         answer.setNarratedByModel(false);
         return answer;
+    }
+
+    private static String redactDigits(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replaceAll("(?<!\\d)\\+?[0-9]{10}(?!\\d)", "[redacted]");
+    }
+
+    private static String clip(String value) {
+        if (value == null) {
+            return "";
+        }
+        String cleaned = value.replace('\n', ' ').replace('\r', ' ').trim();
+        if (cleaned.length() <= 160) {
+            return cleaned;
+        }
+        return cleaned.substring(0, 157) + "...";
     }
 
     private AssistantAnswerDTO staffAnswer(
@@ -582,9 +767,9 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
         if (message == null || message.isBlank()) {
             text.append("No question was provided.\n");
         }
-        text.append("\nHigh-risk areas:\n");
+        text.append("\nRecorded risk areas:\n");
         if (riskRows.isEmpty()) {
-            text.append("None at or above HIGH.\n");
+            text.append("None recorded.\n");
         } else {
             for (RiskAssessmentDTO risk : riskRows.stream().limit(MAX_CANDIDATES).toList()) {
                 text.append("- ")
@@ -803,7 +988,7 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
 
     private static RiskLevel minimumLevel(String raw) {
         if (raw == null || raw.isBlank()) {
-            return RiskLevel.HIGH;
+            return RiskLevel.UNASSESSED;
         }
         try {
             return RiskLevel.valueOf(raw.trim().toUpperCase(Locale.ROOT));

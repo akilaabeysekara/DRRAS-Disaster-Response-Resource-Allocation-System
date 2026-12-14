@@ -70,8 +70,8 @@ Successful JSON responses use `status`, `message`, and `data`. List endpoints re
 
 | Caller | Access |
 |---|---|
-| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
-| Signed-in user | Logout, create a donor or donation, and `POST /api/v1/ai/chat`, `POST /api/v1/chat/message`, `POST /api/v1/decision-support/assist`. |
+| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, `POST /api/v1/chat/message`, `POST /api/v1/ai/chat`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
+| Signed-in user | Logout, create a donor or donation, and `POST /api/v1/decision-support/assist`. |
 | `ADMIN` or `OFFICER` | Operational reads and writes, including `/api/v1/geo-map/**` and the decision-support reads. |
 | `ADMIN` | `/api/v1/users/**`, every `DELETE`, and donation-payment writes. |
 | Anyone else | Denied. |
@@ -93,9 +93,9 @@ The main resources are:
 - `/api/v1/aid-packages`, `/api/v1/aid-package-items`, `/api/v1/aid-distributions` — create, dispatch, deliver, confirm, and cancel
 - `/api/v1/alerts`, `/api/v1/damage-reports`, `/api/v1/weather-data`, `/api/v1/reports/disasters/{id}`
 - `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` — advisory only
-- `/api/v1/chat/message` and `/api/v1/ai/chat` — the same advisory answer; a configured model may narrate it and cannot perform an operation
+- `/api/v1/chat/message` — recorded public decision support. `/api/v1/ai/chat` explains that same public brief. Neither endpoint returns staff operational records. Officers still receive priorities, shortages, and allocation advice from `POST /api/v1/decision-support/assist`.
 
-Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, and current-weather recording to 6. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather.
+Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, current-weather recording to 6, recorded assistant questions to 12, and narrated assistant questions to 4. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather. Narration stays limited for every caller because it can reach Hugging Face.
 
 ## Password reset
 

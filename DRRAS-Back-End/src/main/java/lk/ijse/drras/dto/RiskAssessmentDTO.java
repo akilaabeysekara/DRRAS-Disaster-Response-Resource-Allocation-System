@@ -3,6 +3,7 @@ package lk.ijse.drras.dto;
 import lk.ijse.drras.enums.RiskLevel;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,10 @@ public class RiskAssessmentDTO {
     private String zoneName;
     private UUID disasterEventId;
     private String district;
+    private String disasterTypeName;
+    private String disasterStatusName;
+    private LocalDateTime disasterStartTime;
+    private LocalDateTime zoneUpdatedAt;
     private Double calculatedScore;
     private RiskLevel calculatedLevel;
     private RiskLevel effectiveLevel;

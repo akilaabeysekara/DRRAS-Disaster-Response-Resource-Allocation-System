@@ -1,7 +1,7 @@
 package lk.ijse.drras.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lk.ijse.drras.dto.AssistantAnswerDTO;
+import lk.ijse.drras.dto.PublicGuidanceDTO;
 import lk.ijse.drras.service.DecisionSupportService;
 import lk.ijse.drras.service.ModelNarrator;
 import org.junit.jupiter.api.Test;
@@ -28,32 +28,50 @@ class AIChatServiceImplTest {
     @InjectMocks private AIChatServiceImpl service;
 
     @Test
-    void missingTokenReturnsTheJavaAnswerWithoutCallingTheModel() {
-        when(decisionSupportService.assist("status")).thenReturn(answer("2 high-risk zones"));
+    void missingTokenReturnsThePreparedExplanationWithoutCallingTheModel() {
+        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(false);
 
-        assertThat(service.chat("status", "Bearer secret-token")).isEqualTo("2 high-risk zones");
+        assertThat(service.chat("status", "Bearer secret-token"))
+                .isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
+        assertThat(service.chat("status", null)).doesNotContain("DISASTER RISK SUMMARY");
 
         verify(modelNarrator, never()).narrate(anyString(), anyString());
+        verify(decisionSupportService, never()).assist(anyString());
     }
 
     @Test
-    void modelFailureFallsBackToTheJavaAnswer() {
-        when(decisionSupportService.assist("status")).thenReturn(answer("Zone Colombo is HIGH"));
+    void modelFailureFallsBackToADistinctExplanation() {
+        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate("Zone Colombo is HIGH", "status")).thenReturn(null);
+        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn(null);
 
-        assertThat(service.chat("status", "Bearer secret-token")).isEqualTo("Zone Colombo is HIGH");
+        String narrated = service.chat("status", "Bearer secret-token");
+
+        assertThat(narrated).isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
+        assertThat(narrated).isNotEqualTo(guidance().getRecordedAnswer());
     }
 
     @Test
-    void modelNarrationReceivesTheRedactedAnswerRatherThanTheCallerToken() {
-        when(decisionSupportService.assist("status")).thenReturn(answer("Zone Colombo is HIGH"));
+    void identicalModelTextIsReplacedSoTheModesStayDistinct() {
+        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate(eq("Zone Colombo is HIGH"), eq("status"))).thenReturn("Narrated zone level.");
+        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn("  DISASTER RISK SUMMARY\nColombo — Kelani flood plain.  ");
 
-        assertThat(service.chat("status", "Bearer secret-token")).isEqualTo("Narrated zone level.");
-        verify(modelNarrator).narrate("Zone Colombo is HIGH", "status");
+        assertThat(service.chat("status", null))
+                .isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
+    }
+
+    @Test
+    void modelNarrationReceivesThePublicBriefRatherThanTheCallerToken() {
+        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
+        when(modelNarrator.configured()).thenReturn(true);
+        when(modelNarrator.narrate(eq("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL"), eq("status")))
+                .thenReturn("The recorded critical area needs official warnings to be followed.");
+
+        assertThat(service.chat("status", "Bearer secret-token"))
+                .isEqualTo("The recorded critical area needs official warnings to be followed.");
+        verify(modelNarrator).narrate("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL", "status");
     }
 
     @Test
@@ -78,7 +96,13 @@ class AIChatServiceImplTest {
                 "HF_TOKEN");
     }
 
-    private static AssistantAnswerDTO answer(String text) {
-        return new AssistantAnswerDTO(text, List.of("risks"), false, false);
+    private static PublicGuidanceDTO guidance() {
+        return new PublicGuidanceDTO(
+                "DISASTER RISK SUMMARY\nColombo — Kelani flood plain.",
+                "risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL",
+                "Colombo's Kelani flood plain is classified as CRITICAL and needs attention.",
+                List.of("risks"),
+                false
+        );
     }
 }

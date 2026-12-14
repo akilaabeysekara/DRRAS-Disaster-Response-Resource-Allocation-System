@@ -93,28 +93,62 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return sortPayload(payload as T);
 }
 
-export async function askAssistant(message: string): Promise<string> {
-  const token = readSession()?.token;
-  if (!token) {
-    throw new Error("Sign in to use recorded decision-support data. This chat does not change records.");
+export type AssistantReply = {
+  text: string;
+  operational?: string;
+};
+
+const RECORDED_EMPTY = "Recorded decision-support data is not available. No record was changed.";
+const NARRATED_EMPTY = "A narrated explanation is not available. No DRRAS record was changed.";
+
+export function operationalText(payload: { answer?: string; dataUsed?: string[] } | null | undefined): string | undefined {
+  const used = payload?.dataUsed ?? [];
+  if (!used.includes("priorities") && !used.includes("shortages")) {
+    return undefined;
   }
-  const data = await api<{ response?: string }>("/api/v1/chat/message", {
-    method: "POST",
-    body: JSON.stringify({ message }),
-  });
-  return data.response?.trim()
-    || "Recorded decision-support data is not available. Nothing was reserved or allocated.";
+  const text = payload?.answer?.trim();
+  return text || undefined;
 }
 
-export async function askNarratedAssistant(message: string): Promise<string> {
-  const token = readSession()?.token;
-  if (!token) {
-    throw new Error("Sign in before asking the narrated assistant. It cannot change records.");
+async function operationalAnswer(message: string): Promise<string | undefined> {
+  if (!readSession()?.token) {
+    return undefined;
   }
-  const data = await api<{ message?: string }>("/api/v1/ai/chat", {
-    method: "POST",
-    body: JSON.stringify({ message }),
-  });
-  return data.message?.trim()
-    || "Recorded decision-support data is not available. Nothing was reserved or allocated.";
+  try {
+    const data = await api<{ answer?: string; dataUsed?: string[] }>("/api/v1/decision-support/assist", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    });
+    return operationalText(data);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function askAssistant(message: string): Promise<AssistantReply> {
+  const [data, operational] = await Promise.all([
+    api<{ response?: string }>("/api/v1/chat/message", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+    operationalAnswer(message),
+  ]);
+  return {
+    text: data.response?.trim() || RECORDED_EMPTY,
+    operational,
+  };
+}
+
+export async function askNarratedAssistant(message: string): Promise<AssistantReply> {
+  const [data, operational] = await Promise.all([
+    api<{ message?: string }>("/api/v1/ai/chat", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+    operationalAnswer(message),
+  ]);
+  return {
+    text: data.message?.trim() || NARRATED_EMPTY,
+    operational,
+  };
 }

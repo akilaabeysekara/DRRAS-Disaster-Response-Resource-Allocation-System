@@ -1,7 +1,8 @@
 package lk.ijse.drras.controller;
 
-import lk.ijse.drras.dto.AssistantAnswerDTO;
+import jakarta.validation.Valid;
 import lk.ijse.drras.dto.ChatRequest;
+import lk.ijse.drras.dto.PublicGuidanceDTO;
 import lk.ijse.drras.service.DecisionSupportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,15 +20,15 @@ public class ChatController {
     private final DecisionSupportService decisionSupportService;
 
     private static final String EMPTY_REPLY =
-            "This assistant does not report live operations without recorded decision-support data. Nothing was reserved or allocated.";
+            "This assistant does not report live operations without recorded decision-support data. No record was changed.";
 
     @PostMapping("/message")
-    public Map<String, String> chat(@RequestBody ChatRequest request) {
+    public Map<String, String> chat(@Valid @RequestBody ChatRequest request) {
         String message = request == null ? null : request.getMessage();
-        AssistantAnswerDTO answer = decisionSupportService.assist(message);
-        String response = answer == null || answer.getAnswer() == null || answer.getAnswer().isBlank()
+        PublicGuidanceDTO guidance = decisionSupportService.publicGuidance(message);
+        String response = guidance == null || guidance.getRecordedAnswer() == null || guidance.getRecordedAnswer().isBlank()
                 ? EMPTY_REPLY
-                : answer.getAnswer();
+                : guidance.getRecordedAnswer();
         return Map.of("response", response);
     }
 }

@@ -1,7 +1,10 @@
 package lk.ijse.drras.service.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lk.ijse.drras.dto.AlertDTO;
 import lk.ijse.drras.dto.AllocationAdviceDTO;
+import lk.ijse.drras.dto.DisasterEventDTO;
+import lk.ijse.drras.dto.ShelterDTO;
 import lk.ijse.drras.dto.PriorityRecommendationDTO;
 import lk.ijse.drras.dto.RiskAssessmentDTO;
 import lk.ijse.drras.dto.ShortageGroupDTO;
@@ -16,6 +19,7 @@ import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.entity.Shelter;
 import lk.ijse.drras.entity.WeatherData;
 import lk.ijse.drras.entity.ZoneRiskEvent;
+import lk.ijse.drras.enums.AlertSeverity;
 import lk.ijse.drras.enums.AssistanceType;
 import lk.ijse.drras.enums.DisasterSeverity;
 import lk.ijse.drras.enums.DisasterStatus;
@@ -38,10 +42,14 @@ import lk.ijse.drras.repository.RescueMissionRepository;
 import lk.ijse.drras.repository.ShelterRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.repository.ZoneRiskEventRepository;
+import lk.ijse.drras.service.AlertService;
+import lk.ijse.drras.service.DisasterEventService;
 import lk.ijse.drras.service.InventoryStockService;
 import lk.ijse.drras.service.RescueMissionService;
 import lk.ijse.drras.service.SeverityScoringService;
+import lk.ijse.drras.service.ShelterService;
 import lk.ijse.drras.service.VictimRequestService;
+import lk.ijse.drras.util.PageResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,6 +73,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -84,6 +93,9 @@ class DecisionSupportServiceImplTest {
     @Mock private InventoryRepository inventoryRepository;
     @Mock private ShelterRepository shelterRepository;
     @Mock private VictimRequestService victimRequestService;
+    @Mock private DisasterEventService disasterEventService;
+    @Mock private ShelterService shelterService;
+    @Mock private AlertService alertService;
 
     private final SeverityScoringService scoring = new SeverityScoringServiceImpl();
     private DecisionSupportServiceImpl service;
@@ -98,7 +110,10 @@ class DecisionSupportServiceImplTest {
                 inventoryRepository,
                 shelterRepository,
                 scoring,
-                victimRequestService
+                victimRequestService,
+                disasterEventService,
+                shelterService,
+                alertService
         );
     }
 
@@ -146,11 +161,9 @@ class DecisionSupportServiceImplTest {
         weather.setRecordedAt(LocalDateTime.of(2026, 12, 1, 8, 0));
         weather.setLocation(overridden.getLocation());
 
+        event.setDisasterZone(overridden);
         when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of(calculated, overridden));
-        when(zoneRiskEventRepository.findFirstByDisasterZone_IdOrderByCreatedAtDescIdDesc(overridden.getId()))
-                .thenReturn(Optional.of(event));
-        when(zoneRiskEventRepository.findFirstByDisasterZone_IdOrderByCreatedAtDescIdDesc(calculated.getId()))
-                .thenReturn(Optional.empty());
+        when(zoneRiskEventRepository.findByDisasterZone_IdIn(any())).thenReturn(List.of(event));
         when(weatherDataRepository.findLocatedCandidates(
                 nullable(String.class), nullable(String.class),
                 nullable(Double.class), nullable(Double.class),
@@ -161,7 +174,10 @@ class DecisionSupportServiceImplTest {
 
         ZoneRisk expectedLow = scoring.assessZone(
                 DisasterSeverity.LOW, EmergencyType.OTHER, 10, VulnerabilityLevel.LOW);
-        assertThat(risks).extracting(RiskAssessmentDTO::getZoneName).containsExactly("Kelani flood plain");
+        assertThat(risks).extracting(RiskAssessmentDTO::getZoneName)
+                .containsExactly("Kelani flood plain", "Low plain");
+        assertThat(service.risks(null, "HIGH")).extracting(RiskAssessmentDTO::getZoneName)
+                .containsExactly("Kelani flood plain");
         RiskAssessmentDTO manual = risks.get(0);
         assertThat(manual.isRiskOverridden()).isTrue();
         assertThat(manual.getEffectiveLevel()).isEqualTo(RiskLevel.CRITICAL);
@@ -341,9 +357,9 @@ class DecisionSupportServiceImplTest {
         event.setReason(OVERRIDE_REASON);
         VictimRequestDTO request = request(PriorityLevel.CRITICAL, LocalDateTime.of(2026, 5, 1, 0, 0));
         Inventory kits = inventory(ResourceType.MEDICINE_KIT, "Medicine kits", 10, 4, "Colombo", 6.93, 79.86);
+        event.setDisasterZone(zone);
         when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of(zone));
-        when(zoneRiskEventRepository.findFirstByDisasterZone_IdOrderByCreatedAtDescIdDesc(zone.getId()))
-                .thenReturn(Optional.of(event));
+        when(zoneRiskEventRepository.findByDisasterZone_IdIn(any())).thenReturn(List.of(event));
         when(weatherDataRepository.findLocatedCandidates(
                 nullable(String.class), nullable(String.class),
                 nullable(Double.class), nullable(Double.class),
@@ -388,6 +404,29 @@ class DecisionSupportServiceImplTest {
     }
 
     @Test
+    void publicGuidanceStaysPublicEvenForAnOfficer() throws Exception {
+        DisasterZone zone = zone("Kelani flood plain", DisasterSeverity.HIGH, EmergencyType.FLOOD, 20, VulnerabilityLevel.HIGH);
+        zone.getLocation().setDistrict("Colombo");
+        VictimRequestDTO request = request(PriorityLevel.CRITICAL, LocalDateTime.of(2026, 5, 1, 0, 0));
+        when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of(zone));
+        when(weatherDataRepository.findLocatedCandidates(
+                nullable(String.class), nullable(String.class),
+                nullable(Double.class), nullable(Double.class),
+                nullable(Double.class), nullable(Double.class)
+        )).thenReturn(List.of());
+
+        authenticate("ROLE_OFFICER");
+        var guidance = service.publicGuidance("What is happening in Colombo?");
+
+        assertThat(guidance.getRecordedAnswer()).contains("Kelani flood plain", "Colombo");
+        assertThat(guidance.getRecordedAnswer()).doesNotContain(request.getId(), "stock units", CONTACT_PHONE, "6.9271");
+        assertThat(guidance.getFactBrief()).doesNotContain(request.getId(), CONTACT_NAME, CONTACT_PHONE);
+        assertThat(guidance.getFallbackExplanation()).isNotEqualTo(guidance.getRecordedAnswer());
+        verifyNoInteractions(victimRequestService);
+        verify(inventoryRepository, never()).findAll();
+    }
+
+    @Test
     void emptyRecordsAreReportedInsteadOfInvented() {
         when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of());
 
@@ -397,12 +436,117 @@ class DecisionSupportServiceImplTest {
         assertThat(answer.getAnswer()).contains("does not invent");
     }
 
+    @Test
+    void latestRiskEventIsLoadedOnceForEveryZone() {
+        DisasterZone olderZone = zone("Low plain", DisasterSeverity.LOW, EmergencyType.OTHER, 10, VulnerabilityLevel.LOW);
+        DisasterZone newerZone = zone("Kelani flood plain", DisasterSeverity.HIGH, EmergencyType.FLOOD, 20, VulnerabilityLevel.HIGH);
+        ZoneRiskEvent older = riskEvent(olderZone, RiskLevel.LOW, LocalDateTime.of(2026, 1, 1, 0, 0));
+        ZoneRiskEvent newer = riskEvent(olderZone, RiskLevel.CRITICAL, LocalDateTime.of(2026, 6, 1, 0, 0));
+        when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of(olderZone, newerZone));
+        when(zoneRiskEventRepository.findByDisasterZone_IdIn(any())).thenReturn(List.of(older, newer));
+
+        List<RiskAssessmentDTO> risks = service.risks(null, null);
+
+        assertThat(risks).filteredOn(item -> "Low plain".equals(item.getZoneName()))
+                .extracting(RiskAssessmentDTO::getEffectiveLevel)
+                .containsExactly(RiskLevel.CRITICAL);
+        assertThat(risks).filteredOn(item -> "Kelani flood plain".equals(item.getZoneName()))
+                .allMatch(item -> !item.isRiskOverridden());
+        verify(zoneRiskEventRepository, times(1)).findByDisasterZone_IdIn(any());
+        verify(zoneRiskEventRepository, never()).findFirstByDisasterZone_IdOrderByCreatedAtDescIdDesc(any());
+    }
+
+    @Test
+    void publicGuidanceUsesPublicServicesAndDropsSensitiveFields() {
+        DisasterEventDTO visible = new DisasterEventDTO();
+        visible.setDisasterType(EmergencyType.FLOOD);
+        visible.setStatus(DisasterStatus.RESOLVED);
+        visible.setDistrict("Colombo");
+        visible.setDescription("Bank is 100% full. Call 0771234567.");
+        visible.setLatitude(7.2906);
+        visible.setLongitude(80.6337);
+        visible.setAddress("12 Secret Lane");
+        visible.setLocationId("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1");
+        visible.setStartTime(LocalDateTime.of(2026, 5, 2, 8, 0));
+        DisasterEventDTO dismissed = new DisasterEventDTO();
+        dismissed.setDisasterType(EmergencyType.FIRE);
+        dismissed.setStatus(DisasterStatus.DISMISSED);
+        dismissed.setDistrict("Colombo");
+        dismissed.setDescription("Dismissed warehouse rumour");
+        PageResponse<DisasterEventDTO> events = new PageResponse<>();
+        events.setContent(List.of(visible, dismissed));
+        when(disasterEventService.pageDisasterEvents(any())).thenReturn(events);
+
+        ShelterDTO colombo = new ShelterDTO();
+        colombo.setId("shelter-1");
+        colombo.setName("Temple hall");
+        colombo.setDistrict("Colombo");
+        colombo.setStatus(ShelterStatus.OPEN);
+        colombo.setCapacity(20);
+        colombo.setCurrentOccupancy(4);
+        colombo.setAvailableCapacity(16);
+        colombo.setContactNumber("0711111111");
+        colombo.setFacilities("Helipad");
+        colombo.setLatitude(6.9271);
+        colombo.setLongitude(79.8612);
+        colombo.setAddress("Temple lane");
+        ShelterDTO kandy = new ShelterDTO();
+        kandy.setName("Kandy hall");
+        kandy.setDistrict("Kandy");
+        kandy.setStatus(ShelterStatus.OPEN);
+        kandy.setCapacity(10);
+        kandy.setCurrentOccupancy(1);
+        kandy.setAvailableCapacity(9);
+        when(shelterService.getAllShelters()).thenReturn(List.of(kandy, colombo));
+
+        String eventId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb1";
+        AlertDTO alert = new AlertDTO();
+        alert.setTitle("River warning");
+        alert.setSeverity(AlertSeverity.HIGH);
+        alert.setMessage("Move away. Phone 0772222222.");
+        alert.setDisasterEventId(eventId);
+        DisasterEventDTO linked = new DisasterEventDTO();
+        linked.setDistrict("Colombo");
+        PageResponse<AlertDTO> alerts = new PageResponse<>();
+        alerts.setContent(List.of(alert));
+        when(alertService.pageActiveAlerts(any())).thenReturn(alerts);
+        when(disasterEventService.getDisasterEventById(UUID.fromString(eventId))).thenReturn(linked);
+
+        var guidance = service.publicGuidance("What is happening in Colombo?");
+
+        assertThat(guidance.getRecordedAnswer())
+                .contains("Temple hall", "Colombo", "100%", "River warning", "[redacted]")
+                .doesNotContain(
+                        "0711111111", "0772222222", "Helipad", "Temple lane", "12 Secret Lane",
+                        "7.2906", "80.6337", "Dismissed warehouse", "Kandy hall", eventId,
+                        "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1");
+        assertThat(guidance.getFactBrief())
+                .contains("Temple hall", "River warning")
+                .doesNotContain("0711111111", "7.2906", "Secret Lane", "Helipad");
+        verify(disasterEventService).pageDisasterEvents(any());
+        verify(shelterService).getAllShelters();
+        verify(alertService).pageActiveAlerts(any());
+        verify(disasterEventService, times(1)).getDisasterEventById(any());
+        verify(disasterEventRepository, never()).findByStatusIn(any(), any());
+        verify(shelterRepository, never()).findMapCandidates(any(), any(), any(), any(), any(), any(), any());
+    }
+
     private void authenticate(String role) {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                 "user",
                 "n/a",
                 List.of(new SimpleGrantedAuthority(role))
         ));
+    }
+
+    private ZoneRiskEvent riskEvent(DisasterZone zone, RiskLevel level, LocalDateTime createdAt) {
+        ZoneRiskEvent event = new ZoneRiskEvent();
+        event.setId(UUID.randomUUID());
+        event.setDisasterZone(zone);
+        event.setSource(ZoneRiskSource.MANUAL);
+        event.setNewLevel(level);
+        event.setCreatedAt(createdAt);
+        return event;
     }
 
     private DisasterZone zone(

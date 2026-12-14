@@ -19,7 +19,24 @@ interface Message {
   id: number;
   sender: "user" | "bot";
   text: string;
+  mode?: "recorded" | "narrated";
+  operational?: string;
+  pending?: boolean;
+  error?: boolean;
 }
+
+export const MODE_COPY = {
+  recorded: {
+    label: "Recorded",
+    description: "Verified information from DRRAS records.",
+    pending: "Looking up DRRAS records…",
+  },
+  narrated: {
+    label: "Narrated",
+    description: "AI-generated explanations and recommendations based on DRRAS information.",
+    pending: "Preparing an explanation from DRRAS records…",
+  },
+} as const;
 
 const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -32,9 +49,10 @@ const ChatBot = () => {
     {
       id: 1,
       sender: "bot",
-      text: "I answer from recorded DRRAS decision-support data. I cannot register victims, allocate resources, change inventory, approve aid, or start a rescue.",
+      text: "Ask about public DRRAS disaster information: recorded risks, events, districts, and shelters. I cannot register victims, allocate resources, change inventory, approve aid, or start a rescue.",
     },
   ]);
+  const nextId = useRef(2);
 
   // =========================
   // AUTO-SCROLL REFERENCE
@@ -62,33 +80,41 @@ const ChatBot = () => {
     if (!trimmedInput || sending) return;
 
     const userMessage: Message = {
-      id: Date.now(),
+      id: nextId.current++,
       sender: "user",
       text: trimmedInput,
     };
-    setMessages((previousMessages) => [...previousMessages, userMessage]);
+    const pendingId = nextId.current++;
+    setMessages((previousMessages) => [
+      ...previousMessages,
+      userMessage,
+      { id: pendingId, sender: "bot", text: MODE_COPY[mode].pending, mode, pending: true },
+    ]);
     setInput("");
     setSending(true);
 
     const ask = mode === "narrated" ? askNarratedAssistant : askAssistant;
     ask(trimmedInput)
       .then((answer) => {
-        setMessages((previousMessages) => [
-          ...previousMessages,
-          { id: Date.now() + 1, sender: "bot", text: answer },
-        ]);
+        setMessages((previousMessages) => previousMessages.map((message) => (
+          message.id === pendingId
+            ? { ...message, text: answer.text, operational: answer.operational, pending: false }
+            : message
+        )));
       })
       .catch((reason: unknown) => {
-        setMessages((previousMessages) => [
-          ...previousMessages,
-          {
-            id: Date.now() + 1,
-            sender: "bot",
-            text: reason instanceof Error
-              ? reason.message
-              : "The decision-support service did not answer. Nothing was changed.",
-          },
-        ]);
+        setMessages((previousMessages) => previousMessages.map((message) => (
+          message.id === pendingId
+            ? {
+                ...message,
+                pending: false,
+                error: true,
+                text: reason instanceof Error
+                  ? reason.message
+                  : "The decision-support service did not answer. Nothing was changed.",
+              }
+            : message
+        )));
       })
       .finally(() => setSending(false));
   };
@@ -169,14 +195,17 @@ const ChatBot = () => {
         <div
           className="
             fixed
-            bottom-5
-            right-5
+            bottom-3
+            right-3
             z-40
 
             flex
-            h-[min(520px,calc(100dvh-12rem))]
+            h-[min(520px,calc(100dvh-8rem))]
             w-[380px]
-            max-w-[calc(100vw-2rem)]
+            max-w-[calc(100vw-1.5rem)]
+
+            max-sm:left-3
+            max-sm:w-auto
 
             flex-col
             overflow-hidden
@@ -337,6 +366,7 @@ const ChatBot = () => {
 
           <div
             className="
+              min-h-0
               flex-1
               space-y-4
               overflow-y-auto
@@ -370,9 +400,22 @@ const ChatBot = () => {
                         bg-slate-800
                         text-slate-200
                       `
-                  }`}
+                  } ${message.error ? "border-red-800 text-red-100" : ""} ${message.pending ? "text-slate-400" : ""}`}
                 >
-                  {message.text}
+                  {message.sender === "bot" && message.mode && !message.pending && (
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                      {MODE_COPY[message.mode].label}
+                    </p>
+                  )}
+                  <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  {message.operational && (
+                    <div className="mt-3 border-t border-slate-600 pt-3">
+                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+                        Operational decision support
+                      </p>
+                      <p className="whitespace-pre-wrap break-words">{message.operational}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -397,9 +440,23 @@ const ChatBot = () => {
               p-3
             "
           >
-            <div className="mb-2 flex gap-2 text-xs">
-              <button type="button" className={mode === "recorded" ? "text-emerald-300" : "text-slate-400"} onClick={() => setMode("recorded")}>Recorded</button>
-              <button type="button" className={mode === "narrated" ? "text-emerald-300" : "text-slate-400"} onClick={() => setMode("narrated")}>Narrated</button>
+            <div className="mb-2 grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Response mode">
+              {(["recorded", "narrated"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={mode === option}
+                  className={`rounded-xl border px-2 py-2 text-left leading-snug ${
+                    mode === option
+                      ? "border-emerald-400 bg-emerald-950 text-emerald-100"
+                      : "border-slate-700 text-slate-400"
+                  }`}
+                  onClick={() => setMode(option)}
+                >
+                  <span className="block font-semibold">{MODE_COPY[option].label}</span>
+                  <span className="mt-0.5 block text-[10px]">{MODE_COPY[option].description}</span>
+                </button>
+              ))}
             </div>
             <div className="flex items-center gap-2">
               {/* Text Input */}
@@ -409,7 +466,7 @@ const ChatBot = () => {
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask about recorded risks, shelters, or shortages"
+                placeholder="Ask about a district, risk level, shelter, or safety precaution"
                 aria-label="Chat message"
                 className="
                   min-w-0
@@ -492,8 +549,8 @@ const ChatBot = () => {
 
             {/* Footer Text */}
 
-            <p className="mt-2 text-center text-[10px] text-slate-500">
-              Advisory only. Recommendations do not change DRRAS records.
+            <p className="mt-2 text-center text-[10px] leading-4 text-slate-500">
+              {MODE_COPY[mode].description} Advisory only. Recommendations do not change DRRAS records.
             </p>
           </div>
         </div>

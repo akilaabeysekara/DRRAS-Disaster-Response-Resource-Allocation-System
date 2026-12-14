@@ -3,6 +3,7 @@ package lk.ijse.drras.service;
 import lk.ijse.drras.dto.AllocationAdviceDTO;
 import lk.ijse.drras.dto.AssistantAnswerDTO;
 import lk.ijse.drras.dto.PriorityRecommendationDTO;
+import lk.ijse.drras.dto.PublicGuidanceDTO;
 import lk.ijse.drras.dto.RiskAssessmentDTO;
 import lk.ijse.drras.dto.ShortageReportDTO;
 
@@ -23,4 +24,10 @@ public interface DecisionSupportService {
     AllocationAdviceDTO allocations(String victimRequestId, Double radiusKm);
 
     AssistantAnswerDTO assist(String message);
+
+    /**
+     * Public records only. Callers must not use the result to reveal staff operational data,
+     * including when the current user is an officer or administrator.
+     */
+    PublicGuidanceDTO publicGuidance(String message);
 }

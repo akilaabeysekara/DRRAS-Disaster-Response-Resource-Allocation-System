@@ -77,6 +77,24 @@ class ShelterServiceImplTest {
     }
 
     @Test
+    void readShelterKeepsDistrictAndLeavesCoordinatesUnset() {
+        Shelter shelter = openShelter();
+        shelter.getLocation().setDistrict("Colombo");
+        shelter.getLocation().setLatitude(6.9271);
+        shelter.getLocation().setLongitude(79.8612);
+        shelter.getLocation().setAddress("Temple lane");
+        when(shelterRepository.findById(shelterId)).thenReturn(Optional.of(shelter));
+
+        ShelterDTO dto = service.getShelterById(shelterId);
+
+        assertThat(dto.getDistrict()).isEqualTo("Colombo");
+        assertThat(dto.getLatitude()).isNull();
+        assertThat(dto.getLongitude()).isNull();
+        assertThat(dto.getAddress()).isNull();
+        assertThat(dto.getContactNumber()).isEqualTo("0771234567");
+    }
+
+    @Test
     void capacityCannotDropBelowOccupancy() {
         when(actingUser.require()).thenReturn(actor());
         Shelter shelter = openShelter();

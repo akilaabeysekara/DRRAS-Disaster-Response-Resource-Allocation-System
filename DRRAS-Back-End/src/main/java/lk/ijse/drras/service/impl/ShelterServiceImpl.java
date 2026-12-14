@@ -259,6 +259,7 @@ public class ShelterServiceImpl implements ShelterService {
         dto.setFacilities(shelter.getFacilities());
         dto.setStatus(shelter.getStatus());
         dto.setLocationId(shelter.getLocation().getId().toString());
+        dto.setDistrict(shelter.getLocation().getDistrict());
         dto.setCreatedAt(shelter.getCreatedAt());
         dto.setUpdatedAt(shelter.getUpdatedAt());
         return dto;

@@ -297,6 +297,7 @@ public class DisasterEventServiceImpl implements DisasterEventService {
         dto.setStatus(event.getStatus());
         dto.setActive(event.getStatus() != null && event.getStatus().isActive());
         dto.setLocationId(event.getLocation().getId().toString());
+        dto.setDistrict(event.getLocation().getDistrict());
         dto.setCreatedAt(event.getCreatedAt());
         dto.setUpdatedAt(event.getUpdatedAt());
         return dto;

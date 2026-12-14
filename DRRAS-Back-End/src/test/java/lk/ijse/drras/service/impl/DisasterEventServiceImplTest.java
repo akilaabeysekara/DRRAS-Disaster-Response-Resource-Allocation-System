@@ -171,6 +171,23 @@ class DisasterEventServiceImplTest {
     }
 
     @Test
+    void readEventKeepsDistrictAndLeavesCoordinatesUnset() {
+        DisasterEvent event = stored(DisasterStatus.ACTIVE);
+        event.getLocation().setDistrict("Kandy");
+        event.getLocation().setLatitude(7.2906);
+        event.getLocation().setLongitude(80.6337);
+        event.getLocation().setAddress("River road");
+        when(disasterEventRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+        DisasterEventDTO dto = service.getDisasterEventById(eventId);
+
+        assertThat(dto.getDistrict()).isEqualTo("Kandy");
+        assertThat(dto.getLatitude()).isNull();
+        assertThat(dto.getLongitude()).isNull();
+        assertThat(dto.getAddress()).isNull();
+    }
+
+    @Test
     void missingEventIsNotFound() {
         when(disasterEventRepository.findById(eventId)).thenReturn(Optional.empty());
 

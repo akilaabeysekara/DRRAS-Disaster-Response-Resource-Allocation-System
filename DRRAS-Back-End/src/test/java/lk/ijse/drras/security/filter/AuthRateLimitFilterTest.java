@@ -30,7 +30,7 @@ class AuthRateLimitFilterTest {
 
     private final FilterChain chain = mock(FilterChain.class);
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
-    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, 6, 5, 10, clock);
+    private final AuthRateLimitFilter filter = new AuthRateLimitFilter(10, 5, 10, 6, 5, 10, 12, 4, clock);
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @AfterEach
@@ -72,6 +72,19 @@ class AuthRateLimitFilterTest {
         }
         assertTooManyRequests(post(AuthRateLimitFilter.RESET_PASSWORD_PATH, "192.0.2.51"));
         assertThat(post(AuthRateLimitFilter.FORGOT_PASSWORD_PATH, "192.0.2.51").getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void assistantPostsAreLimitedSeparatelyFromNarration() throws Exception {
+        for (int i = 0; i < 12; i++) {
+            assertThat(post(AuthRateLimitFilter.CHAT_PATH, "192.0.2.60").getStatus()).isEqualTo(200);
+        }
+        assertTooManyRequests(post(AuthRateLimitFilter.CHAT_PATH, "192.0.2.60"));
+        for (int i = 0; i < 4; i++) {
+            assertThat(post(AuthRateLimitFilter.AI_CHAT_PATH, "192.0.2.60").getStatus()).isEqualTo(200);
+        }
+        assertTooManyRequests(post(AuthRateLimitFilter.AI_CHAT_PATH, "192.0.2.60"));
+        assertThat(post(AuthRateLimitFilter.CHAT_PATH, "192.0.2.61").getStatus()).isEqualTo(200);
     }
 
     @Test

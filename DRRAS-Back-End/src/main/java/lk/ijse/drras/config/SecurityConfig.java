@@ -117,7 +117,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/forgot-password",
-                                "/api/v1/auth/reset-password").permitAll()
+                                "/api/v1/auth/reset-password",
+                                "/api/v1/chat/message",
+                                "/api/v1/ai/chat").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/disaster-zones/*/risk-history").hasAnyRole(ADMIN, OFFICER)
                         // Pins only: type, risk, shelter capacity, and weather. No names, phones, or street addresses.
                         .requestMatchers(HttpMethod.GET,
@@ -144,8 +146,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/logout",
                                 "/api/v1/donors",
-                                "/api/v1/ai/chat",
-                                "/api/v1/chat/message",
                                 "/api/v1/decision-support/assist"
                         ).authenticated()
 
