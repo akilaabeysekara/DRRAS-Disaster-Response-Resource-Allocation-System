@@ -30,6 +30,8 @@ class PublicAssistantAnswersTest {
         assertThat(AssistantQuestion.parse("Explain the difference between HIGH and CRITICAL risk.").kind)
                 .isEqualTo(AssistantQuestion.Kind.RISK_LEVELS);
         assertThat(AssistantQuestion.parse("Explain").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
+        assertThat(AssistantQuestion.parse("hi").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
+        assertThat(AssistantQuestion.parse("hello!").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
         assertThat(AssistantQuestion.parse("deploy rescue teams to 0771234567").kind)
                 .isEqualTo(AssistantQuestion.Kind.OPERATIONAL);
         AssistantQuestion named = AssistantQuestion.parse("allocate stock in Kandy");
@@ -120,6 +122,38 @@ class PublicAssistantAnswersTest {
         );
         assertThat(vague.getRecordedAnswer()).contains("CLARIFICATION");
         assertThat(vague.getRecordedAnswer()).doesNotContain("Kelani");
+
+        PublicGuidanceDTO greeting = PublicAssistantAnswers.compose(
+                AssistantQuestion.parse("hi"),
+                List.of(risk("Kelani flood plain", "Colombo", RiskLevel.CRITICAL)),
+                List.of(),
+                List.of(),
+                List.of()
+        );
+        assertThat(greeting.getRecordedAnswer()).doesNotContain("Kelani");
+        assertThat(greeting.getFallbackExplanation()).doesNotContain("Kelani");
+    }
+
+    @Test
+    void narratedFallbackExplainsEachLevelOnce() {
+        PublicGuidanceDTO guidance = PublicAssistantAnswers.compose(
+                AssistantQuestion.parse("What is recorded?"),
+                List.of(
+                        risk("Kandy Peradeniya cutting", "Kandy", RiskLevel.CRITICAL),
+                        risk("Kolonnawa flood pocket", "Colombo", RiskLevel.CRITICAL),
+                        risk("Low plain", "Galle", RiskLevel.LOW)
+                ),
+                List.of(),
+                List.of(),
+                List.of()
+        );
+
+        String explanation = guidance.getFallbackExplanation();
+        assertThat(explanation).contains("Kandy Peradeniya cutting", "Kolonnawa flood pocket", "Low plain");
+        assertThat(explanation).containsOnlyOnce("highest stored classification");
+        assertThat(explanation).containsOnlyOnce("below HIGH");
+        assertThat(explanation).contains("\n\nThis applies to");
+        assertThat(explanation).doesNotContain("That is the highest recorded classification");
     }
 
     @Test

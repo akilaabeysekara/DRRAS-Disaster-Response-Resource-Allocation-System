@@ -7,10 +7,12 @@ import lk.ijse.drras.enums.RiskLevel;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.regex.Pattern;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -434,50 +436,100 @@ final class PublicAssistantAnswers {
 
     private static String fallback(AssistantQuestion question, Selection selection) {
         StringBuilder text = new StringBuilder();
-        text.append("Here is what the recorded DRRAS information means. ");
+        text.append("A generated explanation is not available right now. This is a short reading of the recorded levels.\n\n");
         if (question.kind == AssistantQuestion.Kind.CLARIFY) {
-            text.append("The question needs a district, a risk level, or another subject before a record can be explained. Nothing was changed.");
+            text.append("The question needs a district, a risk level, or another subject before a record can be explained.\n\nNothing was changed.");
             return text.toString();
         }
         if (question.operationalRequest || question.kind == AssistantQuestion.Kind.OPERATIONAL) {
             text.append("Protected operational details stay out of this explanation, and no record was changed. ");
         }
         if (question.kind == AssistantQuestion.Kind.RISK_LEVELS) {
-            text.append("CRITICAL is the highest stored classification and HIGH is the next one. They describe assessments already saved in DRRAS. They are not a new forecast. ");
+            text.append("CRITICAL is the highest stored classification and HIGH is the next one. They describe assessments already saved in DRRAS. They are not a new forecast.\n\n");
         }
         if (selection.risks.isEmpty() && selection.events.isEmpty() && selection.shelters.isEmpty()) {
-            text.append("There is no matching record to explain. A disaster that DRRAS has not recorded cannot be described. Nothing was changed.");
+            text.append("There is no matching record to explain. A disaster that DRRAS has not recorded cannot be described.\n\nNothing was changed.");
             return text.toString();
         }
-        for (RiskAssessmentDTO risk : limit(selection.risks)) {
-            text.append(place(risk.getDistrict())).append(", ").append(place(risk.getZoneName()));
-            text.append(" is classified as ");
-            text.append(risk.getEffectiveLevel() == null ? "not recorded" : risk.getEffectiveLevel().name());
-            text.append(". ").append(meaning(risk.getEffectiveLevel())).append(' ');
-        }
-        for (ShelterFact shelter : selection.shelters) {
-            text.append(place(shelter.name())).append(" in ").append(place(shelter.district()));
-            text.append(" is ").append(shelter.status() == null ? "recorded" : shelter.status());
-            text.append(" with ").append(shelter.freeBeds()).append(" free beds. ");
+        text.append(levelExplanation(limit(selection.risks)));
+        if (!selection.shelters.isEmpty()) {
+            text.append("Public shelters on record: ").append(shelterExplanation(selection.shelters)).append("\n\n");
         }
         if (question.kind == AssistantQuestion.Kind.PRECAUTIONS || question.kind == AssistantQuestion.Kind.PLACE) {
-            text.append(preparednessSentence(question.types)).append(' ');
+            text.append(preparednessSentence(question.types)).append("\n\n");
         }
-        text.append("These recommendations are advisory. Follow instructions from authorized emergency-management authorities. Nothing was changed.");
+        text.append("These recommendations are advisory. Follow instructions from authorized emergency-management authorities.\n\nNothing was changed.");
         return text.toString();
     }
 
-    private static String meaning(RiskLevel level) {
-        if (level == RiskLevel.CRITICAL) {
-            return "That is the highest recorded classification, so the area needs priority attention and residents should follow official warnings.";
+    private static String levelExplanation(List<RiskAssessmentDTO> risks) {
+        Map<RiskLevel, List<String>> places = new LinkedHashMap<>();
+        for (RiskAssessmentDTO risk : risks) {
+            places.computeIfAbsent(risk.getEffectiveLevel(), ignored -> new ArrayList<>())
+                    .add(place(risk.getDistrict()) + " (" + place(risk.getZoneName()) + ")");
         }
-        if (level == RiskLevel.HIGH) {
-            return "That classification means the area needs close attention and residents should stay alert to official warnings.";
+        StringBuilder text = new StringBuilder();
+        appendLevel(text, places, RiskLevel.CRITICAL,
+                "CRITICAL is the highest stored classification. Those places need priority attention, and residents should follow official warnings.");
+        appendLevel(text, places, RiskLevel.HIGH,
+                "HIGH is the next stored classification. Those places need close attention, and residents should stay alert to official warnings.");
+        List<String> lower = new ArrayList<>();
+        if (places.containsKey(RiskLevel.MEDIUM)) {
+            lower.addAll(places.get(RiskLevel.MEDIUM));
         }
-        if (level == RiskLevel.MEDIUM || level == RiskLevel.LOW) {
-            return "That stored classification is below HIGH. Official warnings still take priority over this explanation.";
+        if (places.containsKey(RiskLevel.LOW)) {
+            lower.addAll(places.get(RiskLevel.LOW));
         }
-        return "A recorded level was not available for that place, so no stronger classification was assumed.";
+        if (!lower.isEmpty()) {
+            text.append("Classifications below HIGH are also on record. Official warnings still take priority over this explanation.\n\n");
+            text.append("This applies to ").append(joinPlaces(lower)).append(".\n\n");
+        }
+        List<String> unassessed = new ArrayList<>();
+        if (places.containsKey(RiskLevel.UNASSESSED)) {
+            unassessed.addAll(places.get(RiskLevel.UNASSESSED));
+        }
+        if (places.containsKey(null)) {
+            unassessed.addAll(places.get(null));
+        }
+        if (!unassessed.isEmpty()) {
+            text.append("A recorded level was not available for ");
+            text.append(joinPlaces(unassessed));
+            text.append(", so no stronger classification was assumed. ");
+        }
+        return text.toString();
+    }
+
+    private static void appendLevel(
+            StringBuilder text,
+            Map<RiskLevel, List<String>> places,
+            RiskLevel level,
+            String meaning
+    ) {
+        List<String> named = places.get(level);
+        if (named == null || named.isEmpty()) {
+            return;
+        }
+        text.append(meaning).append("\n\nThis applies to ").append(joinPlaces(named)).append(".\n\n");
+    }
+
+    private static String shelterExplanation(List<ShelterFact> shelters) {
+        List<String> named = new ArrayList<>();
+        for (ShelterFact shelter : shelters) {
+            named.add(place(shelter.name()) + " in " + place(shelter.district())
+                    + " (" + (shelter.status() == null ? "status not recorded" : shelter.status())
+                    + ", " + shelter.freeBeds() + " free beds)");
+        }
+        return joinPlaces(named) + ".";
+    }
+
+    private static String joinPlaces(List<String> places) {
+        if (places.size() == 1) {
+            return places.get(0);
+        }
+        if (places.size() == 2) {
+            return places.get(0) + " and " + places.get(1);
+        }
+        return String.join(", ", places.subList(0, places.size() - 1)) + ", and " + places.get(places.size() - 1);
     }
 
     private static String preparednessSentence(Set<EmergencyType> types) {

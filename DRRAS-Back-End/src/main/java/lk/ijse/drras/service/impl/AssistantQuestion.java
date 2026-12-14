@@ -33,6 +33,9 @@ final class AssistantQuestion {
     private static final Pattern AMBIGUOUS = Pattern.compile(
             "^(what about( that| this| it)?|and that|there|that area|this area|it|explain)\\??$",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern GREETING = Pattern.compile(
+            "^(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening))\\b[.! ]*$",
+            Pattern.CASE_INSENSITIVE);
 
     final Kind kind;
     final Set<String> districts;
@@ -69,7 +72,7 @@ final class AssistantQuestion {
     static AssistantQuestion parse(String message) {
         String normalized = message == null ? "" : message.trim().replaceAll("\\s+", " ");
         String lower = normalized.toLowerCase(Locale.ROOT);
-        if (lower.isBlank() || lower.length() < 2 || AMBIGUOUS.matcher(lower).matches()) {
+        if (lower.isBlank() || lower.length() < 2 || AMBIGUOUS.matcher(lower).matches() || GREETING.matcher(lower).matches()) {
             return new AssistantQuestion(
                     Kind.CLARIFY, Set.of(), Set.of(), Set.of(), false, false, false, false, lower);
         }

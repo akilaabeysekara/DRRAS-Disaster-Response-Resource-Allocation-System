@@ -192,6 +192,15 @@ const ChatBot = () => {
       {/* ========================= */}
 
       {isOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-30 cursor-default bg-transparent"
+          aria-label="Close chatbot"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
+      {isOpen && (
         <div
           className="
             fixed
@@ -200,9 +209,8 @@ const ChatBot = () => {
             z-40
 
             flex
-            h-[min(520px,calc(100dvh-8rem))]
-            w-[380px]
-            max-w-[calc(100vw-1.5rem)]
+            h-[min(760px,calc(100dvh-1.5rem))]
+            w-[min(440px,calc(100vw-1.5rem))]
 
             max-sm:left-3
             max-sm:w-auto
@@ -241,7 +249,7 @@ const ChatBot = () => {
 
               bg-green-950/70
               px-4
-              py-4
+              py-3
             "
           >
             <div className="flex items-center gap-3">
@@ -343,7 +351,7 @@ const ChatBot = () => {
 
               bg-slate-900
               px-4
-              py-3
+              py-2
 
               text-xs
               font-medium
@@ -440,21 +448,21 @@ const ChatBot = () => {
               p-3
             "
           >
-            <div className="mb-2 grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Response mode">
+            <div className="mb-2 flex gap-1.5" role="group" aria-label="Response mode">
               {(["recorded", "narrated"] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   aria-pressed={mode === option}
-                  className={`rounded-xl border px-2 py-2 text-left leading-snug ${
+                  title={MODE_COPY[option].description}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                     mode === option
                       ? "border-emerald-400 bg-emerald-950 text-emerald-100"
                       : "border-slate-700 text-slate-400"
                   }`}
                   onClick={() => setMode(option)}
                 >
-                  <span className="block font-semibold">{MODE_COPY[option].label}</span>
-                  <span className="mt-0.5 block text-[10px]">{MODE_COPY[option].description}</span>
+                  {MODE_COPY[option].label}
                 </button>
               ))}
             </div>
