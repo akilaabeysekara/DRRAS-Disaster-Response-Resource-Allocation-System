@@ -1,9 +1,11 @@
 package lk.ijse.drras.dto;
+import lk.ijse.drras.dto.rescue.RescueTeamDTO;
+
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
-import lk.ijse.drras.enums.TeamType;
+import lk.ijse.drras.enums.rescue.TeamType;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;

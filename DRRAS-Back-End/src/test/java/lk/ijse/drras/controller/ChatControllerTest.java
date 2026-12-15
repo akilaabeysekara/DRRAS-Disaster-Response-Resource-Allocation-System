@@ -1,7 +1,9 @@
 package lk.ijse.drras.controller;
+import lk.ijse.drras.controller.assistant.ChatController;
 
-import lk.ijse.drras.dto.PublicGuidanceDTO;
-import lk.ijse.drras.service.DecisionSupportService;
+
+import lk.ijse.drras.dto.assistant.PublicGuidanceDTO;
+import lk.ijse.drras.service.assistant.DecisionSupportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

@@ -1,18 +1,21 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.ActingUser;
+import lk.ijse.drras.service.geo.GeoLocationServiceImpl;
 
-import lk.ijse.drras.dto.GeoLocationDTO;
-import lk.ijse.drras.entity.GeoLocation;
-import lk.ijse.drras.entity.GeoLocationEvent;
-import lk.ijse.drras.entity.User;
+
+import lk.ijse.drras.dto.geo.GeoLocationDTO;
+import lk.ijse.drras.entity.geo.GeoLocation;
+import lk.ijse.drras.entity.geo.GeoLocationEvent;
+import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.exception.ConflictException;
 import lk.ijse.drras.exception.CustomException;
-import lk.ijse.drras.repository.DisasterEventRepository;
-import lk.ijse.drras.repository.DisasterZoneRepository;
-import lk.ijse.drras.repository.GeoLocationEventRepository;
-import lk.ijse.drras.repository.GeoLocationRepository;
-import lk.ijse.drras.repository.InventoryRepository;
-import lk.ijse.drras.repository.ShelterRepository;
-import lk.ijse.drras.repository.VictimRequestRepository;
+import lk.ijse.drras.repository.disaster.DisasterEventRepository;
+import lk.ijse.drras.repository.disaster.DisasterZoneRepository;
+import lk.ijse.drras.repository.geo.GeoLocationEventRepository;
+import lk.ijse.drras.repository.geo.GeoLocationRepository;
+import lk.ijse.drras.repository.inventory.InventoryRepository;
+import lk.ijse.drras.repository.shelter.ShelterRepository;
+import lk.ijse.drras.repository.victim.VictimRequestRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

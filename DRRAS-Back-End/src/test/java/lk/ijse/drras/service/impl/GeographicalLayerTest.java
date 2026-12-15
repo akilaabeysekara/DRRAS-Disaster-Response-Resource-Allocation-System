@@ -1,32 +1,38 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.ActingUser;
+import lk.ijse.drras.service.disaster.DisasterZoneServiceImpl;
+import lk.ijse.drras.service.disaster.SeverityScoringServiceImpl;
+import lk.ijse.drras.service.geo.GeoMapServiceImpl;
+import lk.ijse.drras.service.geo.LocationPins;
 
-import lk.ijse.drras.dto.InventoryMapMarkerDTO;
-import lk.ijse.drras.dto.RiskOverrideDTO;
-import lk.ijse.drras.dto.ShelterMapMarkerDTO;
-import lk.ijse.drras.dto.ZoneRiskEventDTO;
-import lk.ijse.drras.entity.DisasterEvent;
-import lk.ijse.drras.entity.DisasterZone;
-import lk.ijse.drras.entity.GeoLocation;
-import lk.ijse.drras.entity.Inventory;
+
+import lk.ijse.drras.dto.geo.InventoryMapMarkerDTO;
+import lk.ijse.drras.dto.disaster.RiskOverrideDTO;
+import lk.ijse.drras.dto.geo.ShelterMapMarkerDTO;
+import lk.ijse.drras.dto.disaster.ZoneRiskEventDTO;
+import lk.ijse.drras.entity.disaster.DisasterEvent;
+import lk.ijse.drras.entity.disaster.DisasterZone;
+import lk.ijse.drras.entity.geo.GeoLocation;
+import lk.ijse.drras.entity.inventory.Inventory;
 import lk.ijse.drras.entity.Resource;
-import lk.ijse.drras.entity.Shelter;
-import lk.ijse.drras.entity.User;
-import lk.ijse.drras.entity.ZoneRiskEvent;
-import lk.ijse.drras.enums.DisasterSeverity;
-import lk.ijse.drras.enums.EmergencyType;
+import lk.ijse.drras.entity.shelter.Shelter;
+import lk.ijse.drras.entity.user.User;
+import lk.ijse.drras.entity.disaster.ZoneRiskEvent;
+import lk.ijse.drras.enums.disaster.DisasterSeverity;
+import lk.ijse.drras.enums.disaster.EmergencyType;
 import lk.ijse.drras.enums.ResourceType;
-import lk.ijse.drras.enums.RiskLevel;
-import lk.ijse.drras.enums.ShelterStatus;
-import lk.ijse.drras.enums.VulnerabilityLevel;
-import lk.ijse.drras.enums.ZoneRiskSource;
+import lk.ijse.drras.enums.disaster.RiskLevel;
+import lk.ijse.drras.enums.shelter.ShelterStatus;
+import lk.ijse.drras.enums.disaster.VulnerabilityLevel;
+import lk.ijse.drras.enums.disaster.ZoneRiskSource;
 import lk.ijse.drras.exception.CustomException;
-import lk.ijse.drras.repository.DisasterEventRepository;
-import lk.ijse.drras.repository.DisasterZoneRepository;
-import lk.ijse.drras.repository.GeoLocationRepository;
-import lk.ijse.drras.repository.InventoryRepository;
-import lk.ijse.drras.repository.ShelterRepository;
-import lk.ijse.drras.repository.ZoneRiskEventRepository;
-import lk.ijse.drras.service.SeverityScoringService;
+import lk.ijse.drras.repository.disaster.DisasterEventRepository;
+import lk.ijse.drras.repository.disaster.DisasterZoneRepository;
+import lk.ijse.drras.repository.geo.GeoLocationRepository;
+import lk.ijse.drras.repository.inventory.InventoryRepository;
+import lk.ijse.drras.repository.shelter.ShelterRepository;
+import lk.ijse.drras.repository.disaster.ZoneRiskEventRepository;
+import lk.ijse.drras.service.disaster.SeverityScoringService;
 import lk.ijse.drras.service.geo.GeoQueryLimits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -115,7 +121,7 @@ class GeographicalLayerTest {
     }
 
     @Test
-    void adminShelterLayerKeepsAClosedShelterWhenPeopleIsOmitted() {
+    void defaultShelterLayerOmitsAClosedShelterWhenPeopleIsOmitted() {
         GeoMapServiceImpl service = map();
         Shelter closed = shelter(ShelterStatus.CLOSED, 10, 10);
         Shelter open = shelter(ShelterStatus.OPEN, 20, 19);
@@ -129,8 +135,8 @@ class GeographicalLayerTest {
         ), null);
 
         assertThat(markers).extracting(ShelterMapMarkerDTO::getStatus)
-                .containsExactly(ShelterStatus.CLOSED, ShelterStatus.OPEN);
-        assertThat(markers.get(1).getAvailableBeds()).isEqualTo(1);
+                .containsExactly(ShelterStatus.OPEN);
+        assertThat(markers.get(0).getAvailableBeds()).isEqualTo(1);
     }
 
     @Test
@@ -167,9 +173,9 @@ class GeographicalLayerTest {
 
     private GeoMapServiceImpl map() {
         return new GeoMapServiceImpl(
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.VictimRequestRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.RequestPersonRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.HouseholdMemberRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.victim.VictimRequestRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.victim.RequestPersonRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.person.HouseholdMemberRepository.class),
                 disasterZoneRepository, disasterEventRepository, shelterRepository, inventoryRepository,
                 org.mockito.Mockito.mock(lk.ijse.drras.repository.WeatherDataRepository.class),
                 geoLocationRepository, zoneRiskEventRepository,

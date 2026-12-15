@@ -1,10 +1,10 @@
 package lk.ijse.drras.config;
 
-import lk.ijse.drras.dto.UserDTO;
+import lk.ijse.drras.dto.user.UserDTO;
 import lk.ijse.drras.enums.UserRole;
-import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.repository.user.UserRepository;
 import lk.ijse.drras.security.PasswordPolicy;
-import lk.ijse.drras.service.UserService;
+import lk.ijse.drras.service.user.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;

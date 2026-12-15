@@ -1,12 +1,15 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.donation.PublicDonorLink;
+import lk.ijse.drras.service.user.UserServiceImpl;
 
-import lk.ijse.drras.dto.UserDTO;
-import lk.ijse.drras.dto.UserUpdateDTO;
-import lk.ijse.drras.entity.User;
+
+import lk.ijse.drras.dto.user.UserDTO;
+import lk.ijse.drras.dto.user.UserUpdateDTO;
+import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
-import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

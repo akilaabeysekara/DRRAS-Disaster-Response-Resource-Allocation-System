@@ -6,19 +6,19 @@ import lk.ijse.drras.util.PageResponse;
 import java.util.List;
 import java.util.function.Function;
 
-final class StaffView {
+public final class StaffView {
 
     private StaffView() {
     }
 
-    static <T, P> Object one(T full, Function<T, P> toPublic) {
+    public static <T, P> Object one(T full, Function<T, P> toPublic) {
         if (full == null || StaffAccess.isStaff()) {
             return full;
         }
         return toPublic.apply(full);
     }
 
-    static <T, P> Object list(List<T> full, Function<T, P> toPublic) {
+    public static <T, P> Object list(List<T> full, Function<T, P> toPublic) {
         if (full == null || StaffAccess.isStaff()) {
             return full;
         }
@@ -26,7 +26,7 @@ final class StaffView {
     }
 
     @SuppressWarnings("unchecked")
-    static <T, P> Object redact(Object body, Function<T, P> toPublic) {
+    public static <T, P> Object redact(Object body, Function<T, P> toPublic) {
         if (body == null || StaffAccess.isStaff()) {
             return body;
         }

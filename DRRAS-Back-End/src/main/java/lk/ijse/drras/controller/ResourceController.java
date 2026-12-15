@@ -2,7 +2,7 @@ package lk.ijse.drras.controller;
 
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.ResourceDTO;
-import lk.ijse.drras.service.ResourceService;
+import lk.ijse.drras.service.resource.ResourceService;
 import lk.ijse.drras.util.APIResponse;
 
 import lombok.RequiredArgsConstructor;

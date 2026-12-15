@@ -1,23 +1,25 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.geo.GeoMapServiceImpl;
+
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lk.ijse.drras.dto.VictimMapMarkerDTO;
-import lk.ijse.drras.entity.GeoLocation;
-import lk.ijse.drras.entity.Household;
-import lk.ijse.drras.entity.HouseholdMember;
-import lk.ijse.drras.entity.Person;
-import lk.ijse.drras.entity.RequestPerson;
-import lk.ijse.drras.entity.VictimRequest;
-import lk.ijse.drras.enums.AssistanceType;
-import lk.ijse.drras.enums.EmergencyType;
-import lk.ijse.drras.enums.LocationAccuracy;
-import lk.ijse.drras.enums.LocationSource;
-import lk.ijse.drras.enums.PriorityLevel;
-import lk.ijse.drras.enums.RequestStatus;
+import lk.ijse.drras.dto.geo.VictimMapMarkerDTO;
+import lk.ijse.drras.entity.geo.GeoLocation;
+import lk.ijse.drras.entity.person.Household;
+import lk.ijse.drras.entity.person.HouseholdMember;
+import lk.ijse.drras.entity.person.Person;
+import lk.ijse.drras.entity.victim.RequestPerson;
+import lk.ijse.drras.entity.victim.VictimRequest;
+import lk.ijse.drras.enums.victim.AssistanceType;
+import lk.ijse.drras.enums.disaster.EmergencyType;
+import lk.ijse.drras.enums.geo.LocationAccuracy;
+import lk.ijse.drras.enums.geo.LocationSource;
+import lk.ijse.drras.enums.victim.PriorityLevel;
+import lk.ijse.drras.enums.victim.RequestStatus;
 import lk.ijse.drras.exception.CustomException;
-import lk.ijse.drras.repository.HouseholdMemberRepository;
-import lk.ijse.drras.repository.RequestPersonRepository;
-import lk.ijse.drras.repository.VictimRequestRepository;
+import lk.ijse.drras.repository.person.HouseholdMemberRepository;
+import lk.ijse.drras.repository.victim.RequestPersonRepository;
+import lk.ijse.drras.repository.victim.VictimRequestRepository;
 import lk.ijse.drras.service.geo.GeoQueryLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,15 +58,15 @@ class GeoMapServiceImplTest {
     void setUp() {
         service = new GeoMapServiceImpl(
                 victimRequestRepository, requestPersonRepository, householdMemberRepository,
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.DisasterZoneRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.DisasterEventRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.ShelterRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.InventoryRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.disaster.DisasterZoneRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.disaster.DisasterEventRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.shelter.ShelterRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.inventory.InventoryRepository.class),
                 org.mockito.Mockito.mock(lk.ijse.drras.repository.WeatherDataRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.GeoLocationRepository.class),
-                org.mockito.Mockito.mock(lk.ijse.drras.repository.ZoneRiskEventRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.geo.GeoLocationRepository.class),
+                org.mockito.Mockito.mock(lk.ijse.drras.repository.disaster.ZoneRiskEventRepository.class),
                 new lk.ijse.drras.service.geo.PolygonValidator(new com.fasterxml.jackson.databind.ObjectMapper()),
-                org.mockito.Mockito.mock(lk.ijse.drras.service.SeverityScoringService.class)
+                org.mockito.Mockito.mock(lk.ijse.drras.service.disaster.SeverityScoringService.class)
         );
     }
 

@@ -1,9 +1,11 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.donation.PublicDonorLink;
 
-import lk.ijse.drras.entity.Donor;
-import lk.ijse.drras.entity.User;
+
+import lk.ijse.drras.entity.donation.Donor;
+import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.enums.UserRole;
-import lk.ijse.drras.repository.DonorRepository;
+import lk.ijse.drras.repository.donation.DonorRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

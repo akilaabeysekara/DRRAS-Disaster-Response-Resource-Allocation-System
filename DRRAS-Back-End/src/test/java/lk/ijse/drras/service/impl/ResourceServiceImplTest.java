@@ -1,9 +1,11 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.resource.ResourceServiceImpl;
+
 
 import lk.ijse.drras.entity.Resource;
 import lk.ijse.drras.exception.ConflictException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
-import lk.ijse.drras.repository.InventoryRepository;
+import lk.ijse.drras.repository.inventory.InventoryRepository;
 import lk.ijse.drras.repository.ResourceRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

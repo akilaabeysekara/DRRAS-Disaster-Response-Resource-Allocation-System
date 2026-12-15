@@ -1,6 +1,6 @@
 package lk.ijse.drras.util;
 
-import lk.ijse.drras.enums.CardBrand;
+import lk.ijse.drras.enums.donation.CardBrand;
 import lk.ijse.drras.exception.CustomException;
 
 import java.time.LocalDate;

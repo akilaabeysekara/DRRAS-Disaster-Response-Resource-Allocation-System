@@ -3,7 +3,7 @@ package lk.ijse.drras.controller;
 import jakarta.validation.Valid;
 import lk.ijse.drras.dto.CityWeatherDTO;
 import lk.ijse.drras.dto.WeatherDataDTO;
-import lk.ijse.drras.service.WeatherDataService;
+import lk.ijse.drras.service.weather.WeatherDataService;
 import lk.ijse.drras.util.APIResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

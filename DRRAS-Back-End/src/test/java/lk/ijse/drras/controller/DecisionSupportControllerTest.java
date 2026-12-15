@@ -1,9 +1,11 @@
 package lk.ijse.drras.controller;
+import lk.ijse.drras.controller.assistant.DecisionSupportController;
 
-import lk.ijse.drras.dto.AssistantAnswerDTO;
-import lk.ijse.drras.dto.PriorityRecommendationDTO;
-import lk.ijse.drras.enums.PriorityLevel;
-import lk.ijse.drras.service.DecisionSupportService;
+
+import lk.ijse.drras.dto.assistant.AssistantAnswerDTO;
+import lk.ijse.drras.dto.assistant.PriorityRecommendationDTO;
+import lk.ijse.drras.enums.victim.PriorityLevel;
+import lk.ijse.drras.service.assistant.DecisionSupportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

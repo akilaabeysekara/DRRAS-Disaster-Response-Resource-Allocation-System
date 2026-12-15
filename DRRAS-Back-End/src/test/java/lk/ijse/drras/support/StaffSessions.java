@@ -1,8 +1,8 @@
 package lk.ijse.drras.support;
 
-import lk.ijse.drras.entity.User;
+import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.enums.UserRole;
-import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.repository.user.UserRepository;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;

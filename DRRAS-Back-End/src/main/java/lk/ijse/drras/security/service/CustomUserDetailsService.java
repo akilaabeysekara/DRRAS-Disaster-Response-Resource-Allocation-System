@@ -1,7 +1,7 @@
 package lk.ijse.drras.security.service;
 
 import lombok.RequiredArgsConstructor;
-import lk.ijse.drras.repository.UserRepository;
+import lk.ijse.drras.repository.user.UserRepository;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.stereotype.Service;
 

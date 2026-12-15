@@ -1,4 +1,6 @@
 package lk.ijse.drras.entity;
+import lk.ijse.drras.entity.geo.GeoLocation;
+
 
 import jakarta.persistence.*;
 import lombok.Getter;

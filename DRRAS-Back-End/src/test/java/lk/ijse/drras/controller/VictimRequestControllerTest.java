@@ -1,11 +1,13 @@
 package lk.ijse.drras.controller;
+import lk.ijse.drras.controller.victim.VictimRequestController;
 
-import lk.ijse.drras.dto.VictimRequestDTO;
-import lk.ijse.drras.enums.PriorityLevel;
-import lk.ijse.drras.enums.RequestStatus;
+
+import lk.ijse.drras.dto.victim.VictimRequestDTO;
+import lk.ijse.drras.enums.victim.PriorityLevel;
+import lk.ijse.drras.enums.victim.RequestStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.GlobalExceptionHandler;
-import lk.ijse.drras.service.VictimRequestService;
+import lk.ijse.drras.service.victim.VictimRequestService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;

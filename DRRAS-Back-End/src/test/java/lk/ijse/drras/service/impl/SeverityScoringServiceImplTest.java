@@ -1,11 +1,13 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.disaster.SeverityScoringServiceImpl;
 
-import lk.ijse.drras.enums.DisasterSeverity;
-import lk.ijse.drras.enums.EmergencyType;
-import lk.ijse.drras.enums.PriorityLevel;
-import lk.ijse.drras.enums.RiskLevel;
-import lk.ijse.drras.enums.VictimCondition;
-import lk.ijse.drras.enums.VulnerabilityLevel;
+
+import lk.ijse.drras.enums.disaster.DisasterSeverity;
+import lk.ijse.drras.enums.disaster.EmergencyType;
+import lk.ijse.drras.enums.victim.PriorityLevel;
+import lk.ijse.drras.enums.disaster.RiskLevel;
+import lk.ijse.drras.enums.victim.VictimCondition;
+import lk.ijse.drras.enums.disaster.VulnerabilityLevel;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

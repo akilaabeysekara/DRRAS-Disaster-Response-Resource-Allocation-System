@@ -1,12 +1,14 @@
 package lk.ijse.drras.controller;
+import lk.ijse.drras.controller.user.UserController;
 
-import lk.ijse.drras.dto.UserDTO;
-import lk.ijse.drras.dto.UserUpdateDTO;
+
+import lk.ijse.drras.dto.user.UserDTO;
+import lk.ijse.drras.dto.user.UserUpdateDTO;
 import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.GlobalExceptionHandler;
 import lk.ijse.drras.exception.ResourceNotFoundException;
-import lk.ijse.drras.service.UserService;
+import lk.ijse.drras.service.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

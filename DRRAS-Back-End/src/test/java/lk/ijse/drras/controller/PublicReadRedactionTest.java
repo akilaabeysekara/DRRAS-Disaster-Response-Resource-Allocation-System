@@ -1,16 +1,20 @@
 package lk.ijse.drras.controller;
+import lk.ijse.drras.controller.disaster.DamageReportController;
+import lk.ijse.drras.controller.donation.DonationController;
+import lk.ijse.drras.controller.shelter.ShelterController;
 
-import lk.ijse.drras.dto.DamageReportDTO;
-import lk.ijse.drras.dto.DonationDTO;
-import lk.ijse.drras.dto.ShelterDTO;
-import lk.ijse.drras.enums.DamageType;
-import lk.ijse.drras.enums.DonationStatus;
-import lk.ijse.drras.enums.DonationType;
-import lk.ijse.drras.enums.ShelterStatus;
+
+import lk.ijse.drras.dto.disaster.DamageReportDTO;
+import lk.ijse.drras.dto.donation.DonationDTO;
+import lk.ijse.drras.dto.shelter.ShelterDTO;
+import lk.ijse.drras.enums.disaster.DamageType;
+import lk.ijse.drras.enums.donation.DonationStatus;
+import lk.ijse.drras.enums.donation.DonationType;
+import lk.ijse.drras.enums.shelter.ShelterStatus;
 import lk.ijse.drras.exception.GlobalExceptionHandler;
-import lk.ijse.drras.service.DamageReportService;
-import lk.ijse.drras.service.DonationService;
-import lk.ijse.drras.service.ShelterService;
+import lk.ijse.drras.service.disaster.DamageReportService;
+import lk.ijse.drras.service.donation.DonationService;
+import lk.ijse.drras.service.shelter.ShelterService;
 import lk.ijse.drras.util.PageResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

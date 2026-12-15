@@ -1,9 +1,9 @@
 package lk.ijse.drras.config;
 
-import lk.ijse.drras.dto.UserDTO;
+import lk.ijse.drras.dto.user.UserDTO;
 import lk.ijse.drras.enums.UserRole;
-import lk.ijse.drras.repository.UserRepository;
-import lk.ijse.drras.service.UserService;
+import lk.ijse.drras.repository.user.UserRepository;
+import lk.ijse.drras.service.user.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

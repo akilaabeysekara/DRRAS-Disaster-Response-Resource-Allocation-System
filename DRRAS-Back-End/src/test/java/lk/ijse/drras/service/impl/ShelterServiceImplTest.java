@@ -1,18 +1,22 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.ActingUser;
+import lk.ijse.drras.service.geo.LocationPins;
+import lk.ijse.drras.service.shelter.ShelterServiceImpl;
 
-import lk.ijse.drras.dto.ShelterDTO;
-import lk.ijse.drras.dto.ShelterEventDTO;
-import lk.ijse.drras.entity.GeoLocation;
-import lk.ijse.drras.entity.Shelter;
-import lk.ijse.drras.entity.ShelterEvent;
-import lk.ijse.drras.entity.User;
-import lk.ijse.drras.enums.ShelterEventType;
-import lk.ijse.drras.enums.ShelterStatus;
+
+import lk.ijse.drras.dto.shelter.ShelterDTO;
+import lk.ijse.drras.dto.shelter.ShelterEventDTO;
+import lk.ijse.drras.entity.geo.GeoLocation;
+import lk.ijse.drras.entity.shelter.Shelter;
+import lk.ijse.drras.entity.shelter.ShelterEvent;
+import lk.ijse.drras.entity.user.User;
+import lk.ijse.drras.enums.shelter.ShelterEventType;
+import lk.ijse.drras.enums.shelter.ShelterStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.exception.ResourceNotFoundException;
-import lk.ijse.drras.repository.GeoLocationRepository;
-import lk.ijse.drras.repository.ShelterEventRepository;
-import lk.ijse.drras.repository.ShelterRepository;
+import lk.ijse.drras.repository.geo.GeoLocationRepository;
+import lk.ijse.drras.repository.shelter.ShelterEventRepository;
+import lk.ijse.drras.repository.shelter.ShelterRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

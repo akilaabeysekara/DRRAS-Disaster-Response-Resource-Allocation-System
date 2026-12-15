@@ -1,10 +1,12 @@
 package lk.ijse.drras.service.impl;
+import lk.ijse.drras.service.weather.WeatherDataServiceImpl;
+
 
 import lk.ijse.drras.dto.CityWeatherDTO;
-import lk.ijse.drras.entity.GeoLocation;
+import lk.ijse.drras.entity.geo.GeoLocation;
 import lk.ijse.drras.entity.WeatherData;
 import lk.ijse.drras.exception.CustomException;
-import lk.ijse.drras.repository.GeoLocationRepository;
+import lk.ijse.drras.repository.geo.GeoLocationRepository;
 import lk.ijse.drras.repository.WeatherDataRepository;
 import lk.ijse.drras.service.weather.OpenWeatherClient;
 import lk.ijse.drras.service.weather.SriLankaCities;
