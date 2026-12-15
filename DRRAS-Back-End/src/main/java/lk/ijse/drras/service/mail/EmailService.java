@@ -1,4 +1,4 @@
-package lk.ijse.drras.mail;
+package lk.ijse.drras.service.mail;
 
 /**
  * Sends transactional mail through the configured SMTP transport.

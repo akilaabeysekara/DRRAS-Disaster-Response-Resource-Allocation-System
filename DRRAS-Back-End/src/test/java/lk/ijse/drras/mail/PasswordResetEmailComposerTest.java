@@ -1,5 +1,7 @@
 package lk.ijse.drras.mail;
 
+import lk.ijse.drras.service.mail.EmailMessage;
+import lk.ijse.drras.service.mail.PasswordResetEmailComposer;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

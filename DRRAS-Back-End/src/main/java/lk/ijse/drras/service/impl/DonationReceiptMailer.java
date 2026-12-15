@@ -4,8 +4,8 @@ import lk.ijse.drras.entity.DonationPayment;
 import lk.ijse.drras.entity.Donor;
 import lk.ijse.drras.enums.CardBrand;
 import lk.ijse.drras.enums.PaymentMethod;
-import lk.ijse.drras.mail.EmailMessage;
-import lk.ijse.drras.mail.EmailService;
+import lk.ijse.drras.service.mail.EmailMessage;
+import lk.ijse.drras.service.mail.EmailService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

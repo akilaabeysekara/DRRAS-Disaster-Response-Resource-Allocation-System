@@ -1,4 +1,4 @@
-package lk.ijse.drras.mail;
+package lk.ijse.drras.service.mail;
 
 /**
  * Password-reset copy. The reset URL is the only place the raw token appears.

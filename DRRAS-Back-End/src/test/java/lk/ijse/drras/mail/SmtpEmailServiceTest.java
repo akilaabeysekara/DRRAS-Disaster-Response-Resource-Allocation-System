@@ -2,6 +2,9 @@ package lk.ijse.drras.mail;
 
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import lk.ijse.drras.service.mail.EmailMessage;
+import lk.ijse.drras.service.mail.PasswordResetEmailComposer;
+import lk.ijse.drras.service.mail.SmtpEmailService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;

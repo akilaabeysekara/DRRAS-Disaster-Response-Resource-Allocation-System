@@ -1,4 +1,4 @@
-package lk.ijse.drras.mail;
+package lk.ijse.drras.service.mail;
 
 /**
  * A transactional message. {@code html} is optional; plain text is always present.

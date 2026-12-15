@@ -7,8 +7,8 @@ import lk.ijse.drras.enums.CurrencyType;
 import lk.ijse.drras.enums.DonationStatus;
 import lk.ijse.drras.enums.DonationType;
 import lk.ijse.drras.enums.PaymentMethod;
-import lk.ijse.drras.mail.EmailMessage;
-import lk.ijse.drras.mail.EmailService;
+import lk.ijse.drras.service.mail.EmailMessage;
+import lk.ijse.drras.service.mail.EmailService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 

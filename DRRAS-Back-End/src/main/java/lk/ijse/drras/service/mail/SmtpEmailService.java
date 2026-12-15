@@ -1,4 +1,4 @@
-package lk.ijse.drras.mail;
+package lk.ijse.drras.service.mail;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
