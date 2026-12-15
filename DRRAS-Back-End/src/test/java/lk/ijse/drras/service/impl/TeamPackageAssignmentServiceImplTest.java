@@ -1,5 +1,5 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.rescue.TeamPackageAssignmentServiceImpl;
+import lk.ijse.drras.service.rescue.impl.TeamPackageAssignmentServiceImpl;
 
 
 import lk.ijse.drras.dto.rescue.TeamPackageAssignmentDTO;

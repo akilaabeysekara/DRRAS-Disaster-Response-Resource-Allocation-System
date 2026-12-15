@@ -3,6 +3,9 @@ package lk.ijse.drras.service.victim;
 import lk.ijse.drras.dto.victim.EmergencyRegistrationDTO;
 import lk.ijse.drras.dto.victim.VictimRequestDTO;
 import lk.ijse.drras.dto.victim.VictimRequestEventDTO;
+import lk.ijse.drras.entity.user.User;
+import lk.ijse.drras.entity.victim.VictimRequest;
+import lk.ijse.drras.enums.victim.RequestStatus;
 
 import lk.ijse.drras.util.PageResponse;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +32,8 @@ public interface VictimRequestService {
     List<VictimRequestDTO> getLocatedVictimRequests();
 
     List<VictimRequestEventDTO> getEvents(UUID id);
+
+    void recordStatusChange(VictimRequest request, RequestStatus previous, RequestStatus next, User actor);
 
     void deleteVictimRequest(UUID id);
 }

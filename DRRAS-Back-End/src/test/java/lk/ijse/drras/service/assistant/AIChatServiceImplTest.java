@@ -2,8 +2,7 @@ package lk.ijse.drras.service.assistant;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lk.ijse.drras.dto.assistant.PublicGuidanceDTO;
-import lk.ijse.drras.service.assistant.DecisionSupportService;
-import lk.ijse.drras.service.assistant.ModelNarrator;
+import lk.ijse.drras.service.assistant.impl.AIChatServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

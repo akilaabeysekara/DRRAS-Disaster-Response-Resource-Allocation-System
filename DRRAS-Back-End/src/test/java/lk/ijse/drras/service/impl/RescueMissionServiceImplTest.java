@@ -1,7 +1,7 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.ActingUser;
-import lk.ijse.drras.service.rescue.RescueMissionServiceImpl;
-import lk.ijse.drras.service.victim.VictimRequestServiceImpl;
+import lk.ijse.drras.service.user.ActingUser;
+import lk.ijse.drras.service.rescue.impl.RescueMissionServiceImpl;
+import lk.ijse.drras.service.victim.VictimRequestService;
 
 
 import lk.ijse.drras.dto.rescue.RescueMissionDTO;
@@ -50,7 +50,7 @@ class RescueMissionServiceImplTest {
     @Mock private VictimRequestRepository victimRequestRepository;
     @Mock private ResourceReservationRepository resourceReservationRepository;
     @Mock private RescueUpdateRepository rescueUpdateRepository;
-    @Mock private VictimRequestServiceImpl victimRequestService;
+    @Mock private VictimRequestService victimRequestService;
     @Mock private ActingUser actingUser;
 
     private RescueMissionServiceImpl service;

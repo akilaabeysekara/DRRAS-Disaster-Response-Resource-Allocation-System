@@ -1,6 +1,6 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.ActingUser;
-import lk.ijse.drras.service.geo.GeoLocationServiceImpl;
+import lk.ijse.drras.service.user.ActingUser;
+import lk.ijse.drras.service.geo.impl.GeoLocationServiceImpl;
 
 
 import lk.ijse.drras.dto.geo.GeoLocationDTO;

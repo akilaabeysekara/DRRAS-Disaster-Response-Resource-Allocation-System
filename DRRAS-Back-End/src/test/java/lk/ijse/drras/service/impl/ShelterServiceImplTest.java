@@ -1,7 +1,7 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.ActingUser;
+import lk.ijse.drras.service.user.ActingUser;
 import lk.ijse.drras.service.geo.LocationPins;
-import lk.ijse.drras.service.shelter.ShelterServiceImpl;
+import lk.ijse.drras.service.shelter.impl.ShelterServiceImpl;
 
 
 import lk.ijse.drras.dto.shelter.ShelterDTO;

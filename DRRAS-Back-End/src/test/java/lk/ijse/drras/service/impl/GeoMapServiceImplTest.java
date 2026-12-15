@@ -1,5 +1,5 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.geo.GeoMapServiceImpl;
+import lk.ijse.drras.service.geo.impl.GeoMapServiceImpl;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;

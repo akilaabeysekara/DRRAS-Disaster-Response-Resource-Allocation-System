@@ -1,6 +1,6 @@
 package lk.ijse.drras.service.impl;
 import lk.ijse.drras.service.donation.PublicDonorLink;
-import lk.ijse.drras.service.user.UserServiceImpl;
+import lk.ijse.drras.service.user.impl.UserServiceImpl;
 
 
 import lk.ijse.drras.dto.user.UserDTO;

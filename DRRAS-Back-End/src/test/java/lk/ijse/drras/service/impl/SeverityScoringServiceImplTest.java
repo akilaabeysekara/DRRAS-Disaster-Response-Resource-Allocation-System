@@ -1,5 +1,5 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.disaster.SeverityScoringServiceImpl;
+import lk.ijse.drras.service.disaster.impl.SeverityScoringServiceImpl;
 
 
 import lk.ijse.drras.enums.disaster.DisasterSeverity;

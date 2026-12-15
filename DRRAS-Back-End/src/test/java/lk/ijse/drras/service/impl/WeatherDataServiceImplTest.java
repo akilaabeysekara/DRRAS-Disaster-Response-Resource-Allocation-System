@@ -1,5 +1,5 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.weather.WeatherDataServiceImpl;
+import lk.ijse.drras.service.weather.impl.WeatherDataServiceImpl;
 
 
 import lk.ijse.drras.dto.CityWeatherDTO;

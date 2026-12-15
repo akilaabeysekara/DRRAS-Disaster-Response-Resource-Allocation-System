@@ -1,6 +1,6 @@
 package lk.ijse.drras.service.victim;
-import lk.ijse.drras.service.ActingUser;
-import lk.ijse.drras.service.geo.GeoLocationServiceImpl;
+import lk.ijse.drras.service.user.ActingUser;
+import lk.ijse.drras.service.geo.GeoMath;
 
 
 import jakarta.persistence.EntityManager;
@@ -34,7 +34,6 @@ import lk.ijse.drras.repository.inventory.ResourceReservationRepository;
 import lk.ijse.drras.repository.victim.VictimRequestEventRepository;
 import lk.ijse.drras.repository.victim.VictimRequestRepository;
 import lk.ijse.drras.service.disaster.SeverityScoringService;
-import lk.ijse.drras.service.victim.VictimRequestService;
 import lk.ijse.drras.util.PageResponse;
 import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
@@ -597,7 +596,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
 
         GeoLocation nextLocation = previousLocation;
         if (coordinatesSpecified) {
-            GeoLocationServiceImpl.requireCoordinate(dto.getLatitude(), dto.getLongitude());
+            GeoMath.requireCoordinate(dto.getLatitude(), dto.getLongitude());
             if (previousLocation != null && samePoint(previousLocation, dto.getLatitude(), dto.getLongitude())) {
                 nextLocation = previousLocation;
             } else {
@@ -684,7 +683,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
             String district,
             String province
     ) {
-        GeoLocationServiceImpl.requireCoordinate(latitude, longitude);
+        GeoMath.requireCoordinate(latitude, longitude);
         GeoLocation location = new GeoLocation();
         location.setLatitude(latitude);
         location.setLongitude(longitude);
@@ -695,7 +694,7 @@ public class VictimRequestServiceImpl implements VictimRequestService {
     }
 
     private GeoLocation copyPin(GeoLocation source) {
-        GeoLocationServiceImpl.requireCoordinate(source.getLatitude(), source.getLongitude());
+        GeoMath.requireCoordinate(source.getLatitude(), source.getLongitude());
         GeoLocation copy = new GeoLocation();
         copy.setLatitude(source.getLatitude());
         copy.setLongitude(source.getLongitude());

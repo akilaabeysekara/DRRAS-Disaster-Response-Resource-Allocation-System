@@ -13,7 +13,7 @@ public class LocationPins {
     private final GeoLocationRepository geoLocationRepository;
 
     public GeoLocation fork(Double latitude, Double longitude, String address, String district, String province) {
-        GeoLocationServiceImpl.requireCoordinate(latitude, longitude);
+        GeoMath.requireCoordinate(latitude, longitude);
         GeoLocation pin = new GeoLocation();
         pin.setLatitude(latitude);
         pin.setLongitude(longitude);

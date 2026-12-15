@@ -1,6 +1,6 @@
 package lk.ijse.drras.service.impl;
-import lk.ijse.drras.service.ActingUser;
-import lk.ijse.drras.service.disaster.DisasterEventServiceImpl;
+import lk.ijse.drras.service.user.ActingUser;
+import lk.ijse.drras.service.disaster.impl.DisasterEventServiceImpl;
 import lk.ijse.drras.service.geo.LocationPins;
 
 

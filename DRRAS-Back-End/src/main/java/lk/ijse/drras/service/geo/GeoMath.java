@@ -1,5 +1,7 @@
 package lk.ijse.drras.service.geo;
 
+import lk.ijse.drras.exception.CustomException;
+
 public final class GeoMath {
 
     public static final double EARTH_RADIUS_KM = 6371.0;
@@ -30,6 +32,16 @@ public final class GeoMath {
                 clamp(longitude - lngDelta, -180, 180),
                 clamp(longitude + lngDelta, -180, 180)
         );
+    }
+
+    public static void requireCoordinate(Double latitude, Double longitude) {
+        if (latitude == null || longitude == null
+                || latitude.isNaN() || longitude.isNaN()
+                || latitude.isInfinite() || longitude.isInfinite()
+                || latitude < -90 || latitude > 90
+                || longitude < -180 || longitude > 180) {
+            throw new CustomException("Latitude must be between -90 and 90 and longitude between -180 and 180");
+        }
     }
 
     public static double distanceKm(double latitude, double longitude, double otherLatitude, double otherLongitude) {
