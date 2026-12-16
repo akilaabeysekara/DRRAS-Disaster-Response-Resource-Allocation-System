@@ -13,12 +13,22 @@ public class AIChatServiceImpl implements AIChatService {
 
     static final String FALLBACK =
             "A narrated explanation is not available. No DRRAS record was changed.";
+    static final String GREETING_REPLY =
+            "Hello! Welcome to DRRAS. I'm here to help you with disaster information, risk assessments, shelters and safety guidance. What would you like to know?";
+    static final String CLARIFY_REPLY =
+            "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.";
+    static final String ACKNOWLEDGEMENT_REPLY =
+            "You're welcome! Feel free to ask if you need any more information.";
 
     private final DecisionSupportService decisionSupportService;
     private final ModelNarrator modelNarrator;
 
     @Override
     public String chat(String message, String authorizationHeader) {
+        String conversational = conversationalReply(AssistantQuestion.parse(message));
+        if (conversational != null) {
+            return conversational;
+        }
         PublicGuidanceDTO guidance = decisionSupportService.publicGuidance(message);
         String explanation = guidance == null || guidance.getFallbackExplanation() == null
                 || guidance.getFallbackExplanation().isBlank()
@@ -32,6 +42,18 @@ public class AIChatServiceImpl implements AIChatService {
             return explanation;
         }
         return narrated.trim();
+    }
+
+    static String conversationalReply(AssistantQuestion question) {
+        if (question == null) {
+            return CLARIFY_REPLY;
+        }
+        return switch (question.kind) {
+            case GREETING -> GREETING_REPLY;
+            case ACKNOWLEDGEMENT -> ACKNOWLEDGEMENT_REPLY;
+            case CLARIFY -> CLARIFY_REPLY;
+            default -> null;
+        };
     }
 
     static boolean same(String left, String right) {

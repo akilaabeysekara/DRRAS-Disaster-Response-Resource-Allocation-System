@@ -406,6 +406,30 @@ class DecisionSupportServiceImplTest {
     }
 
     @Test
+    void greetingsAndUnclearMessagesDoNotQueryRecords() {
+        var greeting = service.publicGuidance("Hi");
+        var thanks = service.publicGuidance("Thank you");
+        var help = service.publicGuidance("I need help");
+
+        assertThat(greeting.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.GREETING_REPLY);
+        assertThat(thanks.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.ACKNOWLEDGEMENT_REPLY);
+        assertThat(help.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.CLARIFY_REPLY);
+        assertThat(greeting.getFactBrief()).isBlank();
+        assertThat(greeting.getRecordedAnswer()).doesNotContain("CLARIFICATION", "DISASTER RISK SUMMARY");
+        verifyNoInteractions(
+                disasterZoneRepository,
+                disasterEventRepository,
+                zoneRiskEventRepository,
+                weatherDataRepository,
+                inventoryRepository,
+                shelterRepository,
+                victimRequestService,
+                disasterEventService,
+                shelterService,
+                alertService);
+    }
+
+    @Test
     void publicGuidanceStaysPublicEvenForAnOfficer() throws Exception {
         DisasterZone zone = zone("Kelani flood plain", DisasterSeverity.HIGH, EmergencyType.FLOOD, 20, VulnerabilityLevel.HIGH);
         zone.getLocation().setDistrict("Colombo");

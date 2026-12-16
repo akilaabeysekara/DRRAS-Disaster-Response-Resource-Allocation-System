@@ -74,6 +74,57 @@ class AIChatServiceImplTest {
     }
 
     @Test
+    void greetingsAndAcknowledgementsStayLocal() {
+        assertThat(service.chat("Hi", null)).isEqualTo(
+                "Hello! Welcome to DRRAS. I'm here to help you with disaster information, risk assessments, shelters and safety guidance. What would you like to know?");
+        assertThat(service.chat("Hello", "Bearer secret-token")).isEqualTo(
+                "Hello! Welcome to DRRAS. I'm here to help you with disaster information, risk assessments, shelters and safety guidance. What would you like to know?");
+        assertThat(service.chat("Thank you", null)).isEqualTo(
+                "You're welcome! Feel free to ask if you need any more information.");
+
+        verify(decisionSupportService, never()).publicGuidance(anyString());
+        verify(modelNarrator, never()).configured();
+        verify(modelNarrator, never()).narrate(anyString(), anyString());
+    }
+
+    @Test
+    void unclearMessagesAskWhatIsNeededWithoutGroq() {
+        assertThat(service.chat("Help", null)).isEqualTo(
+                "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.");
+        assertThat(service.chat("I need help", null)).isEqualTo(
+                "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.");
+
+        verify(decisionSupportService, never()).publicGuidance(anyString());
+        verify(modelNarrator, never()).narrate(anyString(), anyString());
+    }
+
+    @Test
+    void shortDisasterQuestionStillUsesDecisionSupportAndGroq() {
+        when(decisionSupportService.publicGuidance("Flood in Galle")).thenReturn(guidance());
+        when(modelNarrator.configured()).thenReturn(true);
+        when(modelNarrator.narrate(anyString(), eq("Flood in Galle")))
+                .thenReturn("Galle has a recorded flood risk that residents should follow official warnings for.");
+
+        assertThat(service.chat("Flood in Galle", null))
+                .isEqualTo("Galle has a recorded flood risk that residents should follow official warnings for.");
+        verify(decisionSupportService).publicGuidance("Flood in Galle");
+        verify(modelNarrator).narrate(guidance().getFactBrief(), "Flood in Galle");
+    }
+
+    @Test
+    void detailedQuestionStillUsesTheGroqNarrator() {
+        when(decisionSupportService.publicGuidance("What precautions should people take during flooding?"))
+                .thenReturn(guidance());
+        when(modelNarrator.configured()).thenReturn(true);
+        when(modelNarrator.narrate(anyString(), eq("What precautions should people take during flooding?")))
+                .thenReturn("During flooding, move to higher ground and follow official warnings.");
+
+        assertThat(service.chat("What precautions should people take during flooding?", null))
+                .isEqualTo("During flooding, move to higher ground and follow official warnings.");
+        verify(modelNarrator).narrate(anyString(), eq("What precautions should people take during flooding?"));
+    }
+
+    @Test
     void modelPayloadDropsPhoneNumbersAndRecordFields() throws Exception {
         Map<String, Object> body = GroqNarrator.requestBody(
                 "model",

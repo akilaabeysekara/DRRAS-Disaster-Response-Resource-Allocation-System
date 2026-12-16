@@ -306,6 +306,10 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
     @Override
     public PublicGuidanceDTO publicGuidance(String message) {
         AssistantQuestion question = AssistantQuestion.parse(message);
+        String conversational = AIChatServiceImpl.conversationalReply(question);
+        if (conversational != null) {
+            return new PublicGuidanceDTO(conversational, "", conversational, List.of(), true);
+        }
         return PublicAssistantAnswers.compose(
                 question,
                 risks(null, null),

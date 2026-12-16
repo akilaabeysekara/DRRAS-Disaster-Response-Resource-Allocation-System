@@ -77,7 +77,7 @@ final class PublicAssistantAnswers {
                 && selection.events.isEmpty()
                 && selection.shelters.isEmpty()
                 && selection.alerts.isEmpty();
-        boolean insufficient = asked.kind == AssistantQuestion.Kind.CLARIFY
+        boolean insufficient = conversational(asked)
                 || (noRecords
                 && asked.kind != AssistantQuestion.Kind.RISK_LEVELS
                 && asked.kind != AssistantQuestion.Kind.PRECAUTIONS);
@@ -91,6 +91,9 @@ final class PublicAssistantAnswers {
             List<ShelterFact> shelters,
             List<AlertFact> alerts
     ) {
+        if (conversational(question)) {
+            return new Selection(List.of(), List.of(), List.of(), List.of(), List.of(), null);
+        }
         List<RiskAssessmentDTO> allRisks = risks == null ? List.of() : risks;
         Set<String> zoneHits = matchedZones(question.normalized, allRisks);
         Set<String> districts = new LinkedHashSet<>(question.districts);
@@ -178,13 +181,11 @@ final class PublicAssistantAnswers {
     }
 
     private static String recorded(AssistantQuestion question, Selection selection) {
-        StringBuilder text = new StringBuilder();
-        if (question.kind == AssistantQuestion.Kind.CLARIFY) {
-            text.append("CLARIFICATION\n\n");
-            text.append("Which district, risk level, or shelter list should I check in the DRRAS records?\n");
-            text.append("This answer does not invent an emergency.\n");
-            return text.toString();
+        String conversational = AIChatServiceImpl.conversationalReply(question);
+        if (conversational != null) {
+            return conversational;
         }
+        StringBuilder text = new StringBuilder();
         if (question.operationalRequest || question.kind == AssistantQuestion.Kind.OPERATIONAL) {
             text.append("OPERATIONAL LIMIT\n");
             text.append("This chat cannot assign a rescue, change a record, or show protected operational information. No record was changed.\n\n");
@@ -377,11 +378,13 @@ final class PublicAssistantAnswers {
 
     private static String facts(AssistantQuestion question, Selection selection) {
         StringBuilder text = new StringBuilder("Facts from DRRAS public records:\n");
+        if (conversational(question)) {
+            text.append("limit | The question does not name a district, risk level, or subject.\n");
+            text.append("Do not add locations, levels, counts, or events that are not listed above.");
+            return text.toString();
+        }
         if (question.operationalRequest || question.kind == AssistantQuestion.Kind.OPERATIONAL) {
             text.append("limit | Operational actions and protected records are outside this answer.\n");
-        }
-        if (question.kind == AssistantQuestion.Kind.CLARIFY) {
-            text.append("limit | The question does not name a district, risk level, or subject.\n");
         }
         for (RiskAssessmentDTO risk : limit(selection.risks)) {
             text.append("risk | district=").append(place(risk.getDistrict()));
@@ -435,12 +438,12 @@ final class PublicAssistantAnswers {
     }
 
     private static String fallback(AssistantQuestion question, Selection selection) {
+        String conversational = AIChatServiceImpl.conversationalReply(question);
+        if (conversational != null) {
+            return conversational;
+        }
         StringBuilder text = new StringBuilder();
         text.append("A generated explanation is not available right now. This is a short reading of the recorded levels.\n\n");
-        if (question.kind == AssistantQuestion.Kind.CLARIFY) {
-            text.append("The question needs a district, a risk level, or another subject before a record can be explained.\n\nNothing was changed.");
-            return text.toString();
-        }
         if (question.operationalRequest || question.kind == AssistantQuestion.Kind.OPERATIONAL) {
             text.append("Protected operational details stay out of this explanation, and no record was changed. ");
         }
@@ -592,6 +595,10 @@ final class PublicAssistantAnswers {
             case "DISMISSED" -> "closed";
             default -> "unconfirmed";
         };
+    }
+
+    private static boolean conversational(AssistantQuestion question) {
+        return AIChatServiceImpl.conversationalReply(question) != null;
     }
 
     private static boolean placeMatches(RiskAssessmentDTO risk, Set<String> districts, Set<String> zoneHits) {

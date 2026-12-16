@@ -24,6 +24,8 @@ final class AssistantQuestion {
         PRECAUTIONS,
         RISK_LEVELS,
         OPERATIONAL,
+        GREETING,
+        ACKNOWLEDGEMENT,
         CLARIFY
     }
 
@@ -35,6 +37,12 @@ final class AssistantQuestion {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern GREETING = Pattern.compile(
             "^(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening))\\b[.! ]*$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern ACKNOWLEDGEMENT = Pattern.compile(
+            "^(thanks|thank you|thankyou)( so much| a lot| very much)?[.! ]*$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern HELP = Pattern.compile(
+            "^(help|help me|please help|can you help|could you help|i need help|i need some help|need help|assistance|i need assistance)[.!? ]*$",
             Pattern.CASE_INSENSITIVE);
 
     final Kind kind;
@@ -72,9 +80,14 @@ final class AssistantQuestion {
     static AssistantQuestion parse(String message) {
         String normalized = message == null ? "" : message.trim().replaceAll("\\s+", " ");
         String lower = normalized.toLowerCase(Locale.ROOT);
-        if (lower.isBlank() || lower.length() < 2 || AMBIGUOUS.matcher(lower).matches() || GREETING.matcher(lower).matches()) {
-            return new AssistantQuestion(
-                    Kind.CLARIFY, Set.of(), Set.of(), Set.of(), false, false, false, false, lower);
+        if (lower.isBlank() || lower.length() < 2 || AMBIGUOUS.matcher(lower).matches()) {
+            return unanswered(Kind.CLARIFY, lower);
+        }
+        if (ACKNOWLEDGEMENT.matcher(lower).matches()) {
+            return unanswered(Kind.ACKNOWLEDGEMENT, lower);
+        }
+        if (GREETING.matcher(lower).matches()) {
+            return unanswered(Kind.GREETING, lower);
         }
 
         Set<String> districts = districtsIn(lower);
@@ -88,6 +101,16 @@ final class AssistantQuestion {
         boolean explainLevels = (lower.contains("difference") || lower.contains("mean") || lower.contains("between"))
                 && (lower.contains("risk") || !levels.isEmpty());
         boolean operational = OPERATIONAL.matcher(lower).find();
+        if (HELP.matcher(lower).matches()
+                && districts.isEmpty()
+                && levels.isEmpty()
+                && types.isEmpty()
+                && !shelters
+                && !precautions
+                && !operational
+                && !explainLevels) {
+            return unanswered(Kind.CLARIFY, lower);
+        }
 
         Kind kind;
         if (explainLevels && !shelters && !precautions && districts.isEmpty()) {
@@ -105,6 +128,10 @@ final class AssistantQuestion {
         }
         return new AssistantQuestion(
                 kind, districts, levels, types, highest, affectedDistricts, openShelters, operational, lower);
+    }
+
+    private static AssistantQuestion unanswered(Kind kind, String lower) {
+        return new AssistantQuestion(kind, Set.of(), Set.of(), Set.of(), false, false, false, false, lower);
     }
 
     boolean includeEvents() {

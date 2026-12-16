@@ -30,8 +30,16 @@ class PublicAssistantAnswersTest {
         assertThat(AssistantQuestion.parse("Explain the difference between HIGH and CRITICAL risk.").kind)
                 .isEqualTo(AssistantQuestion.Kind.RISK_LEVELS);
         assertThat(AssistantQuestion.parse("Explain").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
-        assertThat(AssistantQuestion.parse("hi").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
-        assertThat(AssistantQuestion.parse("hello!").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
+        assertThat(AssistantQuestion.parse("hi").kind).isEqualTo(AssistantQuestion.Kind.GREETING);
+        assertThat(AssistantQuestion.parse("hello!").kind).isEqualTo(AssistantQuestion.Kind.GREETING);
+        assertThat(AssistantQuestion.parse("Thanks").kind).isEqualTo(AssistantQuestion.Kind.ACKNOWLEDGEMENT);
+        assertThat(AssistantQuestion.parse("Thank you").kind).isEqualTo(AssistantQuestion.Kind.ACKNOWLEDGEMENT);
+        assertThat(AssistantQuestion.parse("Help").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
+        assertThat(AssistantQuestion.parse("I need help").kind).isEqualTo(AssistantQuestion.Kind.CLARIFY);
+        AssistantQuestion flood = AssistantQuestion.parse("Flood in Galle");
+        assertThat(flood.kind).isEqualTo(AssistantQuestion.Kind.PLACE);
+        assertThat(flood.districts).containsExactly("Galle");
+        assertThat(flood.types).extracting(Enum::name).containsExactly("FLOOD");
         assertThat(AssistantQuestion.parse("deploy rescue teams to 0771234567").kind)
                 .isEqualTo(AssistantQuestion.Kind.OPERATIONAL);
         AssistantQuestion named = AssistantQuestion.parse("allocate stock in Kandy");
@@ -120,8 +128,9 @@ class PublicAssistantAnswersTest {
                 List.of(),
                 List.of()
         );
-        assertThat(vague.getRecordedAnswer()).contains("CLARIFICATION");
-        assertThat(vague.getRecordedAnswer()).doesNotContain("Kelani");
+        assertThat(vague.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.CLARIFY_REPLY);
+        assertThat(vague.getRecordedAnswer()).doesNotContain("Kelani", "CLARIFICATION");
+        assertThat(vague.getFactBrief()).doesNotContain("Kelani");
 
         PublicGuidanceDTO greeting = PublicAssistantAnswers.compose(
                 AssistantQuestion.parse("hi"),
@@ -130,8 +139,10 @@ class PublicAssistantAnswersTest {
                 List.of(),
                 List.of()
         );
-        assertThat(greeting.getRecordedAnswer()).doesNotContain("Kelani");
+        assertThat(greeting.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.GREETING_REPLY);
+        assertThat(greeting.getRecordedAnswer()).doesNotContain("Kelani", "CLARIFICATION");
         assertThat(greeting.getFallbackExplanation()).doesNotContain("Kelani");
+        assertThat(greeting.getFactBrief()).doesNotContain("Kelani");
     }
 
     @Test
