@@ -9,7 +9,7 @@
 #   2. Create/update MySQL user drras_app@localhost with a new random password and
 #      privileges on drras_db only (the application never uses the MySQL root account)
 #   3. Write .env with the new DB credentials, a new JWT secret and new passwords for the
-#      dev accounts created by DevDataSeeder. HF_TOKEN and OPENWEATHER_API_KEY are kept if already set.
+#      dev accounts created by DevDataSeeder. Existing AI and OpenWeather keys are kept.
 #      Secrets are written to .env (permissions 600) and never printed.
 #
 # Tables are created by the Flyway migrations (src/main/resources/db/migration) on the next
@@ -42,9 +42,11 @@ if [[ -z "${MYSQL_PWD:-}" ]]; then
 fi
 export MYSQL_PWD
 
+GROQ_API_KEY_VALUE=""
 HF_TOKEN_VALUE=""
 OPENWEATHER_API_KEY_VALUE=""
 if [[ -f "$ENV_FILE" ]]; then
+  GROQ_API_KEY_VALUE="$(sed -n 's/^GROQ_API_KEY=//p' "$ENV_FILE" | head -n 1)"
   HF_TOKEN_VALUE="$(sed -n 's/^HF_TOKEN=//p' "$ENV_FILE" | head -n 1)"
   OPENWEATHER_API_KEY_VALUE="$(sed -n 's/^OPENWEATHER_API_KEY=//p' "$ENV_FILE" | head -n 1)"
 fi
@@ -69,6 +71,7 @@ DB_USERNAME=${APP_USER}
 DB_PASSWORD=${DB_PASSWORD}
 JWT_SECRET=$(openssl rand -base64 64 | tr -d '\n')
 JWT_EXPIRATION_MS=86400000
+GROQ_API_KEY=${GROQ_API_KEY_VALUE}
 HF_TOKEN=${HF_TOKEN_VALUE}
 OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY_VALUE}
 

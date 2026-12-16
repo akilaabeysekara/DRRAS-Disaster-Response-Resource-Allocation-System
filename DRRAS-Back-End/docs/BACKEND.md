@@ -28,7 +28,7 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `DB_PASSWORD` | Database password. |
 | `JWT_SECRET` | At least 32 bytes. Changing it signs everyone out. |
 | `JWT_EXPIRATION_MS` | Token lifetime. Default 86400000. |
-| `HF_TOKEN` | Optional model narrator. Empty means the assistant returns the recorded answer only. |
+| `GROQ_API_KEY` | Optional Groq model narrator. Empty means the assistant returns the recorded answer only. |
 | `OPENWEATHER_API_KEY` | Optional OpenWeather key. The dashboard records a current-location observation when it is set. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional SMTP settings. Empty `MAIL_HOST` still lets the application start. |
 | `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. |
@@ -95,7 +95,7 @@ The main resources are:
 - `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` — advisory only
 - `/api/v1/chat/message` — recorded public decision support. `/api/v1/ai/chat` explains that same public brief. Neither endpoint returns staff operational records. Officers still receive priorities, shortages, and allocation advice from `POST /api/v1/decision-support/assist`.
 
-Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, current-weather recording to 6, recorded assistant questions to 12, and narrated assistant questions to 4. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather. Narration stays limited for every caller because it can reach Hugging Face.
+Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, current-weather recording to 6, recorded assistant questions to 12, and narrated assistant questions to 4. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather. Narration stays limited for every caller because it can reach Groq.
 
 ## Password reset
 

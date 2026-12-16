@@ -75,7 +75,7 @@ class AIChatServiceImplTest {
 
     @Test
     void modelPayloadDropsPhoneNumbersAndRecordFields() throws Exception {
-        Map<String, Object> body = HuggingFaceNarrator.requestBody(
+        Map<String, Object> body = GroqNarrator.requestBody(
                 "model",
                 "Zone Colombo is HIGH. Call 0771234567.",
                 "What about Nimal?"

@@ -2,7 +2,6 @@ package lk.ijse.drras.service.assistant;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lk.ijse.drras.service.assistant.ModelNarrator;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,30 +20,30 @@ import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
-public class HuggingFaceNarrator implements ModelNarrator {
+public class GroqNarrator implements ModelNarrator {
 
-    private static final Logger log = LoggerFactory.getLogger(HuggingFaceNarrator.class);
+    private static final Logger log = LoggerFactory.getLogger(GroqNarrator.class);
 
     private final ObjectMapper objectMapper;
 
-    @Value("${huggingface.api.url:}")
-    private String huggingFaceApiUrl;
+    @Value("${groq.api.base-url:}")
+    private String groqApiUrl;
 
-    @Value("${huggingface.api.key:}")
-    private String huggingFaceApiKey;
+    @Value("${groq.api.key:}")
+    private String groqApiKey;
 
-    @Value("${huggingface.model:}")
-    private String huggingFaceModel;
+    @Value("${groq.api.model:}")
+    private String groqModel;
 
-    @Value("${huggingface.api.connect-timeout:5s}")
+    @Value("${groq.api.connect-timeout:5s}")
     private Duration connectTimeout;
 
-    @Value("${huggingface.api.read-timeout:20s}")
+    @Value("${groq.api.read-timeout:30s}")
     private Duration readTimeout;
 
     @Override
     public boolean configured() {
-        return present(huggingFaceApiKey) && present(huggingFaceApiUrl) && present(huggingFaceModel);
+        return present(groqApiKey) && present(groqApiUrl) && present(groqModel);
     }
 
     @Override
@@ -55,15 +54,16 @@ public class HuggingFaceNarrator implements ModelNarrator {
         try {
             SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(connectTimeout == null ? Duration.ofSeconds(5) : connectTimeout);
-            factory.setReadTimeout(readTimeout == null ? Duration.ofSeconds(20) : readTimeout);
+            factory.setReadTimeout(readTimeout == null ? Duration.ofSeconds(30) : readTimeout);
             RestClient client = RestClient.builder()
-                    .baseUrl(huggingFaceApiUrl)
+                    .baseUrl(groqApiUrl)
                     .requestFactory(factory)
-                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + huggingFaceApiKey)
+                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + groqApiKey)
                     .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .build();
             String response = client.post()
-                    .body(requestBody(huggingFaceModel, redactedBrief, userMessage))
+                    .uri("/chat/completions")
+                    .body(requestBody(groqModel, redactedBrief, userMessage))
                     .retrieve()
                     .body(String.class);
             if (response == null || response.isBlank()) {

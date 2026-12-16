@@ -1,18 +1,70 @@
 package lk.ijse.drras.service.assistant;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.convert.ApplicationConversionService;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class HuggingFaceNarratorTest {
+class GroqNarratorTest {
+
+    @Test
+    void missingGroqKeyDisablesNarration() {
+        new ApplicationContextRunner()
+                .withInitializer(context -> context.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
+                .withBean(ObjectMapper.class, ObjectMapper::new)
+                .withBean(GroqNarrator.class)
+                .withPropertyValues("groq.api.key=", "groq.api.model=test-model", "groq.api.base-url=http://localhost")
+                .run(context -> {
+                    GroqNarrator narrator = context.getBean(GroqNarrator.class);
+                    assertThat(narrator.configured()).isFalse();
+                    assertThat(narrator.narrate("brief", "question")).isNull();
+                });
+    }
+
+    @Test
+    void groqConfigurationSendsAuthenticatedChatCompletion() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        AtomicReference<String> authorization = new AtomicReference<>();
+        AtomicReference<String> requestBody = new AtomicReference<>();
+        server.createContext("/openai/v1/chat/completions", exchange -> {
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] body = "{\"choices\":[{\"message\":{\"content\":\"Ready.\"}}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            new ApplicationContextRunner()
+                    .withInitializer(context -> context.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
+                    .withBean(ObjectMapper.class, ObjectMapper::new)
+                    .withBean(GroqNarrator.class)
+                    .withPropertyValues("groq.api.key=test-token", "groq.api.model=test-model",
+                            "groq.api.base-url=http://127.0.0.1:" + server.getAddress().getPort() + "/openai/v1")
+                    .run(context -> {
+                        GroqNarrator narrator = context.getBean(GroqNarrator.class);
+                        assertThat(narrator.configured()).isTrue();
+                        assertThat(narrator.narrate("brief", "question")).isEqualTo("Ready.");
+                    });
+            assertThat(authorization.get()).isEqualTo("Bearer test-token");
+            assertThat(requestBody.get()).contains("\"model\":\"test-model\"");
+        } finally {
+            server.stop(0);
+        }
+    }
 
     @Test
     void invalidAndRateLimitedResponsesReturnNull() throws Exception {
@@ -23,8 +75,8 @@ class HuggingFaceNarratorTest {
     @Test
     void percentSignsInRecordedTextDoNotBreakNarration() throws Exception {
         String brief = "Rain is 100% recorded in Colombo.";
-        assertThat(HuggingFaceNarrator.systemPrompt(brief)).contains(brief);
-        assertThat(HuggingFaceNarrator.requestBody("test-model", brief, "what does 100% mean?").toString())
+        assertThat(GroqNarrator.systemPrompt(brief)).contains(brief);
+        assertThat(GroqNarrator.requestBody("test-model", brief, "what does 100% mean?").toString())
                 .contains("100% recorded")
                 .contains("what does 100% mean?");
 
@@ -53,7 +105,7 @@ class HuggingFaceNarratorTest {
             server.setDaemon(true);
             server.start();
 
-            HuggingFaceNarrator narrator = narrator("http://127.0.0.1:" + socket.getLocalPort() + "/");
+            GroqNarrator narrator = narrator("http://127.0.0.1:" + socket.getLocalPort() + "/");
             ReflectionTestUtils.setField(narrator, "connectTimeout", Duration.ofMillis(300));
             ReflectionTestUtils.setField(narrator, "readTimeout", Duration.ofMillis(300));
 
@@ -81,11 +133,11 @@ class HuggingFaceNarratorTest {
         }
     }
 
-    private static HuggingFaceNarrator narrator(String url) {
-        HuggingFaceNarrator narrator = new HuggingFaceNarrator(new ObjectMapper());
-        ReflectionTestUtils.setField(narrator, "huggingFaceApiUrl", url);
-        ReflectionTestUtils.setField(narrator, "huggingFaceApiKey", "test-token");
-        ReflectionTestUtils.setField(narrator, "huggingFaceModel", "test-model");
+    private static GroqNarrator narrator(String url) {
+        GroqNarrator narrator = new GroqNarrator(new ObjectMapper());
+        ReflectionTestUtils.setField(narrator, "groqApiUrl", url);
+        ReflectionTestUtils.setField(narrator, "groqApiKey", "test-token");
+        ReflectionTestUtils.setField(narrator, "groqModel", "test-model");
         ReflectionTestUtils.setField(narrator, "connectTimeout", Duration.ofSeconds(2));
         ReflectionTestUtils.setField(narrator, "readTimeout", Duration.ofSeconds(2));
         return narrator;
