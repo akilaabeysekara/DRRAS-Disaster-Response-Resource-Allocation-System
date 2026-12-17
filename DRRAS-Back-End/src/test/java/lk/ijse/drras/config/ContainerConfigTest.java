@@ -46,6 +46,9 @@ class ContainerConfigTest {
         assertThat(migrate).doesNotContain("DrrasApplication");
 
         assertThat(app).contains("SPRING_PROFILES_ACTIVE: prod");
+        assertThat(app).contains("BREVO_SMTP_USERNAME: ${BREVO_SMTP_USERNAME:-}");
+        assertThat(app).contains("BREVO_SMTP_KEY: ${BREVO_SMTP_KEY:-}");
+        assertThat(app).contains("MAIL_FROM_NAME: ${DRRAS_MAIL_FROM_NAME:-DRRAS}");
         assertThat(app).doesNotContain("DRRAS_APPLY_MIGRATIONS");
         assertThat(app).contains("/actuator/health/readiness");
         assertThat(app).contains("ADMIN_BOOTSTRAP_PASSWORD: ${DRRAS_ADMIN_BOOTSTRAP_PASSWORD:-}");

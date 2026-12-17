@@ -162,6 +162,11 @@ describe("api errors", () => {
       data: { phone: "Invalid phone number format" },
     }, "fallback")).toBe("Validation failed: Invalid phone number format");
   });
+
+  it("preserves the password-reset message for unknown email addresses", () => {
+    expect(errorMessage({ message: "This email is not registered" }, "fallback"))
+      .toBe("This email is not registered");
+  });
 });
 
 describe("roles and pages", () => {

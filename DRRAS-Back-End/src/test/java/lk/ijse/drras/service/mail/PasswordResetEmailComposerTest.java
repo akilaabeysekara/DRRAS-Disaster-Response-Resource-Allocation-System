@@ -26,7 +26,20 @@ class PasswordResetEmailComposerTest {
                 .contains("https://drras.example/reset-password?token=abc_def-123")
                 .contains("20 minutes")
                 .contains("If you did not request a password reset");
+        assertThat(message.html()).contains("width=device-width");
         assertThat(message.text()).doesNotContain("new-password");
         assertThat(message.html()).doesNotContain("new-password");
+    }
+
+    @Test
+    void escapesTheResetLinkInHtmlAndLeavesThePlainTextLinkIntact() {
+        EmailMessage message = PasswordResetEmailComposer.compose(
+                "ada@drras.dev",
+                "https://drras.example/reset-password?token=a&b<c>",
+                "20 minutes");
+
+        assertThat(message.html()).contains("token=a&amp;b&lt;c&gt;");
+        assertThat(message.html()).doesNotContain("token=a&b<c>");
+        assertThat(message.text()).contains("token=a&b<c>");
     }
 }

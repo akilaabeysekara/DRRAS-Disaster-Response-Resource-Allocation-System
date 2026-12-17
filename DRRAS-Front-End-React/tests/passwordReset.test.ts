@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PASSWORD_RESET_ACCEPTED, resetPasswordError, resetTokenFromSearch } from "../src/lib/passwordReset";
+import { forgotPasswordError, PASSWORD_RESET_ACCEPTED, resetPasswordError, resetTokenFromSearch } from "../src/lib/passwordReset";
 import { PASSWORD_POLICY } from "../src/lib/passwordPolicy";
 
 describe("password reset", () => {
@@ -15,8 +15,14 @@ describe("password reset", () => {
     expect(resetPasswordError("shelter-map-19", "shelter-map-19")).toBe("");
   });
 
-  it("uses the same public acceptance text for every address", () => {
-    expect(PASSWORD_RESET_ACCEPTED).toContain("If an account exists");
-    expect(PASSWORD_RESET_ACCEPTED.toLowerCase()).not.toContain("not registered");
+  it("checks the email address before requesting a reset link", () => {
+    expect(forgotPasswordError("")).toBe("Enter the email address on your account.");
+    expect(forgotPasswordError("  ")).toBe("Enter the email address on your account.");
+    expect(forgotPasswordError("not-an-email")).toBe("Enter a valid email address.");
+    expect(forgotPasswordError("ada@drras.dev")).toBe("");
+  });
+
+  it("uses the acceptance text after a registered account is accepted", () => {
+    expect(PASSWORD_RESET_ACCEPTED).toBe("If an account exists for that email, a password reset link has been sent.");
   });
 });

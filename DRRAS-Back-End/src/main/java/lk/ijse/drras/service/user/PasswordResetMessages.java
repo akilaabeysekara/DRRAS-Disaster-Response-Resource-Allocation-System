@@ -4,6 +4,7 @@ public final class PasswordResetMessages {
 
     public static final String REQUEST_ACCEPTED =
             "If an account exists for that email, a password reset link has been sent.";
+    public static final String EMAIL_NOT_REGISTERED = "This email is not registered";
     public static final String MAIL_UNAVAILABLE =
             "Password reset email is temporarily unavailable. Try again later.";
     public static final String RESET_COMPLETE = "Password reset successful";

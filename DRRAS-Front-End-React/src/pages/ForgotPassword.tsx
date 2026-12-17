@@ -4,7 +4,7 @@ import BrandMark from "../components/layout_set/BrandMark";
 import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
 import { useAnnounce } from "../lib/alerts";
 import { ApiError, api } from "../lib/api";
-import { PASSWORD_RESET_ACCEPTED } from "../lib/passwordReset";
+import { forgotPasswordError, PASSWORD_RESET_ACCEPTED } from "../lib/passwordReset";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -18,8 +18,9 @@ export default function ForgotPassword() {
     setError("");
     setSuccess("");
     const address = email.trim();
-    if (!address) {
-      setError("Enter the email address on your account.");
+    const validation = forgotPasswordError(address);
+    if (validation) {
+      setError(validation);
       return;
     }
     setPending(true);

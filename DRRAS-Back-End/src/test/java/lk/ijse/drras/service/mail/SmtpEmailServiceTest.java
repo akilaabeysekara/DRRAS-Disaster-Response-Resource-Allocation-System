@@ -36,8 +36,27 @@ class SmtpEmailServiceTest {
         assertThat(service.isConfigured()).isTrue();
         verify(mailSender).send(mime);
         assertThat(mime.getSubject()).isEqualTo("Hello");
-        assertThat(mime.getFrom()[0].toString()).contains("no-reply@drras.dev");
+        assertThat(mime.getFrom()[0].toString()).contains("DRRAS").contains("no-reply@drras.dev");
         assertThat(mime.getAllRecipients()[0].toString()).isEqualTo("ada@drras.dev");
+    }
+
+    @Test
+    void sendsHtmlAndUsesAConfiguredSenderName() throws Exception {
+        MimeMessage mime = new MimeMessage((Session) null);
+        when(mailSender.createMimeMessage()).thenReturn(mime);
+        SmtpEmailService service = new SmtpEmailService(
+                mailSender, "smtp-relay.brevo.com", "noreply@mail.drras.akilaabeysekara.com", "DRRAS Alerts");
+
+        boolean sent = service.send(PasswordResetEmailComposer.compose(
+                "ada@drras.dev",
+                "https://drras.example/reset-password?token=secret-token",
+                "20 minutes"));
+
+        assertThat(sent).isTrue();
+        assertThat(mime.getFrom()[0].toString()).contains("DRRAS Alerts");
+        mime.saveChanges();
+        assertThat(mime.getContentType()).contains("multipart");
+        verify(mailSender).send(mime);
     }
 
     @Test

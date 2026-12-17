@@ -19,11 +19,14 @@ DRRAS_CORS_ALLOWED_ORIGINS=https://your-frontend.example.com
 DRRAS_JWT_EXPIRATION_MS=86400000
 DRRAS_GROQ_API_KEY=
 DRRAS_OPENWEATHER_API_KEY=
+BREVO_SMTP_USERNAME=
+BREVO_SMTP_KEY=
 DRRAS_MAIL_HOST=
 DRRAS_MAIL_PORT=587
 DRRAS_MAIL_USERNAME=
 DRRAS_MAIL_PASSWORD=
-DRRAS_MAIL_FROM=
+DRRAS_MAIL_FROM=noreply@mail.drras.akilaabeysekara.com
+DRRAS_MAIL_FROM_NAME=DRRAS
 DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
 
 DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
@@ -44,7 +47,8 @@ The Compose file maps those values into the application environment:
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins. Credentials stay disabled. |
 | `ADMIN_BOOTSTRAP_*` | First administrator only. See below. |
 | `OPENWEATHER_API_KEY` | Optional. Mapped from `DRRAS_OPENWEATHER_API_KEY`. Empty leaves weather recording to stored observations. |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Optional SMTP. Empty `DRRAS_MAIL_HOST` still starts the API. Password reset then returns the same temporary-unavailable message for every address. |
+| `BREVO_SMTP_USERNAME`, `BREVO_SMTP_KEY` | Brevo SMTP login and key. Passed through with the same names. When both are set and `DRRAS_MAIL_HOST` is empty, the API uses `smtp-relay.brevo.com`. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` | Generic SMTP fallback, mapped from `DRRAS_MAIL_*`. Empty host and empty Brevo credentials still start the API. Password reset then returns the same temporary-unavailable message for every address. |
 | `FRONTEND_BASE_URL` | Public site origin for reset links. Compose defaults to `http://127.0.0.1:4173`. |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
 
@@ -199,20 +203,21 @@ Public registration, password reset, and later password changes require 12 to 10
 
 ## Password reset email
 
-Password reset uses the SMTP settings above. An empty `DRRAS_MAIL_HOST` still starts the stack. Forgot-password then returns one temporary-unavailable message for every address, so the response does not reveal whether the address is registered.
+Password reset uses the SMTP settings above. An empty `DRRAS_MAIL_HOST` together with an empty `BREVO_SMTP_USERNAME` still starts the stack. Forgot-password checks the address first: an unknown address receives `This email is not registered`, including when SMTP is unavailable. A registered address receives the temporary-unavailable message if SMTP is not configured.
 
-Brevo is configured as a normal SMTP relay. DRRAS does not call a Brevo API. In the Brevo dashboard, create an SMTP key and verify the sender, then set:
+Brevo is a normal SMTP relay. DRRAS does not call a Brevo API. The account already uses host `smtp-relay.brevo.com`, port `587`, STARTTLS, and the authenticated domain `mail.drras.akilaabeysekara.com`. Put the existing SMTP login and SMTP key in `.env.prod`. Do not create a new key for this step.
 
 ```properties
-DRRAS_MAIL_HOST=smtp-relay.brevo.com
-DRRAS_MAIL_PORT=587
-DRRAS_MAIL_USERNAME=your-brevo-smtp-login
-DRRAS_MAIL_PASSWORD=replace-with-the-brevo-smtp-key
-DRRAS_MAIL_FROM=no-reply@your-verified-domain
+BREVO_SMTP_USERNAME=your-brevo-smtp-login
+BREVO_SMTP_KEY=replace-with-the-brevo-smtp-key
+DRRAS_MAIL_FROM=noreply@mail.drras.akilaabeysekara.com
+DRRAS_MAIL_FROM_NAME=DRRAS
 DRRAS_MAIL_SMTP_AUTH=true
 DRRAS_MAIL_SMTP_STARTTLS=true
 DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
 ```
+
+`DRRAS_MAIL_FROM` must be an address on `mail.drras.akilaabeysekara.com`. The SMTP login is not that address. `DRRAS_MAIL_HOST` can stay empty: the Brevo username and key select `smtp-relay.brevo.com`. The older `DRRAS_MAIL_USERNAME` and `DRRAS_MAIL_PASSWORD` pair still works when the Brevo pair is empty.
 
 Restart the API container after changing `.env.prod`. The reset link is `{DRRAS_FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes. The database stores the SHA-256 hash of the token. The raw token is not stored, returned by the API, or written to the log. A successful reset increments `token_version`, so sessions issued before the change stop working.
 

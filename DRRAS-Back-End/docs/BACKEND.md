@@ -30,9 +30,10 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `JWT_EXPIRATION_MS` | Token lifetime. Default 86400000. |
 | `GROQ_API_KEY` | Optional Groq model narrator. Empty means the assistant returns the recorded answer only. |
 | `OPENWEATHER_API_KEY` | Optional OpenWeather key. The dashboard records a current-location observation when it is set. |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional SMTP settings. Empty `MAIL_HOST` still lets the application start. |
-| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. |
-| `MAIL_FROM` | Sender address. Defaults to `MAIL_USERNAME`. |
+| `BREVO_SMTP_USERNAME`, `BREVO_SMTP_KEY` | Brevo SMTP login and SMTP key. When both are set and `MAIL_HOST` is empty, the API uses `smtp-relay.brevo.com`. |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Generic SMTP fallback. Empty `MAIL_HOST` with no Brevo credentials still lets the application start. |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. STARTTLS is required when it is enabled. |
+| `MAIL_FROM`, `MAIL_FROM_NAME` | Sender address and display name. The address defaults to `MAIL_USERNAME`, not to the Brevo login. The display name defaults to `DRRAS`. |
 | `FRONTEND_BASE_URL` | Public site origin used in password-reset links. Development default is `http://localhost:5173`. |
 | `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 12 to 100 characters with a letter and a digit. |
 | `CORS_ALLOWED_ORIGINS` | Required on the `prod` profile. Explicit `http` or `https` origins, comma-separated. No wildcard. |
@@ -99,7 +100,7 @@ Anonymous login is limited to 10 requests a minute, registration and forgot-pass
 
 ## Password reset
 
-`POST /api/v1/auth/forgot-password` accepts `{ "email" }`. The response is the same whether or not that address is registered: `If an account exists for that email, a password reset link has been sent.` When SMTP is not configured, every address receives `Password reset email is temporarily unavailable. Try again later.` The SMTP error is not returned.
+`POST /api/v1/auth/forgot-password` accepts `{ "email" }`. A nonempty address is trimmed and checked against registered accounts first. An unknown address receives `This email is not registered`, including when SMTP is unavailable. For a registered address with SMTP and the frontend URL configured, the API returns `If an account exists for that email, a password reset link has been sent.` even if email delivery fails; a failed delivery is logged and its token is discarded. If SMTP or the frontend URL is not configured, it returns `Password reset email is temporarily unavailable. Try again later.` The SMTP error is not returned.
 
 For a registered address, the API generates 32 random bytes with `SecureRandom`, emails that token once, and stores only its SHA-256 hex digest in `password_reset_token`. The link is `{FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes (`drras.password-reset.ttl`). A newer request invalidates older unused links for that account. The raw token is not written to the database, the API response, or the log.
 
@@ -107,13 +108,17 @@ For a registered address, the API generates 32 random bytes with `SecureRandom`,
 
 ## Email
 
-`EmailService` sends transactional mail through Spring `JavaMailSender`. Password reset uses it now. Donation receipts use the same transport. Message text stays in the caller.
+`EmailService` sends transactional mail through Spring `JavaMailSender`. Password reset uses it now. Donation receipts use the same transport. Message text stays in the caller. The password-reset message is HTML plus a plain-text fallback. The shared HTML shell is `TransactionalEmailHtml`.
 
-Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SMTP_AUTH`, and `MAIL_SMTP_STARTTLS`. Do not commit those values. STARTTLS is enabled by default on port 587.
+Brevo is the SMTP relay. Do not commit the SMTP key. In the Brevo SMTP settings, the host is `smtp-relay.brevo.com`, the port is `587`, and encryption is STARTTLS. Put the SMTP login in `BREVO_SMTP_USERNAME` and the SMTP key in `BREVO_SMTP_KEY`. When those two are set and `MAIL_HOST` is empty, the API selects that relay. `MAIL_USERNAME` and `MAIL_PASSWORD` remain a generic fallback and are used only when the Brevo pair is empty.
 
-Brevo is configured later with the same variables and no code change. In Brevo, open SMTP & API, use host `smtp-relay.brevo.com`, port `587`, the SMTP login as `MAIL_USERNAME`, and the SMTP key as `MAIL_PASSWORD`. `MAIL_FROM` must be a verified sender. Set `FRONTEND_BASE_URL` to the public site origin, for example `https://drras.example.com`.
+`MAIL_FROM` must be an address on the authenticated domain `mail.drras.akilaabeysekara.com`, for example `noreply@mail.drras.akilaabeysekara.com`. The Brevo SMTP login is not a valid From address. `MAIL_FROM_NAME` defaults to `DRRAS`. Set `FRONTEND_BASE_URL` to the public site origin, for example `https://drras.example.com`, with no path.
 
-Local testing without SMTP: leave `MAIL_HOST` empty, start the API, and submit Forgot Password. The page shows the temporary-unavailable message for every address. After SMTP is set, request a link, open it, choose a new password, and sign in. An older session token no longer works.
+`MAIL_SMTP_AUTH` and `MAIL_SMTP_STARTTLS` default to `true`. Connection, read, and write timeouts are 5 seconds. Logs record that a message was accepted or the exception type. They do not record the SMTP key, the message body, or the reset token.
+
+Local testing without SMTP: leave `MAIL_HOST` empty, leave `BREVO_SMTP_USERNAME` empty, start the API, and submit Forgot Password. Registered addresses show the temporary-unavailable message; unknown addresses show `This email is not registered`. After SMTP is set, request a link, open it, choose a new password, and sign in. An older session token no longer works.
+
+Automated tests mock `JavaMailSender`. They do not contact Brevo. A live SMTP check is a separate manual login against `smtp-relay.brevo.com:587` and must not print the key.
 
 Startup does not apply `V14__password_reset_token.sql`. An existing database must have that file applied before the next start, or startup stops on the pending migration. The Compose migrate service applies it. `DrrasSchemaMigrate` does not target the local development database.
 

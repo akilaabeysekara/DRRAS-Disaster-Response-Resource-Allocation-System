@@ -81,12 +81,11 @@ DEV_ADMIN_PASSWORD=$(openssl rand -hex 12)
 DEV_OFFICER_PASSWORD=$(openssl rand -hex 12)
 DEV_PUBLIC_PASSWORD=$(openssl rand -hex 12)
 
-# Optional SMTP. Leave MAIL_HOST unset to start without email.
-# MAIL_HOST=
-# MAIL_PORT=587
-# MAIL_USERNAME=
-# MAIL_PASSWORD=
-# MAIL_FROM=
+# Optional SMTP. Leave MAIL_HOST and BREVO_SMTP_USERNAME unset to start without email.
+# BREVO_SMTP_USERNAME=
+# BREVO_SMTP_KEY=
+# MAIL_FROM=noreply@mail.drras.akilaabeysekara.com
+# MAIL_FROM_NAME=DRRAS
 # FRONTEND_BASE_URL=http://localhost:5173
 EOF
 

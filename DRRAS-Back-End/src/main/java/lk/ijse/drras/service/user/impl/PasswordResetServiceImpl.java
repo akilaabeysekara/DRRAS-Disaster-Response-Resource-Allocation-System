@@ -66,25 +66,23 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     @Transactional
     public String requestReset(String email) {
-        if (!emailService.isConfigured() || !frontendBaseUrlAcceptable()) {
-            log.warn("Password reset email was not sent because mail or the frontend address is not configured");
-            throw new CustomException(PasswordResetMessages.MAIL_UNAVAILABLE);
-        }
-
         String normalized = email == null ? "" : email.trim();
         if (normalized.isEmpty() || containsLineBreak(normalized)) {
             return PasswordResetMessages.REQUEST_ACCEPTED;
         }
 
-        // The same token work runs when the address is unknown, so the public response stays uniform.
-        String rawToken = ResetTokens.newToken();
-        String tokenHash = ResetTokens.sha256(rawToken);
         User user = userRepository.findByEmail(normalized).orElse(null);
         if (user == null) {
-            log.info("Password reset request accepted for {}", account(normalized));
-            return PasswordResetMessages.REQUEST_ACCEPTED;
+            throw new CustomException(PasswordResetMessages.EMAIL_NOT_REGISTERED);
         }
 
+        if (!emailService.isConfigured() || !frontendBaseUrlAcceptable()) {
+            log.warn("Password reset email was not sent because mail or the frontend address is not configured");
+            throw new CustomException(PasswordResetMessages.MAIL_UNAVAILABLE);
+        }
+
+        String rawToken = ResetTokens.newToken();
+        String tokenHash = ResetTokens.sha256(rawToken);
         PasswordResetToken token = new PasswordResetToken();
         token.setUser(user);
         token.setTokenHash(tokenHash);

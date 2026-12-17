@@ -63,7 +63,7 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
-    void registeredAndUnknownAddressesReceiveTheSameAcceptance() {
+    void onlyRegisteredAddressesReceiveTheAcceptanceAndResetEmail() {
         when(emailService.isConfigured()).thenReturn(true);
         when(userRepository.findByEmail("ada@drras.dev")).thenReturn(Optional.of(user()));
         when(userRepository.findByEmail("missing@drras.dev")).thenReturn(Optional.empty());
@@ -75,11 +75,13 @@ class PasswordResetServiceImplTest {
         });
 
         String registered = service.requestReset("ada@drras.dev");
-        String unknown = service.requestReset("missing@drras.dev");
 
         assertThat(registered).isEqualTo(PasswordResetMessages.REQUEST_ACCEPTED);
-        assertThat(unknown).isEqualTo(registered);
-        verify(emailService).send(any(EmailMessage.class));
+        assertThatThrownBy(() -> service.requestReset(" missing@drras.dev "))
+                .isInstanceOf(CustomException.class)
+                .hasMessage(PasswordResetMessages.EMAIL_NOT_REGISTERED);
+        verify(emailService, org.mockito.Mockito.times(1)).send(any(EmailMessage.class));
+        verify(tokenRepository, org.mockito.Mockito.times(1)).saveAndFlush(any(PasswordResetToken.class));
     }
 
     @Test
@@ -113,23 +115,26 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
-    void unavailableMailReturnsTheSameErrorForEveryAddress() {
+    void unknownAddressesAreRejectedBeforeCheckingMailConfiguration() {
         when(emailService.isConfigured()).thenReturn(false);
+        when(userRepository.findByEmail("ada@drras.dev")).thenReturn(Optional.of(user()));
+        when(userRepository.findByEmail("missing@drras.dev")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.requestReset("ada@drras.dev"))
                 .isInstanceOf(CustomException.class)
                 .hasMessage(PasswordResetMessages.MAIL_UNAVAILABLE);
         assertThatThrownBy(() -> service.requestReset("missing@drras.dev"))
                 .isInstanceOf(CustomException.class)
-                .hasMessage(PasswordResetMessages.MAIL_UNAVAILABLE);
+                .hasMessage(PasswordResetMessages.EMAIL_NOT_REGISTERED);
 
-        verify(userRepository, never()).findByEmail(any());
+        verify(userRepository).findByEmail("ada@drras.dev");
+        verify(userRepository).findByEmail("missing@drras.dev");
         verify(tokenRepository, never()).saveAndFlush(any());
         verify(emailService, never()).send(any());
     }
 
     @Test
-    void mailDeliveryFailureKeepsThePublicResponseAndDiscardsTheToken() {
+    void mailDeliveryFailureKeepsTheAcceptanceAndUnknownAddressesDoNotCreateTokens() {
         when(emailService.isConfigured()).thenReturn(true);
         when(userRepository.findByEmail("ada@drras.dev")).thenReturn(Optional.of(user()));
         when(userRepository.findByEmail("missing@drras.dev")).thenReturn(Optional.empty());
@@ -141,12 +146,15 @@ class PasswordResetServiceImplTest {
         });
 
         String failed = service.requestReset("ada@drras.dev");
-        String unknown = service.requestReset("missing@drras.dev");
 
         assertThat(failed).isEqualTo(PasswordResetMessages.REQUEST_ACCEPTED);
-        assertThat(failed).isEqualTo(unknown);
         assertThat(failed).doesNotContain("smtp").doesNotContain("535");
+        assertThatThrownBy(() -> service.requestReset("missing@drras.dev"))
+                .isInstanceOf(CustomException.class)
+                .hasMessage(PasswordResetMessages.EMAIL_NOT_REGISTERED);
+        verify(tokenRepository, org.mockito.Mockito.times(1)).saveAndFlush(any(PasswordResetToken.class));
         verify(tokenRepository).delete(any(PasswordResetToken.class));
+        verify(emailService, org.mockito.Mockito.times(1)).send(any(EmailMessage.class));
         verify(tokenRepository, never()).consumeOtherUnused(any(), any(), any());
     }
 
