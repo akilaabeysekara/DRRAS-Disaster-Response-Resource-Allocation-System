@@ -6,6 +6,8 @@
 #   docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.tls.yml up -d
 #
 # The application still listens on 8080 without HSTS. This proxy adds HTTPS and HSTS.
+# /api/ is proxied to the API. Every other path, including the React payment pages,
+# is proxied to the frontend container, which keeps the SPA fallback.
 # The application does not trust forwarded headers, so rate limits see the proxy address
 # while this file is in use.
 
@@ -16,6 +18,8 @@ services:
     depends_on:
       app:
         condition: service_healthy
+      frontend:
+        condition: service_started
     ports:
       - "80:80"
       - "443:443"

@@ -112,6 +112,40 @@ class ContainerConfigTest {
         assertThat(restore).doesNotContain("--defaults-extra-file");
     }
 
+    @Test
+    void tlsProxyServesTheFrontendAndTheApiOnTheApprovedHost() throws Exception {
+        String nginx = Files.readString(Path.of("deploy/nginx/nginx.conf"));
+        String tls = Files.readString(Path.of("docker-compose.tls.yml"));
+        String frontend = Files.readString(Path.of("../DRRAS-Front-End-React/.deploy/default.conf"));
+
+        assertThat(nginx).contains("listen 443 ssl;");
+        assertThat(nginx).contains("ssl_certificate /etc/drras/certs/fullchain.pem;");
+        assertThat(nginx).contains("ssl_certificate_key /etc/drras/certs/privkey.pem;");
+        assertThat(nginx).contains("ssl_protocols TLSv1.2 TLSv1.3;");
+        assertThat(nginx).contains("add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;");
+        assertThat(nginx).contains("add_header X-Content-Type-Options \"nosniff\" always;");
+        assertThat(nginx).contains("add_header X-Frame-Options \"DENY\" always;");
+        assertThat(nginx).contains("add_header Referrer-Policy \"no-referrer\" always;");
+        assertThat(nginx).contains("return 301 https://$host$request_uri;");
+        assertThat(nginx).contains("location /api/ {");
+        assertThat(nginx).contains("proxy_pass http://app:8080;");
+        assertThat(nginx).contains("location / {");
+        assertThat(nginx).contains("proxy_pass http://frontend:80;");
+        assertThat(nginx).doesNotContain("drras.akilaabeysekara.com");
+        assertThat(nginx).doesNotContain("api.drras");
+
+        assertThat(tls).contains("./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro");
+        assertThat(tls).contains("./deploy/certs:/etc/drras/certs:ro");
+        assertThat(tls).contains("\"80:80\"");
+        assertThat(tls).contains("\"443:443\"");
+        assertThat(tls).contains("condition: service_healthy");
+        assertThat(tls).contains("frontend:");
+        assertThat(tls).contains("condition: service_started");
+        assertThat(tls).doesNotContain("drras.akilaabeysekara.com");
+
+        assertThat(frontend).contains("try_files $uri $uri/ /index.html;");
+    }
+
     private static String section(String compose, String start, String end) {
         int from = compose.indexOf(start);
         int to = compose.indexOf(end);
