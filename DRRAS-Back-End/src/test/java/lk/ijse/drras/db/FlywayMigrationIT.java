@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("14");
-        assertThat(current.getDescription()).isEqualTo("password reset token");
+        assertThat(current.getVersion().getVersion()).isEqualTo("15");
+        assertThat(current.getDescription()).isEqualTo("payhere payment status");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())

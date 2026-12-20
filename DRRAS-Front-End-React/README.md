@@ -11,6 +11,8 @@ The development site is http://localhost:5173. Sign in with a development accoun
 
 The sign-in page links to `/forgot-password`. `/reset-password` opens from the email link and does not require a session. Both routes stay public. A reset request checks that the address looks like an email; the API shows `This email is not registered` for unknown addresses and a confirmation after a registered address is accepted. The reset form checks the password rule and that the two passwords match before it calls the API. SMTP setup and the reset workflow are in [the backend document](../DRRAS-Back-End/docs/BACKEND.md).
 
+A public account pays by card from `/donations`. The browser posts the checkout form to PayHere. Card number, expiry, and security code are not fields on this site. `/donations/payment/return` and `/donations/payment/cancel` load the payment status from the API. PayHere setup is in [the PayHere document](../DRRAS-Back-End/docs/PAYHERE.md). Do not put the merchant secret in `VITE_` variables.
+
 Public visitors can read alerts, disasters, shelters, and donations, and can register a victim request with device GPS or a map click. Officers and administrators use the map, operations, resources, aid, and decision-support screens. The screens are `/dashboard`, `/victim-requests`, `/map`, `/operations`, `/resources`, `/donations`, and `/decision-support`.
 
 The assistant and the allocation screen explain recorded data. They do not register a victim, reserve stock, change inventory, approve aid, or start a rescue. A person confirms those steps on the other screens.
@@ -30,4 +32,4 @@ npm test
 npm run build
 ```
 
-`npm test` checks the password policy, forgot-password email checks, reset-password form checks, the victim-location payload, map place and address text, and API error text. `npm run build` typechecks the application and writes `dist`.
+`npm test` checks the password policy, forgot-password email checks, reset-password form checks, the victim-location payload, map place and address text, API error text, and the PayHere checkout field list. `npm run build` typechecks the application and writes `dist`.

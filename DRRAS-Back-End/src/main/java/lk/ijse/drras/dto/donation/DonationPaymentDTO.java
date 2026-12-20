@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.*;
 import lk.ijse.drras.enums.donation.CurrencyType;
 import lk.ijse.drras.enums.donation.PaymentMethod;
+import lk.ijse.drras.enums.donation.PaymentStatus;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,6 +23,10 @@ public class DonationPaymentDTO {
 
     @NotNull(message = "Payment method is required")
     private PaymentMethod paymentMethod;
+
+    private PaymentStatus status;
+
+    private String gatewayPaymentId;
 
     @NotBlank(message = "Transaction reference is required")
     @Size(max = 100)

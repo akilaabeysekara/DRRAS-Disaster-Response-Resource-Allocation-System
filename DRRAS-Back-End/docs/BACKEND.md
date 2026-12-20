@@ -35,6 +35,9 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. STARTTLS is required when it is enabled. |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | Sender address and display name. The address defaults to `MAIL_USERNAME`, not to the Brevo login. The display name defaults to `DRRAS`. |
 | `FRONTEND_BASE_URL` | Public site origin used in password-reset links. Development default is `http://localhost:5173`. |
+| `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` | PayHere sandbox credentials. Both empty keeps card checkout off. Never commit the secret. |
+| `PAYHERE_SANDBOX`, `PAYHERE_LIVE_ENABLED`, `PAYHERE_CHECKOUT_URL` | Sandbox is the default (`true` / `false` / `https://sandbox.payhere.lk/pay/checkout`). Live also requires `PAYHERE_LIVE_ENABLED=true` and `https://www.payhere.lk/pay/checkout`. |
+| `PAYHERE_NOTIFY_URL`, `PAYHERE_RETURN_URL`, `PAYHERE_CANCEL_URL` | Public HTTPS callback URLs. Required once a merchant id is set. PayHere cannot call localhost. |
 | `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 12 to 100 characters with a letter and a digit. |
 | `CORS_ALLOWED_ORIGINS` | Required on the `prod` profile. Explicit `http` or `https` origins, comma-separated. No wildcard. |
 
@@ -60,6 +63,7 @@ Flyway applies `src/main/resources/db/migration`. Hibernate uses `ddl-auto=valid
 | 12 | `V12__donor_account_and_card_payment.sql` | Donor account link and card brand |
 | 13 | `V13__team_package_assignment.sql` | Aid package carried by a response team |
 | 14 | `V14__password_reset_token.sql` | Hashed, single-use password reset tokens |
+| 15 | `V15__payhere_payment_status.sql` | Payment status and PayHere payment id |
 
 `DrrasSchemaMigrate` is the production migration command. `DrrasDatabaseMigrate` only rehearses the historical V2 migration on local `drras_db`.
 
@@ -71,8 +75,8 @@ Successful JSON responses use `status`, `message`, and `data`. List endpoints re
 
 | Caller | Access |
 |---|---|
-| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, `POST /api/v1/chat/message`, `POST /api/v1/ai/chat`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, donations, and weather. Health probes are also public. |
-| Signed-in user | Logout, create a donor or donation, and `POST /api/v1/decision-support/assist`. |
+| Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, `POST /api/v1/chat/message`, `POST /api/v1/ai/chat`, `POST /api/v1/donation-payments/payhere/notify`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, and weather. Health probes are also public. |
+| Signed-in user | Logout, create a donor, start a card checkout, read that donor's card payment status, and `POST /api/v1/decision-support/assist`. |
 | `ADMIN` or `OFFICER` | Operational reads and writes, including `/api/v1/geo-map/**` and the decision-support reads. |
 | `ADMIN` | `/api/v1/users/**`, every `DELETE`, and donation-payment writes. |
 | Anyone else | Denied. |
@@ -120,7 +124,9 @@ Local testing without SMTP: leave `MAIL_HOST` empty, leave `BREVO_SMTP_USERNAME`
 
 Automated tests mock `JavaMailSender`. They do not contact Brevo. A live SMTP check is a separate manual login against `smtp-relay.brevo.com:587` and must not print the key.
 
-Startup does not apply `V14__password_reset_token.sql`. An existing database must have that file applied before the next start, or startup stops on the pending migration. The Compose migrate service applies it. `DrrasSchemaMigrate` does not target the local development database.
+Startup does not apply `V14__password_reset_token.sql` or `V15__payhere_payment_status.sql`. An existing database must have those files applied before the next start, or startup stops on the pending migration. The Compose migrate service applies them. `DrrasSchemaMigrate` does not target the local development database.
+
+Card checkout is documented in [PAYHERE.md](PAYHERE.md).
 
 ## Testing
 

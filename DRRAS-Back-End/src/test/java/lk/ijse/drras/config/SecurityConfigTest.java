@@ -169,6 +169,8 @@ class SecurityConfigTest {
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/donors/me", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/donation-payments/card", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/donation-payments/card/ORDER1", Access.AUTHENTICATED));
+        list.add(new Endpoint(HttpMethod.POST, "/api/v1/donation-payments/payhere/notify", Access.EVERYONE));
         crud(list, "/api/v1/donors",           Access.STAFF, Access.AUTHENTICATED, Access.STAFF);
         crud(list, "/api/v1/victim-requests",  Access.STAFF, Access.EVERYONE, Access.STAFF);
         crud(list, "/api/v1/donation-payments", Access.STAFF, Access.ADMIN, Access.ADMIN);

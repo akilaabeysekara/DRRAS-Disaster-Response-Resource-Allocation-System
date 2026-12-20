@@ -7,6 +7,7 @@ import lk.ijse.drras.enums.donation.CurrencyType;
 import lk.ijse.drras.enums.donation.DonationStatus;
 import lk.ijse.drras.enums.donation.DonationType;
 import lk.ijse.drras.enums.donation.PaymentMethod;
+import lk.ijse.drras.enums.donation.PaymentStatus;
 import lk.ijse.drras.service.mail.EmailMessage;
 import lk.ijse.drras.service.mail.EmailService;
 import org.junit.jupiter.api.Test;
@@ -39,9 +40,10 @@ class DonationReceiptMailerTest {
         assertThat(message.subject()).isEqualTo("DRRAS donation receipt CARD-4444-abc");
         assertThat(message.text())
                 .contains("Akila Donor")
-                .contains("1500.0 LKR")
+                .contains("1500.00 LKR")
                 .contains("Mastercard ending 4444")
                 .contains("CARD-4444-abc")
+                .contains("An officer confirms the payment before it is treated as received.")
                 .doesNotContain("5555555555554444");
         assertThat(message.html()).isNull();
     }
@@ -52,6 +54,27 @@ class DonationReceiptMailerTest {
 
         assertThat(mailer.send(payment())).isNull();
         verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void confirmedCardReceiptNamesPayHereAndKeepsTheCardMasked() {
+        when(emailService.isConfigured()).thenReturn(true);
+        when(emailService.send(any(EmailMessage.class))).thenReturn(true);
+        DonationPayment payment = payment();
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.getDonation().setStatus(DonationStatus.VERIFIED);
+
+        mailer.send(payment);
+
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
+        verify(emailService).send(sent.capture());
+        assertThat(sent.getValue().text())
+                .contains("PayHere confirmed this card payment")
+                .contains("Mastercard ending 4444")
+                .contains("VERIFIED")
+                .doesNotContain("An officer confirms the payment")
+                .doesNotContain("5555555555554444")
+                .doesNotContain("payhere-merchant-secret");
     }
 
     @Test

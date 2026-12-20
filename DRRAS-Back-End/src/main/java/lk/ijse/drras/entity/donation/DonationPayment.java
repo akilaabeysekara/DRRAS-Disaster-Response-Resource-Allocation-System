@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lk.ijse.drras.enums.donation.CurrencyType;
 import lk.ijse.drras.enums.donation.PaymentMethod;
+import lk.ijse.drras.enums.donation.PaymentStatus;
 import lombok.Getter;
 import lombok.Setter;
 import java.util.UUID;
@@ -37,9 +38,20 @@ public class DonationPayment extends BaseEntity {
     @Column(nullable = false, length = 20)
     private PaymentMethod paymentMethod;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false, length = 20)
+    private PaymentStatus status;
+
     @NotBlank
     @Column(nullable = false, unique = true, length = 100)
     private String transactionReference;
+
+    @Column(name = "gateway_payment_id", unique = true, length = 100)
+    private String gatewayPaymentId;
+
+    @Column(name = "gateway_status_code", length = 8)
+    private String gatewayStatusCode;
 
     @Column(length = 20)
     private String cardBrand;

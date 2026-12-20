@@ -6,6 +6,7 @@ import lk.ijse.drras.dto.inventory.InventoryDTO;
 import lk.ijse.drras.entity.donation.Donation;
 import lk.ijse.drras.entity.donation.DonationEvent;
 import lk.ijse.drras.entity.donation.DonationItem;
+import lk.ijse.drras.entity.donation.DonationPayment;
 import lk.ijse.drras.entity.donation.Donor;
 import lk.ijse.drras.entity.inventory.Inventory;
 import lk.ijse.drras.enums.donation.DonationEventType;
@@ -170,8 +171,14 @@ public class DonationServiceImpl implements DonationService {
         if (donationItemRepository.existsByDonation_Id(donation.getId())) {
             throw new CustomException("A monetary donation cannot include physical items");
         }
-        if (donationPaymentRepository.findByDonation_Id(donation.getId()).isEmpty()) {
+        List<DonationPayment> payments = donationPaymentRepository.findByDonation_Id(donation.getId());
+        if (payments.isEmpty()) {
             throw new CustomException("A monetary donation needs a payment before it can be verified");
+        }
+        boolean received = payments.stream()
+                .anyMatch(payment -> payment.getStatus() != null && payment.getStatus().countsAsReceivedFunds());
+        if (!received) {
+            throw new CustomException("A monetary donation needs a received payment before it can be verified");
         }
     }
 

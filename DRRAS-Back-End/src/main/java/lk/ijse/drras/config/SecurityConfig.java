@@ -131,9 +131,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/victim-requests").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/weather-data/current").permitAll()
 
-                        //A signed-in donor pays by card. This must stay ahead of the administrator payment rule.
+                        //A signed-in donor starts card checkout. PayHere notifies one public URL.
+                        //The checksum authorizes that notification. No other payment route is public.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/donation-payments/payhere/notify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/donation-payments/card").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donation-payments/card/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donors/me").authenticated()
 
                         //ADMIN only

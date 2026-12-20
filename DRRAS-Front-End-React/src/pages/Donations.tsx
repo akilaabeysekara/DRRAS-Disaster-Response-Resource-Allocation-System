@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { AcceptedCardRow, detectCardBrand, type AcceptedCard } from "../components/donations/CardMarks";
+import CardCheckout from "../components/donations/CardCheckout";
 import DonationDesk from "../components/donations/DonationDesk";
 import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { useAuth } from "../context/AuthContext";
@@ -16,26 +16,6 @@ type PackageChoice = { id: string; name: string; type: string };
 type RequestChoice = { id: string; emergencyType: string; status: string; contactName?: string; numberOfPeople?: number };
 type PersonChoice = { id: string; name?: string; phone?: string };
 type Distribution = { id: string; status: string; packageCount: number; victimRequestId: string; aidPackageId: string };
-type CardReceipt = {
-  donationId: string;
-  amount: number;
-  currency: string;
-  cardBrand: string;
-  cardLast4: string;
-  transactionReference: string;
-  status?: string;
-  receiptEmail?: string;
-};
-
-const emptyCard = {
-  amount: "",
-  currency: "LKR",
-  cardholderName: "",
-  cardNumber: "",
-  expiryMonth: "",
-  expiryYear: "",
-  cvv: "",
-};
 
 const donationTabs = ["records", "distribution", "verify", "items", "payments"] as const;
 
@@ -48,18 +28,12 @@ export default function Donations() {
   const donors = useQuery<Donor[]>(staff ? "/api/v1/donors" : null);
   const packages = useQuery<PackageChoice[]>(staff ? "/api/v1/aid-packages" : null);
   const helpRequests = useQuery<RequestChoice[]>(staff ? "/api/v1/victim-requests" : null);
-  const acceptedCards = useQuery<AcceptedCard[]>("/api/v1/donation-payments/accepted-cards");
   const distributions = useQuery<Distribution[]>(staff ? "/api/v1/aid-distributions" : null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [profile, setProfile] = useState<Donor | null>(null);
   const [profileLoading, setProfileLoading] = useState(publicAccount);
-  const [card, setCard] = useState(emptyCard);
-  const cardWarning = detectCardBrand(card.cardNumber) == null && card.cardNumber.replace(/\D/g, "").length >= 4
-    ? "This card is not accepted. Use one of the cards shown above."
-    : "";
-  useAnnounce(error || cardWarning, message);
-  const [receipt, setReceipt] = useState<CardReceipt | null>(null);
+  useAnnounce(error, message);
   const [goodsDonorId, setGoodsDonorId] = useState("");
   const [aid, setAid] = useState({ aidPackageId: "", victimRequestId: "", packageCount: "1", householdId: "", personId: "" });
   const [requestPeople, setRequestPeople] = useState<PersonChoice[]>([]);
@@ -140,29 +114,6 @@ export default function Donations() {
     });
   }
 
-  async function donateByCard(event: FormEvent) {
-    event.preventDefault();
-    await run(async () => {
-      const created = await api<CardReceipt>("/api/v1/donation-payments/card", {
-        method: "POST",
-        body: JSON.stringify({
-          amount: Number(card.amount),
-          currency: card.currency,
-          cardholderName: card.cardholderName,
-          cardNumber: card.cardNumber,
-          expiryMonth: Number(card.expiryMonth),
-          expiryYear: Number(card.expiryYear),
-          cvv: card.cvv,
-        }),
-      });
-      setCard(emptyCard);
-      setReceipt(created);
-      setMessage(created.receiptEmail
-        ? `Card payment accepted. A receipt was sent to ${created.receiptEmail}. Reference ${created.transactionReference}.`
-        : `Card payment accepted. Reference ${created.transactionReference}. A receipt email could not be sent.`);
-    });
-  }
-
   async function createAid(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -219,56 +170,7 @@ export default function Donations() {
               <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
                 This account donates as {profile.name} ({profile.email}). Pay by card on this page. It does not list donation records, and it does not accept goods. Officers record physical gifts when they receive them.
               </p>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-300">
-                <p className="font-medium text-slate-800 dark:text-slate-100">What this payment keeps</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  <li>The account name, email, and phone number.</li>
-                  <li>The amount, currency, card brand, last four digits, and a payment reference.</li>
-                  <li>The full card number and security code are used to authorize the payment and are not stored.</li>
-                  <li>Officers and administrators can see the payment. It stays pending until an officer confirms it.</li>
-                  <li>A receipt is emailed to {profile.email}. It contains the amount, brand, last four digits, and reference.</li>
-                </ul>
-                <p className="mt-2">
-                  Read the <Link className="font-medium text-sky-700 underline-offset-2 hover:underline dark:text-sky-300" to="/privacy">Privacy Policy</Link>. A card number ending in 0002 is declined.
-                </p>
-              </div>
-              <AcceptedCardRow cards={acceptedCards.data ?? []} active={detectCardBrand(card.cardNumber)} />
-              {detectCardBrand(card.cardNumber) == null && card.cardNumber.replace(/\D/g, "").length >= 4 && (
-                <p className="text-sm text-red-600">This card is not accepted. Use one of the cards shown above.</p>
-              )}
-              <form onSubmit={donateByCard} className="grid gap-3 md:grid-cols-2" autoComplete="on">
-                <Field label="Amount">
-                  <input className={inputClass} type="number" min={1} step="0.01" value={card.amount} required onChange={(event) => setCard({ ...card, amount: event.target.value })} />
-                </Field>
-                <Field label="Currency">
-                  <select className={inputClass} value={card.currency} onChange={(event) => setCard({ ...card, currency: event.target.value })}>
-                    <option>LKR</option>
-                    <option>USD</option>
-                  </select>
-                </Field>
-                <Field label="Cardholder name">
-                  <input className={inputClass} autoComplete="cc-name" value={card.cardholderName} required onChange={(event) => setCard({ ...card, cardholderName: event.target.value })} />
-                </Field>
-                <Field label="Card number">
-                  <input className={inputClass} inputMode="numeric" autoComplete="cc-number" value={card.cardNumber} required onChange={(event) => setCard({ ...card, cardNumber: event.target.value })} />
-                </Field>
-                <Field label="Expiry month">
-                  <input className={inputClass} inputMode="numeric" autoComplete="cc-exp-month" placeholder="MM" min={1} max={12} value={card.expiryMonth} required onChange={(event) => setCard({ ...card, expiryMonth: event.target.value })} />
-                </Field>
-                <Field label="Expiry year">
-                  <input className={inputClass} inputMode="numeric" autoComplete="cc-exp-year" placeholder="YYYY" value={card.expiryYear} required onChange={(event) => setCard({ ...card, expiryYear: event.target.value })} />
-                </Field>
-                <Field label="Security code">
-                  <input className={inputClass} inputMode="numeric" autoComplete="cc-csc" value={card.cvv} required onChange={(event) => setCard({ ...card, cvv: event.target.value })} />
-                </Field>
-                <button className={`${buttonClass} self-end`} type="submit">Pay by card</button>
-              </form>
-              {receipt && (
-                <p className="text-sm text-slate-700 dark:text-slate-200">
-                  {receipt.cardBrand} ending {receipt.cardLast4} · {receipt.amount} {receipt.currency} · {receipt.transactionReference}. Status {receipt.status ?? "PENDING"}.
-                  {receipt.receiptEmail ? ` Receipt sent to ${receipt.receiptEmail}.` : " Receipt email was not sent."}
-                </p>
-              )}
+              <CardCheckout profile={profile} />
             </>
           )}
         </Panel>

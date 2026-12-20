@@ -1,9 +1,14 @@
 package lk.ijse.drras.repository.donation;
 
 import lk.ijse.drras.entity.donation.DonationPayment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -16,4 +21,12 @@ public interface DonationPaymentRepository extends JpaRepository<DonationPayment
     boolean existsByTransactionReference(String transactionReference);
 
     boolean existsByTransactionReferenceAndIdNot(String transactionReference, UUID id);
+
+    Optional<DonationPayment> findByTransactionReference(String transactionReference);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select payment from DonationPayment payment where payment.transactionReference = :reference")
+    Optional<DonationPayment> findByTransactionReferenceForUpdate(@Param("reference") String reference);
+
+    boolean existsByGatewayPaymentIdAndIdNot(String gatewayPaymentId, UUID id);
 }

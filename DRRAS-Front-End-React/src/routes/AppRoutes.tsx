@@ -11,6 +11,7 @@ import AlertsPage from "../pages/AlertsPage";
 import DamagePage from "../pages/DamagePage";
 import Dashboard from "../pages/Dashboard";
 import DecisionSupport from "../pages/DecisionSupport";
+import DonationPaymentResult from "../pages/DonationPaymentResult";
 import Donations from "../pages/Donations";
 import Login from "../pages/Login";
 import ForgotPassword from "../pages/ForgotPassword";
@@ -53,6 +54,8 @@ function AppRoutes() {
             <Route path="/weather" element={<WeatherPage />} />
             <Route path="/damage" element={<RequireAccess access="staff"><DamagePage /></RequireAccess>} />
             <Route path="/donations" element={<Donations />} />
+            <Route path="/donations/payment/return" element={<DonationPaymentResult />} />
+            <Route path="/donations/payment/cancel" element={<DonationPaymentResult />} />
             <Route path="/map" element={<MapPage />} />
             <Route path="/resources" element={<RequireAccess access="staff"><Resources /></RequireAccess>} />
             <Route path="/aid" element={<RequireAccess access="staff"><AidPage /></RequireAccess>} />

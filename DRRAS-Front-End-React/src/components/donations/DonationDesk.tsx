@@ -10,7 +10,7 @@ import { useQuery } from "../../lib/useQuery";
 
 type Donation = { id: string; type: string; status?: string };
 type Item = { id: string; quantity: number; donationId: string; resourceId: string };
-type Payment = { id: string; amount: number; currency: string; paymentMethod: string; donationId: string; cardBrand?: string; cardLast4?: string };
+type Payment = { id: string; amount: number; currency: string; paymentMethod: string; donationId: string; cardBrand?: string; cardLast4?: string; status?: string };
 type Resource = { id: string; name: string };
 type EventRow = { id: string; eventType: string; message?: string; createdAt?: string };
 
@@ -167,7 +167,7 @@ export default function DonationDesk({
           {payments.error && <p className="text-sm text-red-600">{payments.error}</p>}
           <RecordList rows={rowsOf(payments.data).map((row) => ({
             id: row.id,
-            title: `${row.amount} ${row.currency} · ${row.paymentMethod}`,
+            title: `${row.amount} ${row.currency} · ${row.paymentMethod}${row.status ? ` · ${row.status}` : ""}`,
             detail: [row.cardBrand, row.cardLast4 ? `ending ${row.cardLast4}` : null, row.donationId].filter(Boolean).join(" · "),
           }))} />
           {rowsOf(payments.data).length === 0 && !payments.loading && !payments.error && (
