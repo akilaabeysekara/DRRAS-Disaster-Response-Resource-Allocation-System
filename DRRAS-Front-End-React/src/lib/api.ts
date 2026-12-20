@@ -56,6 +56,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
+  // Free ngrok URLs otherwise return an HTML warning page to browser requests.
+  if (apiBaseUrl().includes("ngrok")) {
+    headers.set("ngrok-skip-browser-warning", "true");
+  }
 
   let response: Response;
   try {
