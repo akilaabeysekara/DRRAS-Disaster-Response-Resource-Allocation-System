@@ -33,6 +33,18 @@ DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
 DRRAS_ADMIN_BOOTSTRAP_EMAIL=admin@your-domain.example
 DRRAS_ADMIN_BOOTSTRAP_PHONE=0712345678
 DRRAS_ADMIN_BOOTSTRAP_PASSWORD=replace-with-12-or-more-characters-including-a-letter-and-a-digit
+
+# Optional PayHere sandbox. Leave the merchant values empty to keep card checkout off.
+# Live mode is PAYHERE_SANDBOX=false, PAYHERE_LIVE_ENABLED=true, and the live checkout URL.
+# See docs/PAYHERE.md. Do not put the merchant secret in the frontend build.
+PAYHERE_MERCHANT_ID=
+PAYHERE_MERCHANT_SECRET=
+PAYHERE_SANDBOX=true
+PAYHERE_LIVE_ENABLED=false
+PAYHERE_CHECKOUT_URL=https://sandbox.payhere.lk/pay/checkout
+PAYHERE_NOTIFY_URL=
+PAYHERE_RETURN_URL=
+PAYHERE_CANCEL_URL=
 ```
 
 `DRRAS_JWT_SECRET` can be generated with `openssl rand -base64 64`. Changing it invalidates every issued token.
@@ -50,6 +62,7 @@ The Compose file maps those values into the application environment:
 | `BREVO_SMTP_USERNAME`, `BREVO_SMTP_KEY` | Brevo SMTP login and key. Passed through with the same names. When both are set and `DRRAS_MAIL_HOST` is empty, the API uses `smtp-relay.brevo.com`. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` | Generic SMTP fallback, mapped from `DRRAS_MAIL_*`. Empty host and empty Brevo credentials still start the API. Password reset then returns the same temporary-unavailable message for every address. |
 | `FRONTEND_BASE_URL` | Public site origin for reset links. Compose defaults to `http://127.0.0.1:4173`. |
+| `PAYHERE_*` | Optional card checkout. Empty merchant id leaves it off. Sandbox is the default. See [PAYHERE.md](PAYHERE.md). |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
 
 The production profile logs at INFO. SQL statements, bind values, and security debug logs are off. Actuator exposes health only. Stack traces are not included in error responses.
@@ -181,7 +194,17 @@ The optional file `docker-compose.tls.yml` publishes ports 80 and 443 and termin
 docker compose --env-file .env.prod -f docker-compose.yml -f docker-compose.tls.yml up -d --build
 ```
 
-The proxy sends `Strict-Transport-Security`. While it is in front of the API, rate limits see the proxy's address because forwarded headers stay disabled. Leave this file out until the certificates exist.
+The proxy sends `Strict-Transport-Security`. `/api/` is forwarded to the API, including `POST /api/v1/donation-payments/payhere/notify`. Every other path is forwarded to the frontend container. That container serves the React application and falls back to `index.html`, so `/donations/payment/return` and `/donations/payment/cancel` stay client routes. Rate limits see the proxy's address because forwarded headers stay disabled. Leave this file out until the certificates exist.
+
+For `https://akilaabeysekara.com`, build and start with the same origin on the API and the site. Do not point PayHere at a subdomain.
+
+```properties
+DRRAS_PUBLIC_API_URL=https://akilaabeysekara.com
+DRRAS_CORS_ALLOWED_ORIGINS=https://akilaabeysekara.com
+DRRAS_FRONTEND_BASE_URL=https://akilaabeysekara.com
+```
+
+`DRRAS_PUBLIC_API_URL` is baked into the frontend image at build time. The local Compose default remains `http://127.0.0.1:8080` when that variable is empty, because the site on port 4173 is a different origin from the API on port 8080.
 
 `./scripts/check-readiness.sh` exits 0 when `GET /actuator/health/readiness` succeeds. Point a timer the operator already runs at that script. This deployment does not open a paging account or send notifications.
 
@@ -192,12 +215,16 @@ Containers start with `no-new-privileges`. MySQL disables `LOCAL INFILE` and hos
 Build the React application with the API origin the browser will call:
 
 ```bash
-VITE_API_BASE_URL=https://api.example.com npm run build
+VITE_API_BASE_URL=https://akilaabeysekara.com npm run build
 ```
 
 Serve the `dist` directory as a static site. Set `DRRAS_CORS_ALLOWED_ORIGINS` to that site's exact origin before the API starts. A wildcard is refused.
 
-On this machine the API is http://127.0.0.1:8080. The production build was made with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by the container `drras-frontend` at http://127.0.0.1:4173. CORS allows `http://127.0.0.1:4173` and `http://localhost:4173`. The administrator, officer, and public sign-in values are in the gitignored file `.env.accounts`. The bootstrap password is no longer in the API process. TLS is not enabled: `deploy/certs/` has no certificate files. A domain deployment needs those files, a matching API origin, and a matching CORS origin.
+On this machine the API is http://127.0.0.1:8080. The frontend image was built with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by `drras-frontend` at http://127.0.0.1:4173. The running API allows `http://127.0.0.1:4173` and `http://localhost:4173` through a shell override. `.env.prod` itself keeps `https://akilaabeysekara.com` for the public origin. Recreating the stack from `.env.prod` alone points the site at that host.
+
+The volume `drras_mysql_data` was created empty, migrations 1 through 15 succeeded, and `scripts/seed-realistic-data.sql` was applied to the Compose database only. The production administrator can sign in. The four `DRRAS_ADMIN_BOOTSTRAP_*` values were then removed from `.env.prod`, and the API container was recreated. Those variables are empty in the API process. A restart of MySQL and the API kept the volume, the Flyway history, and the administrator. The host MySQL service was not used.
+
+TLS is not enabled: `deploy/certs/` has no certificate files. DigitalOcean is not provisioned from this machine, and `akilaabeysekara.com` still resolves to Namecheap parking. PayHere sandbox remains enabled and live mode remains off. A real sandbox payment needs the public HTTPS notify URL on `akilaabeysekara.com`. Do not point PayHere at `drras.akilaabeysekara.com`.
 
 Public registration, password reset, and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change, including a completed reset, increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
 

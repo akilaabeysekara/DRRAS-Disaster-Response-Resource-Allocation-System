@@ -21,8 +21,21 @@ Production runs in Docker Compose as MySQL, a one-shot migration command, and th
 | Backend setup, API, schema, tests, development environment | [DRRAS-Back-End/docs/BACKEND.md](DRRAS-Back-End/docs/BACKEND.md) |
 | Frontend setup and screens | [DRRAS-Front-End-React/README.md](DRRAS-Front-End-React/README.md) |
 | Production deployment, production environment, backup and recovery | [DRRAS-Back-End/docs/PRODUCTION.md](DRRAS-Back-End/docs/PRODUCTION.md) |
+| PayHere sandbox card checkout | [DRRAS-Back-End/docs/PAYHERE.md](DRRAS-Back-End/docs/PAYHERE.md) |
 | Historical backend checklist | [DRRAS-Back-End/docs/DEVELOPMENT_CHECKLIST.md](DRRAS-Back-End/docs/DEVELOPMENT_CHECKLIST.md) |
 
 ## Current local deployment
 
-On this machine the API is http://127.0.0.1:8080 and the frontend is http://127.0.0.1:4173. Sign-in details are in the gitignored file `DRRAS-Back-End/.env.accounts`. Secrets are not in Git. HTTPS is not configured because `deploy/certs/` has no certificate files.
+The Docker stack is running on this machine. The API is http://127.0.0.1:8080 and the frontend is http://127.0.0.1:4173. That local process uses a shell override so the browser origin is allowed and the frontend calls the local API. `.env.prod` itself still names `https://akilaabeysekara.com`. Recreating the stack from `.env.prod` alone switches the site to that public origin. MySQL data is the named volume `drras_mysql_data`. Flyway versions 1 through 15 are applied. The realistic seed is loaded, and the production administrator was created and then the four bootstrap variables were removed from `.env.prod`. Sign-in details for the demonstration officer and public accounts are in `DRRAS-Back-End/scripts/seed-realistic-data.sql`. Secrets are not in Git. The host MySQL service is separate and was not changed.
+
+HTTPS is not configured on this machine because `deploy/certs/` has no certificate files. Public hosting is not finished. PayHere sandbox stays on, and live payments stay off.
+
+## Remaining actions before the public site
+
+PayHere approved `https://akilaabeysekara.com` and rejected `drras.akilaabeysekara.com`. The production origin in `.env.prod` is therefore the apex host. `www.akilaabeysekara.com` currently points at the existing portfolio and should be left as it is. The apex record currently points at Namecheap parking, and `drras.akilaabeysekara.com` has no DNS record.
+
+1. Create a DigitalOcean droplet and provide SSH access. This machine has no DigitalOcean login.
+2. Point the Namecheap A record for `akilaabeysekara.com` at that droplet. Leave `www` and `mail.drras` unchanged.
+3. On the droplet, start the Compose stack with `.env.prod` and issue TLS certificates into `deploy/certs/`.
+4. Complete one PayHere sandbox card payment on the public HTTPS site, including the notification and the Brevo receipt.
+5. Live PayHere stays off until that sandbox payment succeeds and you explicitly approve live mode.
