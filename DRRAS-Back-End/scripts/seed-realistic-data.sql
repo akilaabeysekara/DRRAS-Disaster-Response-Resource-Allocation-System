@@ -3,10 +3,12 @@
 -- Safe to run again: it deletes only these seed ids, then inserts them.
 -- flyway_schema_history is not touched.
 --
--- Extra sign-in accounts (the existing prod_admin, prod_officer, and prod_public accounts stay):
+-- Demonstration sign-in accounts. This file does not create an administrator.
+-- The production administrator comes from ProdAdminBootstrap and uses a different id.
+-- Deletes below match only these seed ids, so that administrator row is left in place.
 --   kasun.silva        OFFICER   kasun.silva@drras.lk
 --   malini.fernando    OFFICER   malini.fernando@drras.lk
---   ruwan.dias         ADMIN     ruwan.dias@drras.lk
+--   ruwan.dias         OFFICER   ruwan.dias@drras.lk
 --   nadeesha.perera    PUBLIC    nadeesha.perera@drras.lk
 --   ahamed.nishan      PUBLIC    ahamed.nishan@drras.lk
 -- Password for all five: DrrasDemo2026
@@ -282,7 +284,7 @@ INSERT INTO geo_location (id, created_at, updated_at, address, district, provinc
 INSERT INTO users (id, created_at, updated_at, active, email, password, phone, role, username, token_version) VALUES
 (@u1, '2026-11-20 03:00:00.000000', '2026-11-20 03:00:00.000000', 1, 'kasun.silva@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102201', 'OFFICER', 'kasun.silva', 0),
 (@u2, '2026-11-20 03:05:00.000000', '2026-11-20 03:05:00.000000', 1, 'malini.fernando@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102202', 'OFFICER', 'malini.fernando', 0),
-(@u3, '2026-11-20 03:10:00.000000', '2026-11-20 03:10:00.000000', 1, 'ruwan.dias@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102203', 'ADMIN', 'ruwan.dias', 0),
+(@u3, '2026-11-20 03:10:00.000000', '2026-11-20 03:10:00.000000', 1, 'ruwan.dias@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102203', 'OFFICER', 'ruwan.dias', 0),
 (@u4, '2026-11-20 03:15:00.000000', '2026-11-20 03:15:00.000000', 1, 'nadeesha.perera@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102204', 'PUBLIC', 'nadeesha.perera', 0),
 (@u5, '2026-11-20 03:20:00.000000', '2026-11-20 03:20:00.000000', 1, 'ahamed.nishan@drras.lk', '$2b$10$xTWf1wZTzFUIaaeRRKIZ4ebDk..sLvF3wX3mPKd9FYj6vjBgHXPfa', '0773102205', 'PUBLIC', 'ahamed.nishan', 0);
 
