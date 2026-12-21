@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
 import RequestTools from "../components/requests/RequestTools";
 import RequestTeamAssign from "../components/requests/RequestTeamAssign";
@@ -11,6 +11,7 @@ import { isAdmin, isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useQuery } from "../lib/useQuery";
 import { districts, placeFromPoint, provinces } from "../lib/districts";
+import { readCurrentDeviceLocation } from "../lib/deviceLocation";
 import { lookupMapAddress } from "../lib/mapAddress";
 import { victimLocationBody, type LocationSource } from "../lib/victimLocation";
 
@@ -53,6 +54,7 @@ export default function VictimRequest() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [selected, setSelected] = useState<{ latitude: number; longitude: number } | null>(null);
   const [form, setForm] = useState({
     emergencyType: "FLOOD",
@@ -73,6 +75,13 @@ export default function VictimRequest() {
   useAnnounce(error || disasters.error, notice.startsWith("Reading ") ? "" : notice);
 
   const addressRequest = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const applyPoint = useCallback((latitude: number, longitude: number, source: LocationSource) => {
     const requestId = addressRequest.current + 1;
@@ -121,14 +130,17 @@ export default function VictimRequest() {
 
   async function useDeviceGps() {
     setError("");
-    if (!navigator.geolocation) {
-      setError("This browser does not provide device GPS.");
+    setLocating(true);
+    const fix = await readCurrentDeviceLocation();
+    if (!mounted.current) {
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (position) => applyPoint(position.coords.latitude, position.coords.longitude, "DEVICE_GPS"),
-      () => setError("Device GPS was not available. Select the location on the map."),
-    );
+    setLocating(false);
+    if (!fix.ok) {
+      setError(fix.message);
+      return;
+    }
+    applyPoint(fix.latitude, fix.longitude, "DEVICE_GPS");
   }
 
   async function onSubmit(event: FormEvent) {
@@ -331,9 +343,15 @@ export default function VictimRequest() {
           </Field>
           <div className="md:col-span-2 space-y-3">
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={buttonClass} onClick={useDeviceGps}>Use device GPS</button>
+              <button type="button" className={buttonClass} disabled={locating} onClick={useDeviceGps}>
+                {locating ? "Finding location…" : "Use device GPS"}
+              </button>
               <span className="self-center text-xs text-slate-500">
-                {selected ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)} (${form.source || "not chosen"})` : "No point selected"}
+                {locating
+                  ? "Waiting for the browser location prompt. The map stays available."
+                  : selected
+                    ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)} (${form.source || "not chosen"})`
+                    : "No point selected. You can choose one on the map."}
               </span>
             </div>
             <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
