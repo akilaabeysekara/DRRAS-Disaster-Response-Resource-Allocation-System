@@ -45,7 +45,7 @@ function Footer() {
           <section className="max-w-md">
             <div className="flex items-center gap-3">
               <span role="img" aria-label="DRRAS">
-                <BrandMark className="h-14 w-12" />
+                <BrandMark className="h-14 w-14" />
               </span>
               <div>
                 <p className="text-2xl font-bold tracking-wide text-white">DRRAS</p>

@@ -124,7 +124,7 @@ export default function MapPage() {
     return next;
   }, [victims.data, zones.data, disasters.data, shelters.data, weather.data]);
 
-  const visibleLayers = staff ? layers : publicLayers;
+  const visibleLayers = staff ? layers : publicLayers.filter((layer) => layer !== "weather");
   const queries = staff
     ? [victims, zones, disasters, shelters, weather]
     : [zones, disasters, shelters, weather];
@@ -152,18 +152,22 @@ export default function MapPage() {
             </label>
           ))}
         </div>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Field label="Latitude">
-            <input className={inputClass} value={latitude} onChange={(event) => setLatitude(event.target.value)} />
-          </Field>
-          <Field label="Longitude">
-            <input className={inputClass} value={longitude} onChange={(event) => setLongitude(event.target.value)} />
-          </Field>
-          <Field label="Radius km">
-            <input className={inputClass} value={radiusKm} onChange={(event) => setRadiusKm(event.target.value)} />
-          </Field>
-        </div>
-        <p className="text-xs text-slate-500">Leave the radius blank to load Sri Lanka. A radius limits the layers to that area.</p>
+        {staff && (
+          <>
+            <div className="grid gap-3 md:grid-cols-3">
+              <Field label="Latitude">
+                <input className={inputClass} value={latitude} onChange={(event) => setLatitude(event.target.value)} />
+              </Field>
+              <Field label="Longitude">
+                <input className={inputClass} value={longitude} onChange={(event) => setLongitude(event.target.value)} />
+              </Field>
+              <Field label="Radius km">
+                <input className={inputClass} value={radiusKm} onChange={(event) => setRadiusKm(event.target.value)} />
+              </Field>
+            </div>
+            <p className="text-xs text-slate-500">Leave the radius blank to load Sri Lanka. A radius limits the layers to that area.</p>
+          </>
+        )}
         {loading && <p className="text-sm text-slate-500">Loading map layers…</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {!loading && !error && markers.length === 0 && (
