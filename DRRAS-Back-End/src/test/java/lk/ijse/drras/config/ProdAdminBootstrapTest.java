@@ -78,7 +78,7 @@ class ProdAdminBootstrapTest {
 
         List<String> messages = capture(() -> assertThatThrownBy(() -> bootstrap(environment).run(null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("12 to 100 characters")
+                .hasMessageContaining("6 to 100 characters")
                 .hasMessageNotContaining("12345678901"));
 
         verify(userService, never()).createUser(any());

@@ -72,10 +72,11 @@ describe("enum labels", () => {
 describe("password policy", () => {
   it("accepts a mixed password in range", () => {
     expect(passwordAccepted("shelter-map-19")).toBe(true);
+    expect(passwordAccepted("short1")).toBe(true);
   });
 
   it("rejects short and single-class passwords", () => {
-    expect(passwordAccepted("short1")).toBe(false);
+    expect(passwordAccepted("ab12")).toBe(false);
     expect(passwordAccepted("letters-only-here")).toBe(false);
     expect(passwordAccepted("123456789012")).toBe(false);
   });

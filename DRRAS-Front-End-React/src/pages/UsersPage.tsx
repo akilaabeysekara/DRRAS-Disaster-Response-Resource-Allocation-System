@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
 import { api } from "../lib/api";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { PASSWORD_POLICY, passwordAccepted } from "../lib/passwordPolicy";
 import { rowsOf } from "../lib/records";
 import { useSectionTab } from "../lib/sectionTab";
@@ -29,7 +30,7 @@ export default function UsersPage() {
 
   async function createUser(event: FormEvent) {
     event.preventDefault();
-    if (!editingUserId && !passwordAccepted(form.password)) {
+    if ((!editingUserId || form.password) && !passwordAccepted(form.password)) {
       await feedback.run(async () => {
         throw new Error(PASSWORD_POLICY);
       });
@@ -148,7 +149,7 @@ export default function UsersPage() {
         <form onSubmit={createUser} className="grid gap-3 md:grid-cols-2">
           <Field label="Username"><input className={inputClass} value={form.username} required pattern="[A-Za-z0-9_]{3,50}" onChange={(event) => setForm({ ...form, username: event.target.value })} /></Field>
           <Field label="Email"><input className={inputClass} type="email" value={form.email} required onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-          <Field label="Password"><input className={inputClass} type="password" value={form.password} required={!editingUserId} onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
+          <Field label="Password"><PasswordInput value={form.password} required={!editingUserId} autoComplete="new-password" onChange={(event) => setForm({ ...form, password: event.target.value })} /></Field>
           <Field label="Phone"><input className={inputClass} value={form.phone} required placeholder="0771234567" onChange={(event) => setForm({ ...form, phone: event.target.value })} /></Field>
           <Field label="Role">
             <select className={inputClass} value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>

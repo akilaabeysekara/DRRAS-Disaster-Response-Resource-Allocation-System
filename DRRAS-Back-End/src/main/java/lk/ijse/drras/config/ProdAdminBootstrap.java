@@ -94,7 +94,7 @@ public class ProdAdminBootstrap implements ApplicationRunner {
             throw new IllegalStateException(PHONE + " must be 10 digits, with an optional leading plus.");
         }
         if (!PasswordPolicy.accepts(password)) {
-            throw new IllegalStateException(PASSWORD + " must be 12 to 100 characters and include a letter and a digit.");
+            throw new IllegalStateException(PASSWORD + " must be 6 to 100 characters and include a letter and a digit.");
         }
     }
 }

@@ -3,15 +3,15 @@ package lk.ijse.drras.security;
 import lk.ijse.drras.exception.CustomException;
 
 /**
- * Account passwords, including public registration. A password is 12 to 100 characters
+ * Account passwords, including public registration. A password is 6 to 100 characters
  * and contains at least one letter and one digit.
  */
 public final class PasswordPolicy {
 
-    public static final int MINIMUM_LENGTH = 12;
+    public static final int MINIMUM_LENGTH = 6;
     public static final int MAXIMUM_LENGTH = 100;
     public static final String MESSAGE =
-            "Password must be 12 to 100 characters and include a letter and a digit";
+            "Password must be 6 to 100 characters and include a letter and a digit";
 
     private PasswordPolicy() {
     }

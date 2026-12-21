@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import BrandMark from "../components/layout_set/BrandMark";
-import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
+import { buttonClass, Field, quietButtonClass } from "../components/ui/FormBits";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import { useAnnounce } from "../lib/alerts";
 import { ApiError, api } from "../lib/api";
 import { PASSWORD_POLICY } from "../lib/passwordPolicy";
@@ -11,8 +12,6 @@ export default function ResetPassword() {
   const [token] = useState(() => resetTokenFromSearch(window.location.search));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [pending, setPending] = useState(false);
@@ -82,44 +81,22 @@ export default function ResetPassword() {
           <>
             <p className="text-xs leading-5 text-slate-500">{PASSWORD_POLICY}</p>
             <Field label="New password">
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  className={`${inputClass} pr-16`}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                  aria-label={showPassword ? "Hide new password" : "Show new password"}
-                  onClick={() => setShowPassword((current) => !current)}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
+              <PasswordInput
+                visibilityLabel="new password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
             </Field>
             <Field label="Confirm password">
-              <div className="relative">
-                <input
-                  type={showConfirm ? "text" : "password"}
-                  autoComplete="new-password"
-                  className={`${inputClass} pr-16`}
-                  value={confirm}
-                  onChange={(event) => setConfirm(event.target.value)}
-                  required
-                />
-                <button
-                  type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
-                  aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
-                  onClick={() => setShowConfirm((current) => !current)}
-                >
-                  {showConfirm ? "Hide" : "Show"}
-                </button>
-              </div>
+              <PasswordInput
+                visibilityLabel="confirm password"
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(event) => setConfirm(event.target.value)}
+                required
+              />
             </Field>
           </>
         )}

@@ -16,7 +16,7 @@ public class UserUpdateDTO {
     @Email(message = "Invalid email format")
     private String email;
 
-    @Size(max = 100, message = "Password must not exceed 100 characters")
+    @Size(min = 6, max = 100, message = "Password must be 6 to 100 characters and include a letter and a digit")
     private String password;
 
     @Pattern(regexp = "^\\+?[0-9]{10}$", message = "Invalid phone number format")

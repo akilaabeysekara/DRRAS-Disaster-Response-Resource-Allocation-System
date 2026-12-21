@@ -38,7 +38,7 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` | PayHere sandbox credentials. Both empty keeps card checkout off. Never commit the secret. |
 | `PAYHERE_SANDBOX`, `PAYHERE_LIVE_ENABLED`, `PAYHERE_CHECKOUT_URL` | Sandbox is the default (`true` / `false` / `https://sandbox.payhere.lk/pay/checkout`). Live also requires `PAYHERE_LIVE_ENABLED=true` and `https://www.payhere.lk/pay/checkout`. |
 | `PAYHERE_NOTIFY_URL`, `PAYHERE_RETURN_URL`, `PAYHERE_CANCEL_URL` | Public HTTPS callback URLs. Required once a merchant id is set. PayHere cannot call localhost. |
-| `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 12 to 100 characters with a letter and a digit. |
+| `DEV_ADMIN_PASSWORD`, `DEV_OFFICER_PASSWORD`, `DEV_PUBLIC_PASSWORD` | Dev-profile seed passwords. 6 to 100 characters with a letter and a digit. |
 | `CORS_ALLOWED_ORIGINS` | Required on the `prod` profile. Explicit `http` or `https` origins, comma-separated. No wildcard. |
 
 Production Compose uses `DRRAS_MYSQL_PASSWORD`, `DRRAS_MYSQL_ROOT_PASSWORD`, `DRRAS_MYSQL_MIGRATOR_PASSWORD`, `DRRAS_JWT_SECRET`, and `DRRAS_CORS_ALLOWED_ORIGINS` in gitignored `.env.prod`. Those names are separate from the development `.env` so Compose cannot attach to `drras_db`. The first administrator variables and the migration flag are documented in [PRODUCTION.md](PRODUCTION.md).
@@ -108,7 +108,7 @@ Anonymous login is limited to 10 requests a minute, registration and forgot-pass
 
 For a registered address, the API generates 32 random bytes with `SecureRandom`, emails that token once, and stores only its SHA-256 hex digest in `password_reset_token`. The link is `{FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes (`drras.password-reset.ttl`). A newer request invalidates older unused links for that account. The raw token is not written to the database, the API response, or the log.
 
-`POST /api/v1/auth/reset-password` accepts `{ "token", "newPassword", "confirmPassword" }`. The new password uses the existing rule: 12 to 100 characters with a letter and a digit. The password is stored with the existing BCrypt encoder. A successful reset marks the token used and increments `users.token_version`, so JWTs issued before the change are rejected. An invalid, expired, or already-used token is rejected and does not change the password.
+`POST /api/v1/auth/reset-password` accepts `{ "token", "newPassword", "confirmPassword" }`. The new password uses the existing rule: 6 to 100 characters with a letter and a digit. The password is stored with the existing BCrypt encoder. A successful reset marks the token used and increments `users.token_version`, so JWTs issued before the change are rejected. An invalid, expired, or already-used token is rejected and does not change the password.
 
 ## Email
 

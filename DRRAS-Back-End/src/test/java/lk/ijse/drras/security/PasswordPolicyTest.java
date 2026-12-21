@@ -11,11 +11,12 @@ class PasswordPolicyTest {
     @Test
     void acceptsAMixedPasswordInsideTheLengthBounds() {
         assertThat(PasswordPolicy.accepts("shelter-map-19")).isTrue();
+        assertThat(PasswordPolicy.accepts("short1")).isTrue();
     }
 
     @Test
     void rejectsShortLetterOnlyAndDigitOnlyPasswords() {
-        assertThat(PasswordPolicy.accepts("short1")).isFalse();
+        assertThat(PasswordPolicy.accepts("ab12")).isFalse();
         assertThat(PasswordPolicy.accepts("letters-only-here")).isFalse();
         assertThat(PasswordPolicy.accepts("123456789012")).isFalse();
         assertThat(PasswordPolicy.accepts(null)).isFalse();

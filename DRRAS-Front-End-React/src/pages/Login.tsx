@@ -4,6 +4,7 @@ import { useAnnounce } from "../lib/alerts";
 import { useAuth } from "../context/AuthContext";
 import { PASSWORD_POLICY } from "../lib/passwordPolicy";
 import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
+import { PasswordInput } from "../components/ui/PasswordInput";
 import BrandMark from "../components/layout_set/BrandMark";
 
 export default function Login() {
@@ -62,7 +63,7 @@ export default function Login() {
           <input type="email" className={inputClass} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
         </Field>
         <Field label="Password">
-          <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} className={inputClass} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
+          <PasswordInput autoComplete={mode === "login" ? "current-password" : "new-password"} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
         </Field>
         {mode === "login" && (
           <p className="-mt-2 text-right text-sm">

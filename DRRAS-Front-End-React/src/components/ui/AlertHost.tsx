@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { subscribeAlerts, type AlertItem } from "../../lib/alerts";
+import { ALERT_DURATION_MS, subscribeAlerts, type AlertItem } from "../../lib/alerts";
 
 export default function AlertHost() {
   const [items, setItems] = useState<AlertItem[]>([]);
@@ -11,7 +11,7 @@ export default function AlertHost() {
       const timer = window.setTimeout(() => {
         timers.delete(timer);
         setItems((current) => current.filter((entry) => entry.id !== item.id));
-      }, 1000);
+      }, ALERT_DURATION_MS);
       timers.add(timer);
     });
     return () => {

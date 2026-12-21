@@ -137,7 +137,7 @@ The application also refuses to start on the `prod` profile when `DB_URL` embeds
 Registration cannot create an `ADMIN` account. On the `prod` profile, `ProdAdminBootstrap` runs after the schema is valid:
 
 - If any `ADMIN` already exists, it does nothing. A leftover bootstrap password does not reset that account.
-- If none exists, `ADMIN_BOOTSTRAP_USERNAME`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PHONE`, and `ADMIN_BOOTSTRAP_PASSWORD` are required. The password must be 12 to 100 characters. The username, email, and phone use the same shape as a normal user. The account is created through `UserService.createUser`, which stores a BCrypt hash.
+- If none exists, `ADMIN_BOOTSTRAP_USERNAME`, `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PHONE`, and `ADMIN_BOOTSTRAP_PASSWORD` are required. The password must be 6 to 100 characters. The username, email, and phone use the same shape as a normal user. The account is created through `UserService.createUser`, which stores a BCrypt hash.
 - The password is not written to the log. Officer and public accounts are not seeded.
 - If no administrator exists and any bootstrap value is missing or invalid, the application stops.
 
@@ -226,7 +226,7 @@ The volume `drras_mysql_data` was created empty, migrations 1 through 15 succeed
 
 TLS is not enabled: `deploy/certs/` has no certificate files. DigitalOcean is not provisioned from this machine, and `akilaabeysekara.com` still resolves to Namecheap parking. PayHere sandbox remains enabled and live mode remains off. A real sandbox payment needs the public HTTPS notify URL on `akilaabeysekara.com`. Do not point PayHere at `drras.akilaabeysekara.com`.
 
-Public registration, password reset, and later password changes require 12 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change, including a completed reset, increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
+Public registration, password reset, and later password changes require 6 to 100 characters with a letter and a digit. `POST /api/v1/auth/logout` and a password change, including a completed reset, increment `users.token_version`. New tokens carry that version. An older token with a different version is treated as anonymous. Tokens issued before this column existed have no version claim and remain valid until they expire.
 
 ## Password reset email
 

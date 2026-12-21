@@ -8,6 +8,8 @@ export type AlertItem = {
   text: string;
 };
 
+export const ALERT_DURATION_MS = 2000;
+
 const listeners = new Set<(item: AlertItem) => void>();
 let nextId = 1;
 

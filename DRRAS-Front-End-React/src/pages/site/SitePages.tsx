@@ -214,7 +214,7 @@ export function TermsPage() {
       </Section>
       <Section title="Accounts">
         <p>
-          Registration creates a public account. Officers and administrators are assigned by an administrator. The password must be 12 to 100 characters and include a letter and a digit. There is no self-service password reset in this application.
+          Registration creates a public account. Officers and administrators are assigned by an administrator. The password must be 6 to 100 characters and include a letter and a digit. There is no self-service password reset in this application.
         </p>
       </Section>
       <Section title="Emergency service limitations">
@@ -271,7 +271,7 @@ export function HelpPage() {
     >
       <Section title="Register and sign in" id="register">
         <p>
-          Open Sign in and choose register. Enter a username, email, phone number, and a password of 12 to 100 characters with a letter and a digit. Registration always creates a public account. After sign-in, the top right shows Admin, Officer, or Public. Open that control to see the username, email, and role for this browser tab.
+          Open Sign in and choose register. Enter a username, email, phone number, and a password of 6 to 100 characters with a letter and a digit. Registration always creates a public account. After sign-in, the top right shows Admin, Officer, or Public. Open that control to see the username, email, and role for this browser tab.
         </p>
       </Section>
       <Section title="Report a disaster" id="report-disaster">
@@ -410,7 +410,7 @@ const faqs: Array<{ group: string; items: Array<[string, string]> }> = [
     items: [
       ["Where is my session kept?", "In session storage for this browser tab. Sign out clears it. The server also rejects a token after logout."],
       ["Can I edit my own profile?", "No. An administrator updates the account. There is no self-service profile or password-reset endpoint."],
-      ["What is the password rule?", "12 to 100 characters, with at least one letter and one digit."],
+      ["What is the password rule?", "6 to 100 characters, with at least one letter and one digit."],
     ],
   },
   {
