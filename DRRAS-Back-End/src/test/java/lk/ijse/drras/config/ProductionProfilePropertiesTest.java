@@ -58,6 +58,10 @@ class ProductionProfilePropertiesTest {
                 "spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/drras_db?createDatabaseIfNotExist=true}");
         assertThat(base).contains("spring.datasource.username=${DB_USERNAME:root}");
         assertThat(base).contains("spring.profiles.default=dev");
+        assertThat(base).contains("app.frontend.url=${FRONTEND_BASE_URL:http://localhost:5173}");
+        assertThat(base).doesNotContain("drras.frontend.base-url");
+        assertThat(production).contains("app.frontend.url=${FRONTEND_BASE_URL:}");
+        assertThat(production).doesNotContain("http://localhost:5173");
         assertThat(development).contains("spring.jpa.show-sql=true");
         assertThat(development).contains(
                 "drras.cors.allowed-origins=http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173");

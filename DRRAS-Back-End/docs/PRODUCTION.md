@@ -15,7 +15,7 @@ DRRAS_MYSQL_PASSWORD=replace-with-a-long-random-password
 DRRAS_MYSQL_ROOT_PASSWORD=replace-with-a-different-long-random-password
 DRRAS_MYSQL_MIGRATOR_PASSWORD=replace-with-a-third-long-random-password
 DRRAS_JWT_SECRET=replace-with-at-least-32-bytes-of-random-data
-DRRAS_CORS_ALLOWED_ORIGINS=https://akilaabeysekara.com,https://drras-frontend.vercel.app
+DRRAS_CORS_ALLOWED_ORIGINS=https://akilaabeysekara.com,https://drras-frontend.vercel.app,https://drras.akilaabeysekara.com
 DRRAS_JWT_EXPIRATION_MS=86400000
 DRRAS_GROQ_API_KEY=
 DRRAS_OPENWEATHER_API_KEY=
@@ -27,7 +27,7 @@ DRRAS_MAIL_USERNAME=
 DRRAS_MAIL_PASSWORD=
 DRRAS_MAIL_FROM=noreply@mail.drras.akilaabeysekara.com
 DRRAS_MAIL_FROM_NAME=DRRAS
-DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
+DRRAS_FRONTEND_BASE_URL=https://drras.akilaabeysekara.com
 
 DRRAS_ADMIN_BOOTSTRAP_USERNAME=prod_admin
 DRRAS_ADMIN_BOOTSTRAP_EMAIL=admin@your-domain.example
@@ -56,12 +56,12 @@ The Compose file maps those values into the application environment:
 | `SPRING_PROFILES_ACTIVE=prod` | Requires `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS`. There is no localhost or root fallback. |
 | `DB_URL` | `jdbc:mysql://mysql:3306/drras?createDatabaseIfNotExist=false` inside the Compose network. |
 | `DB_USERNAME` / `DB_PASSWORD` | The application user `drras_app` on the API. The one-shot migrate service uses `drras_migrator` and `DRRAS_MYSQL_MIGRATOR_PASSWORD`. |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated explicit frontend origins. Whitespace is trimmed. Credentials stay disabled. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated explicit frontend origins. Whitespace is trimmed. Credentials stay disabled. Include both `https://drras-frontend.vercel.app` and `https://drras.akilaabeysekara.com` so either Vercel host can call the same API. |
 | `ADMIN_BOOTSTRAP_*` | First administrator only. See below. |
 | `OPENWEATHER_API_KEY` | Optional. Mapped from `DRRAS_OPENWEATHER_API_KEY`. Empty leaves weather recording to stored observations. |
 | `BREVO_SMTP_USERNAME`, `BREVO_SMTP_KEY` | Brevo SMTP login and key. Passed through with the same names. When both are set and `DRRAS_MAIL_HOST` is empty, the API uses `smtp-relay.brevo.com`. |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_FROM_NAME` | Generic SMTP fallback, mapped from `DRRAS_MAIL_*`. Empty host and empty Brevo credentials still start the API. Password reset then returns the same temporary-unavailable message for every address. |
-| `FRONTEND_BASE_URL` | Public site origin for reset links. Compose defaults to `http://127.0.0.1:4173`. |
+| `FRONTEND_BASE_URL` | Public site origin for reset links, mapped from `DRRAS_FRONTEND_BASE_URL` onto `app.frontend.url`. Compose defaults to `http://127.0.0.1:4173`. The Vercel frontend uses `https://drras.akilaabeysekara.com`. |
 | `PAYHERE_*` | Optional card checkout. Empty merchant id leaves it off. Sandbox is the default. See [PAYHERE.md](PAYHERE.md). |
 | `DRRAS_APPLY_MIGRATIONS` | Set to `true` only on the one-shot migrate service. The application ignores it. |
 
@@ -200,8 +200,8 @@ For `https://akilaabeysekara.com`, build and start with the same origin on the A
 
 ```properties
 DRRAS_PUBLIC_API_URL=https://akilaabeysekara.com
-DRRAS_CORS_ALLOWED_ORIGINS=https://akilaabeysekara.com,https://drras-frontend.vercel.app
-DRRAS_FRONTEND_BASE_URL=https://akilaabeysekara.com
+DRRAS_CORS_ALLOWED_ORIGINS=https://akilaabeysekara.com,https://drras-frontend.vercel.app,https://drras.akilaabeysekara.com
+DRRAS_FRONTEND_BASE_URL=https://drras.akilaabeysekara.com
 ```
 
 `DRRAS_PUBLIC_API_URL` is baked into the frontend image at build time. The local Compose default remains `http://127.0.0.1:8080` when that variable is empty, because the site on port 4173 is a different origin from the API on port 8080.
@@ -220,7 +220,7 @@ VITE_API_BASE_URL=https://akilaabeysekara.com npm run build
 
 Serve the `dist` directory as a static site. Set `DRRAS_CORS_ALLOWED_ORIGINS` to that site's exact origin before the API starts. A wildcard is refused.
 
-On this machine the API is http://127.0.0.1:8080. The frontend image was built with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by `drras-frontend` at http://127.0.0.1:4173. `.env.prod` allows `https://akilaabeysekara.com`, `https://drras-frontend.vercel.app`, `http://127.0.0.1:4173`, and `http://localhost:4173`. The two local origins keep that preview working. A public Vercel build still needs `VITE_API_BASE_URL` set to the public API origin before it is built.
+On this machine the API is http://127.0.0.1:8080. The frontend image was built with `VITE_API_BASE_URL=http://127.0.0.1:8080` and is served by `drras-frontend` at http://127.0.0.1:4173. `.env.prod` allows `https://akilaabeysekara.com`, `https://drras-frontend.vercel.app`, `https://drras.akilaabeysekara.com`, `http://127.0.0.1:4173`, and `http://localhost:4173`. The two local origins keep that preview working. A public Vercel build still needs `VITE_API_BASE_URL` set to the public API origin before it is built. Password-reset emails use `DRRAS_FRONTEND_BASE_URL`, which is the Vercel site origin.
 
 The volume `drras_mysql_data` was created empty, migrations 1 through 15 succeeded, and `scripts/seed-realistic-data.sql` was applied to the Compose database only. The production administrator can sign in. The four `DRRAS_ADMIN_BOOTSTRAP_*` values were then removed from `.env.prod`, and the API container was recreated. Those variables are empty in the API process. A restart of MySQL and the API kept the volume, the Flyway history, and the administrator. The host MySQL service was not used.
 
@@ -241,12 +241,12 @@ DRRAS_MAIL_FROM=noreply@mail.drras.akilaabeysekara.com
 DRRAS_MAIL_FROM_NAME=DRRAS
 DRRAS_MAIL_SMTP_AUTH=true
 DRRAS_MAIL_SMTP_STARTTLS=true
-DRRAS_FRONTEND_BASE_URL=https://your-frontend.example.com
+DRRAS_FRONTEND_BASE_URL=https://drras.akilaabeysekara.com
 ```
 
 `DRRAS_MAIL_FROM` must be an address on `mail.drras.akilaabeysekara.com`. The SMTP login is not that address. `DRRAS_MAIL_HOST` can stay empty: the Brevo username and key select `smtp-relay.brevo.com`. The older `DRRAS_MAIL_USERNAME` and `DRRAS_MAIL_PASSWORD` pair still works when the Brevo pair is empty.
 
-Restart the API container after changing `.env.prod`. The reset link is `{DRRAS_FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes. The database stores the SHA-256 hash of the token. The raw token is not stored, returned by the API, or written to the log. A successful reset increments `token_version`, so sessions issued before the change stop working.
+Restart the API container after changing `.env.prod`. The reset link is `{DRRAS_FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes. The Reset Password button and the fallback text link use that same URL. The database stores the SHA-256 hash of the token. The raw token is not stored, returned by the API, or written to the log. A successful reset increments `token_version`, so sessions issued before the change stop working.
 
 ## What not to run
 

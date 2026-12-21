@@ -228,6 +228,30 @@ class PasswordResetServiceImplTest {
     }
 
     @Test
+    void localResetEmailUsesTheDevelopmentFrontendAndKeepsTheToken() {
+        assertResetEmailUsesFrontend("http://localhost:5173");
+    }
+
+    @Test
+    void productionResetEmailUsesTheConfiguredFrontendAndKeepsTheToken() {
+        assertResetEmailUsesFrontend("https://drras.akilaabeysekara.com/");
+    }
+
+    @Test
+    void javaSourceDoesNotHardcodeAProductionFrontendUrl() throws Exception {
+        String source = Files.readString(Path.of("src/main/java/lk/ijse/drras/service/user/impl/PasswordResetServiceImpl.java"));
+        String composer = Files.readString(Path.of("src/main/java/lk/ijse/drras/service/mail/PasswordResetEmailComposer.java"));
+
+        assertThat(source).contains("${app.frontend.url:http://localhost:5173}");
+        assertThat(source).doesNotContain("https://akilaabeysekara.com");
+        assertThat(source).doesNotContain("https://drras.akilaabeysekara.com");
+        assertThat(source).doesNotContain("drras.frontend.base-url");
+        assertThat(composer).doesNotContain("https://akilaabeysekara.com");
+        assertThat(composer).doesNotContain("https://drras.akilaabeysekara.com");
+        assertThat(composer).doesNotContain("http://localhost:5173");
+    }
+
+    @Test
     void logsDoNotIncludePasswordsOrResetTokens() throws Exception {
         String source = Files.readString(Path.of("src/main/java/lk/ijse/drras/service/user/impl/PasswordResetServiceImpl.java"));
         for (String line : source.split("\n")) {
@@ -242,14 +266,48 @@ class PasswordResetServiceImplTest {
     }
 
     private PasswordResetServiceImpl serviceWith(PasswordEncoder encoder) {
+        return serviceWith(encoder, BASE_URL);
+    }
+
+    private PasswordResetServiceImpl serviceWith(PasswordEncoder encoder, String frontendBaseUrl) {
         return new PasswordResetServiceImpl(
                 userRepository,
                 tokenRepository,
                 encoder,
                 emailService,
                 TTL,
-                BASE_URL,
+                frontendBaseUrl,
                 CLOCK);
+    }
+
+    private void assertResetEmailUsesFrontend(String frontendBaseUrl) {
+        when(emailService.isConfigured()).thenReturn(true);
+        when(userRepository.findByEmail("ada@drras.dev")).thenReturn(Optional.of(user()));
+        when(emailService.send(any(EmailMessage.class))).thenReturn(true);
+        when(tokenRepository.saveAndFlush(any(PasswordResetToken.class))).thenAnswer(invocation -> {
+            PasswordResetToken token = invocation.getArgument(0);
+            token.setId(UUID.randomUUID());
+            return token;
+        });
+
+        PasswordResetServiceImpl resetService = serviceWith(passwordEncoder, frontendBaseUrl);
+        resetService.requestReset("ada@drras.dev");
+
+        ArgumentCaptor<EmailMessage> mailed = ArgumentCaptor.forClass(EmailMessage.class);
+        verify(emailService).send(mailed.capture());
+        EmailMessage message = mailed.getValue();
+        String token = tokenFrom(message);
+        String expectedBase = frontendBaseUrl.endsWith("/")
+                ? frontendBaseUrl.substring(0, frontendBaseUrl.length() - 1)
+                : frontendBaseUrl;
+        String expectedUrl = expectedBase + "/reset-password?token=" + token;
+
+        assertThat(token).isNotBlank();
+        assertThat(message.text()).contains(expectedUrl);
+        assertThat(message.html()).contains("href=\"" + expectedUrl + "\"");
+        assertThat(message.html().split(java.util.regex.Pattern.quote(expectedUrl), -1)).hasSize(4);
+        assertThat(message.text()).contains("20 minutes");
+        assertThat(message.html()).doesNotContain("https://akilaabeysekara.com/reset-password");
     }
 
     private static User user() {

@@ -33,7 +33,7 @@ class CorsConfigContextTest {
     @Test
     void commaSeparatedOriginsAreTrimmedAndBothAccepted() {
         runner.withPropertyValues(
-                        "drras.cors.allowed-origins=https://akilaabeysekara.com, https://drras-frontend.vercel.app")
+                        "drras.cors.allowed-origins=https://akilaabeysekara.com, https://drras-frontend.vercel.app, https://drras.akilaabeysekara.com")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     CorsConfigurationSource source = context.getBean(CorsConfigurationSource.class);
@@ -42,11 +42,14 @@ class CorsConfigContextTest {
                     assertThat(config).isNotNull();
                     assertThat(config.getAllowedOrigins()).containsExactly(
                             "https://akilaabeysekara.com",
-                            "https://drras-frontend.vercel.app");
+                            "https://drras-frontend.vercel.app",
+                            "https://drras.akilaabeysekara.com");
                     assertThat(config.checkOrigin("https://akilaabeysekara.com"))
                             .isEqualTo("https://akilaabeysekara.com");
                     assertThat(config.checkOrigin("https://drras-frontend.vercel.app"))
                             .isEqualTo("https://drras-frontend.vercel.app");
+                    assertThat(config.checkOrigin("https://drras.akilaabeysekara.com"))
+                            .isEqualTo("https://drras.akilaabeysekara.com");
                     assertThat(config.checkOrigin("https://evil.example")).isNull();
                     assertThat(config.getAllowCredentials()).isFalse();
                     assertThat(config.getAllowedMethods())
@@ -59,9 +62,10 @@ class CorsConfigContextTest {
     @Test
     void oneUnsplitEntryStillYieldsBothOrigins() {
         assertThat(CorsConfig.explicitOrigins(List.of(
-                " https://akilaabeysekara.com, https://drras-frontend.vercel.app ")))
+                " https://akilaabeysekara.com, https://drras-frontend.vercel.app, https://drras.akilaabeysekara.com ")))
                 .containsExactly(
                         "https://akilaabeysekara.com",
-                        "https://drras-frontend.vercel.app");
+                        "https://drras-frontend.vercel.app",
+                        "https://drras.akilaabeysekara.com");
     }
 }

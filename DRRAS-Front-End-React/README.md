@@ -25,7 +25,7 @@ VITE_API_BASE_URL=https://api.example.com npm run build
 
 Serve `dist` as a static site. The API `CORS_ALLOWED_ORIGINS` value must be that site's origin. The current local production build uses `http://127.0.0.1:8080` and is served at http://127.0.0.1:4173. Deployment and backup are in [the backend production document](../DRRAS-Back-End/docs/PRODUCTION.md).
 
-On Vercel, set `VITE_API_BASE_URL` to the public HTTPS backend origin before the production build. Vite writes that value into the JavaScript bundle. If it is missing, the browser requests `/api/v1` from the Vercel domain, the SPA rewrite returns `index.html`, and dashboard widgets receive a non-JSON response. Do not put a temporary tunnel URL in source control. After changing the variable, redeploy so the new build includes it. The backend CORS list must include `https://drras-frontend.vercel.app`.
+On Vercel, set `VITE_API_BASE_URL` to the public HTTPS backend origin before the production build. Vite writes that value into the JavaScript bundle. If it is missing, the browser requests `/api/v1` from the Vercel domain, the SPA rewrite returns `index.html`, and dashboard widgets receive a non-JSON response. Do not put a temporary tunnel URL in source control. After changing the variable, redeploy so the new build includes it. The backend CORS list must include `https://drras-frontend.vercel.app` and `https://drras.akilaabeysekara.com`. Password-reset emails open `/reset-password?token=...` on that frontend origin.
 
 ## Tests
 

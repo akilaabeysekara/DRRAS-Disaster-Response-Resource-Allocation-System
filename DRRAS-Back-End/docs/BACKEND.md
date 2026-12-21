@@ -34,7 +34,7 @@ Development reads a gitignored `.env` from the backend module. Cursor and Maven 
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Generic SMTP fallback. Empty `MAIL_HOST` with no Brevo credentials still lets the application start. |
 | `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | SMTP authentication and STARTTLS. Defaults are `true` and port `587`. STARTTLS is required when it is enabled. |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | Sender address and display name. The address defaults to `MAIL_USERNAME`, not to the Brevo login. The display name defaults to `DRRAS`. |
-| `FRONTEND_BASE_URL` | Public site origin used in password-reset links. Development default is `http://localhost:5173`. |
+| `FRONTEND_BASE_URL` | Public site origin used in password-reset links. Spring maps it to `app.frontend.url`. Development default is `http://localhost:5173`. |
 | `PAYHERE_MERCHANT_ID`, `PAYHERE_MERCHANT_SECRET` | PayHere sandbox credentials. Both empty keeps card checkout off. Never commit the secret. |
 | `PAYHERE_SANDBOX`, `PAYHERE_LIVE_ENABLED`, `PAYHERE_CHECKOUT_URL` | Sandbox is the default (`true` / `false` / `https://sandbox.payhere.lk/pay/checkout`). Live also requires `PAYHERE_LIVE_ENABLED=true` and `https://www.payhere.lk/pay/checkout`. |
 | `PAYHERE_NOTIFY_URL`, `PAYHERE_RETURN_URL`, `PAYHERE_CANCEL_URL` | Public HTTPS callback URLs. Required once a merchant id is set. PayHere cannot call localhost. |
@@ -106,7 +106,7 @@ Anonymous login is limited to 10 requests a minute, registration and forgot-pass
 
 `POST /api/v1/auth/forgot-password` accepts `{ "email" }`. A nonempty address is trimmed and checked against registered accounts first. An unknown address receives `This email is not registered`, including when SMTP is unavailable. For a registered address with SMTP and the frontend URL configured, the API returns `If an account exists for that email, a password reset link has been sent.` even if email delivery fails; a failed delivery is logged and its token is discarded. If SMTP or the frontend URL is not configured, it returns `Password reset email is temporarily unavailable. Try again later.` The SMTP error is not returned.
 
-For a registered address, the API generates 32 random bytes with `SecureRandom`, emails that token once, and stores only its SHA-256 hex digest in `password_reset_token`. The link is `{FRONTEND_BASE_URL}/reset-password?token=...` and expires after 20 minutes (`drras.password-reset.ttl`). A newer request invalidates older unused links for that account. The raw token is not written to the database, the API response, or the log.
+For a registered address, the API generates 32 random bytes with `SecureRandom`, emails that token once, and stores only its SHA-256 hex digest in `password_reset_token`. The link is `{app.frontend.url}/reset-password?token=...`, which is `{FRONTEND_BASE_URL}/reset-password?token=...` when that variable is set, and expires after 20 minutes (`drras.password-reset.ttl`). A newer request invalidates older unused links for that account. The raw token is not written to the database, the API response, or the log.
 
 `POST /api/v1/auth/reset-password` accepts `{ "token", "newPassword", "confirmPassword" }`. The new password uses the existing rule: 6 to 100 characters with a letter and a digit. The password is stored with the existing BCrypt encoder. A successful reset marks the token used and increments `users.token_version`, so JWTs issued before the change are rejected. An invalid, expired, or already-used token is rejected and does not change the password.
 
@@ -116,7 +116,7 @@ For a registered address, the API generates 32 random bytes with `SecureRandom`,
 
 Brevo is the SMTP relay. Do not commit the SMTP key. In the Brevo SMTP settings, the host is `smtp-relay.brevo.com`, the port is `587`, and encryption is STARTTLS. Put the SMTP login in `BREVO_SMTP_USERNAME` and the SMTP key in `BREVO_SMTP_KEY`. When those two are set and `MAIL_HOST` is empty, the API selects that relay. `MAIL_USERNAME` and `MAIL_PASSWORD` remain a generic fallback and are used only when the Brevo pair is empty.
 
-`MAIL_FROM` must be an address on the authenticated domain `mail.drras.akilaabeysekara.com`, for example `noreply@mail.drras.akilaabeysekara.com`. The Brevo SMTP login is not a valid From address. `MAIL_FROM_NAME` defaults to `DRRAS`. Set `FRONTEND_BASE_URL` to the public site origin, for example `https://drras.example.com`, with no path.
+`MAIL_FROM` must be an address on the authenticated domain `mail.drras.akilaabeysekara.com`, for example `noreply@mail.drras.akilaabeysekara.com`. The Brevo SMTP login is not a valid From address. `MAIL_FROM_NAME` defaults to `DRRAS`. Set `FRONTEND_BASE_URL` to the public site origin, for example `https://drras.akilaabeysekara.com`, with no path. The Reset Password button and the fallback text link both use that origin.
 
 `MAIL_SMTP_AUTH` and `MAIL_SMTP_STARTTLS` default to `true`. Connection, read, and write timeouts are 5 seconds. Logs record that a message was accepted or the exception type. They do not record the SMTP key, the message body, or the reset token.
 

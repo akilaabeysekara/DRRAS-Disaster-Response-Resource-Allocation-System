@@ -27,6 +27,9 @@ class PasswordResetEmailComposerTest {
                 .contains("20 minutes")
                 .contains("If you did not request a password reset");
         assertThat(message.html()).contains("width=device-width");
+        assertThat(message.html()).contains("href=\"" + url + "\"");
+        assertThat(message.html().split(java.util.regex.Pattern.quote(url), -1)).hasSize(4);
+        assertThat(message.text()).contains(url);
         assertThat(message.text()).doesNotContain("new-password");
         assertThat(message.html()).doesNotContain("new-password");
     }

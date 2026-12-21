@@ -42,7 +42,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             PasswordEncoder passwordEncoder,
             EmailService emailService,
             @Value("${drras.password-reset.ttl:20m}") Duration ttl,
-            @Value("${drras.frontend.base-url:http://localhost:5173}") String frontendBaseUrl) {
+            @Value("${app.frontend.url:http://localhost:5173}") String frontendBaseUrl) {
         this(userRepository, tokenRepository, passwordEncoder, emailService, ttl, frontendBaseUrl, Clock.systemDefaultZone());
     }
 
