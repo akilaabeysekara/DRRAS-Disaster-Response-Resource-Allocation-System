@@ -3,7 +3,7 @@ import { placeFromPoint } from "../src/lib/districts";
 import { addressFromNominatim, formatMapAddress } from "../src/lib/mapAddress";
 import { passwordAccepted } from "../src/lib/passwordPolicy";
 import { victimLocationBody } from "../src/lib/victimLocation";
-import { errorMessage } from "../src/lib/api";
+import { api, apiRequestUrl, errorMessage } from "../src/lib/api";
 import { rowsOf } from "../src/lib/records";
 import { urgentFirst } from "../src/lib/urgency";
 import { canSee } from "../src/lib/roles";
@@ -45,6 +45,11 @@ describe("urgent lists", () => {
       { id: "2", previousLevel: "HIGH", newLevel: "CRITICAL" },
     ]);
     expect(rows.map((row) => row.id)).toEqual(["1", "2"]);
+  });
+
+  it("does not sort a non-array payload", () => {
+    expect(urgentFirst("<!doctype html>" as unknown as { id: string }[])).toEqual([]);
+    expect(urgentFirst(null)).toEqual([]);
   });
 });
 
@@ -167,6 +172,33 @@ describe("api errors", () => {
     expect(errorMessage({ message: "This email is not registered" }, "fallback"))
       .toBe("This email is not registered");
   });
+
+  it("keeps development requests on the Vite proxy path", () => {
+    expect(apiRequestUrl("/api/v1/alerts/active")).toBe("/api/v1/alerts/active");
+  });
+
+  it("rejects an HTML success response instead of treating it as API data", async () => {
+    const fetchMock = async () => new Response("<!doctype html><html></html>", {
+      status: 200,
+      headers: { "Content-Type": "text/html" },
+    });
+    const originalFetch = globalThis.fetch;
+    const originalStorage = globalThis.sessionStorage;
+    globalThis.fetch = fetchMock as typeof fetch;
+    Object.defineProperty(globalThis, "sessionStorage", {
+      configurable: true,
+      value: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+    });
+    try {
+      await expect(api("/api/v1/alerts/active")).rejects.toThrow(/unexpected response/);
+    } finally {
+      globalThis.fetch = originalFetch;
+      Object.defineProperty(globalThis, "sessionStorage", {
+        configurable: true,
+        value: originalStorage,
+      });
+    }
+  });
 });
 
 describe("roles and pages", () => {
@@ -182,5 +214,6 @@ describe("roles and pages", () => {
     expect(rowsOf([{ id: "a" }])).toEqual([{ id: "a" }]);
     expect(rowsOf({ content: [{ id: "b" }], page: 0, size: 8, totalElements: 1, totalPages: 1, first: true, last: true })).toEqual([{ id: "b" }]);
     expect(rowsOf(null)).toEqual([]);
+    expect(rowsOf("<!doctype html>" as unknown as { id: string }[])).toEqual([]);
   });
 });

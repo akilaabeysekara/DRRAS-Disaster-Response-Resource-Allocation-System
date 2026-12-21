@@ -185,7 +185,16 @@ function compareSignals(left: Signals, right: Signals): number {
   return 0;
 }
 
+function isList<T>(value: readonly T[] | null | undefined): value is readonly T[] {
+  return Array.isArray(value);
+}
+
 function bySignals<T>(items: readonly T[], signalsOf: (item: T) => Signals): T[] {
+  // Callers must pass an array. A production HTML fallback is a string, and
+  // strings do not implement Array.prototype.some.
+  if (!Array.isArray(items)) {
+    return [];
+  }
   const ranked = items.some((item) => signalsOf(item).has);
   if (!ranked) {
     return items as T[];
@@ -196,15 +205,24 @@ function bySignals<T>(items: readonly T[], signalsOf: (item: T) => Signals): T[]
     .map((entry) => entry.item);
 }
 
-export function urgentFirst<T>(items: readonly T[]): T[] {
+export function urgentFirst<T>(items: readonly T[] | null | undefined): T[] {
+  if (!isList(items)) {
+    return [];
+  }
   return bySignals(items, signalsFromRecord);
 }
 
-export function orderRecordRows<T extends UrgencyRow>(rows: readonly T[]): T[] {
+export function orderRecordRows<T extends UrgencyRow>(rows: readonly T[] | null | undefined): T[] {
+  if (!isList(rows)) {
+    return [];
+  }
   return bySignals(rows, signalsFromRow);
 }
 
-export function orderChoices<T extends { label: string; fields?: UrgencyField[] }>(options: readonly T[]): T[] {
+export function orderChoices<T extends { label: string; fields?: UrgencyField[] }>(options: readonly T[] | null | undefined): T[] {
+  if (!isList(options)) {
+    return [];
+  }
   const rankedSlots: number[] = [];
   options.forEach((option, index) => {
     const signals = option.fields && option.fields.length > 0

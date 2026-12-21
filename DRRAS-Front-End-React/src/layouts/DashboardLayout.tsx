@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { AlertTriangle, Siren } from "lucide-react";
 import ChatBot from "../components/chatbot/ChatBot";
 import DisasterWarningBanner from "../components/dashboard/DisasterWarningBanner";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { useAuth } from "../context/AuthContext";
 import { isAdmin } from "../lib/roles";
 
@@ -16,7 +17,9 @@ function DashboardLayout() {
         <div className="sticky top-16 z-40 shrink-0 border-b border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950">
           <div className="mx-auto flex min-h-11 max-w-screen-2xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
             <AlertTriangle size={18} strokeWidth={2.2} className="shrink-0 text-red-600 dark:text-red-300" aria-hidden="true" />
-            <DisasterWarningBanner />
+            <ErrorBoundary fallback={<p className="min-w-0 flex-1 text-sm leading-5 text-red-800 dark:text-red-100">Active disaster warnings could not be loaded.</p>}>
+              <DisasterWarningBanner />
+            </ErrorBoundary>
             {!admin && (
               <Link
                 to="/victim-requests"

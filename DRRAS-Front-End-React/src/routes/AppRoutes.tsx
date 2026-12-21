@@ -3,6 +3,7 @@ import { RequireAccess } from "../components/auth/RequireAccess";
 import Footer from "../components/layout_set/Footer";
 import Navbar from "../components/layout_set/Navbar";
 import AlertHost from "../components/ui/AlertHost";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { AuthProvider } from "../context/AuthContext";
 import DashboardLayout from "../layouts/DashboardLayout";
 import AccountPage from "../pages/AccountPage";
@@ -31,7 +32,9 @@ function AppShell() {
       <Navbar />
       <AlertHost />
       <div className="flex w-full flex-1 flex-col">
-        <Outlet />
+        <ErrorBoundary fallback={<main className="flex flex-1 items-center px-4 py-16 sm:px-6"><div className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">This page could not be displayed</h1><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Reload the page. If the problem continues, the DRRAS API may be unavailable.</p></div></main>}>
+          <Outlet />
+        </ErrorBoundary>
       </div>
       <Footer />
     </div>

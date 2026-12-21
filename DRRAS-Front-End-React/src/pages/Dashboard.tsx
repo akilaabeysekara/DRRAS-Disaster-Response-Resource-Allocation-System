@@ -9,6 +9,7 @@ import OperationsSummary from "../components/dashboard/OperationsSummary";
 import RoleDesk from "../components/dashboard/RoleDesk";
 import { useAuth } from "../context/AuthContext";
 import { isStaff } from "../lib/roles";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { buttonClass, quietButtonClass } from "../components/ui/FormBits";
 
 function Dashboard() {
@@ -31,18 +32,18 @@ function Dashboard() {
           </p>
         )}
 
-      {staff && <RoleDesk />}
-      {staff && <OperationsSummary />}
+      {staff && <ErrorBoundary><RoleDesk /></ErrorBoundary>}
+      {staff && <ErrorBoundary><OperationsSummary /></ErrorBoundary>}
 
       <section className="grid gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-3"><WeatherCard /></div>
-        <div className="min-h-[360px] xl:col-span-6"><SituationMapCard /></div>
-        <div className="xl:col-span-3"><RecentAlertsCard /></div>
-        <div className="xl:col-span-3"><DisasterLocationsCard /></div>
+        <div className="xl:col-span-3"><ErrorBoundary><WeatherCard /></ErrorBoundary></div>
+        <div className="min-h-[360px] xl:col-span-6"><ErrorBoundary><SituationMapCard /></ErrorBoundary></div>
+        <div className="xl:col-span-3"><ErrorBoundary><RecentAlertsCard /></ErrorBoundary></div>
+        <div className="xl:col-span-3"><ErrorBoundary><DisasterLocationsCard /></ErrorBoundary></div>
         {staff ? (
           <>
-            <div className="xl:col-span-3"><RescueUpdatesCard /></div>
-            <div className="xl:col-span-6"><ShelterSnapshot /></div>
+            <div className="xl:col-span-3"><ErrorBoundary><RescueUpdatesCard /></ErrorBoundary></div>
+            <div className="xl:col-span-6"><ErrorBoundary><ShelterSnapshot /></ErrorBoundary></div>
           </>
         ) : (
           <div className="xl:col-span-9 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">

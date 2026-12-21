@@ -23,7 +23,17 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 }
 
 export function apiBaseUrl(): string {
-  return import.meta.env.VITE_API_BASE_URL ?? "";
+  return (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
+}
+
+export function apiRequestUrl(path: string): string {
+  const base = apiBaseUrl();
+  // Production builds have no Vite proxy. An empty base would send /api to the
+  // static host, which returns the SPA HTML for GET and 405 for POST.
+  if (!base && import.meta.env.PROD) {
+    throw new Error("The DRRAS API URL is not configured.");
+  }
+  return `${base}${path}`;
 }
 
 export function errorMessage(payload: unknown, fallback: string): string {
@@ -63,8 +73,11 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 
   let response: Response;
   try {
-    response = await fetch(`${apiBaseUrl()}${path}`, { ...options, headers });
-  } catch {
+    response = await fetch(apiRequestUrl(path), { ...options, headers });
+  } catch (reason: unknown) {
+    if (reason instanceof Error && reason.message === "The DRRAS API URL is not configured.") {
+      throw reason;
+    }
     throw new Error("The DRRAS API is not reachable.");
   }
 
@@ -74,10 +87,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     try {
       payload = JSON.parse(text);
     } catch {
-      if (response.ok) {
-        return text as T;
+      if (!response.ok) {
+        throw new ApiError(response.statusText || "Request failed", response.status);
       }
-      throw new Error(response.statusText || "Request failed");
+      throw new Error("The DRRAS API returned an unexpected response.");
     }
   }
   if (!response.ok) {

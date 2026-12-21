@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import DashboardCard from "./DashboardCard";
 import { AsyncNotice } from "../ui/FormBits";
+import { rowsOf } from "../../lib/records";
 import { useQuery } from "../../lib/useQuery";
 import { urgentFirst } from "../../lib/urgency";
 
@@ -28,12 +29,13 @@ const disasterIcons: Record<string, { icon: LucideIcon; className: string }> = {
 
 function DisasterLocationsCard() {
   const query = useQuery<Disaster[]>("/api/v1/disaster-events/active");
+  const disasters = urgentFirst(rowsOf(query.data));
 
   return (
     <DashboardCard title="ACTIVE DISASTERS" icon={<MapPin size={17} strokeWidth={2} />}>
       <div className="h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
-        <AsyncNotice loading={query.loading} error={query.error} empty={(query.data ?? []).length === 0} emptyText="No active disasters." onRetry={query.reload}>
-          {urgentFirst(query.data ?? []).map((disaster) => {
+        <AsyncNotice loading={query.loading} error={query.error} empty={disasters.length === 0} emptyText="No active disasters." onRetry={query.reload}>
+          {disasters.map((disaster) => {
             const match = disasterIcons[disaster.disasterType] ?? disasterIcons.OTHER;
             const Icon = match.icon;
             return (
