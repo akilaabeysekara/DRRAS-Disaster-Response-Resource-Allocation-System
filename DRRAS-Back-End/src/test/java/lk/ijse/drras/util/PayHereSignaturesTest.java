@@ -79,6 +79,9 @@ class PayHereSignaturesTest {
         assertThat(PayHereCardDetails.last4(null)).isNull();
         assertThat(PayHereCardDetails.brand("VISA")).isEqualTo("VISA");
         assertThat(PayHereCardDetails.brand("MASTER")).isEqualTo("MASTERCARD");
+        assertThat(PayHereCardDetails.brand("AMEX")).isEqualTo("AMEX");
+        assertThat(PayHereCardDetails.brand("UNIONPAY")).isNull();
+        assertThat(PayHereCardDetails.brand("JCB")).isNull();
         assertThat(PayHereCardDetails.brand("EZCASH")).isNull();
     }
 }

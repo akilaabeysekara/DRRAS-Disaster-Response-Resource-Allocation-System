@@ -4,7 +4,6 @@ const special: Record<string, string> = {
   NGO: "NGO",
   LKR: "LKR",
   USD: "USD",
-  JCB: "JCB",
   AMEX: "American Express",
   GPS: "GPS",
   DEVICE_GPS: "Device GPS",
@@ -72,7 +71,7 @@ export const donationStatus = ["PENDING", "VERIFIED", "REJECTED"] as const;
 export const donationEventType = ["REGISTERED", "VERIFIED", "REJECTED", "STOCK_RECEIVED"] as const;
 export const paymentMethod = ["CASH", "CARD"] as const;
 export const currencyType = ["LKR", "USD"] as const;
-export const cardBrand = ["VISA", "MASTERCARD", "AMEX", "UNIONPAY", "JCB"] as const;
+export const cardBrand = ["VISA", "MASTERCARD", "AMEX"] as const;
 export const userRole = ["ADMIN", "OFFICER", "PUBLIC"] as const;
 export const victimRequestEventType = ["CREATED", "STATUS_CHANGED", "LOCATION_CHANGED", "PERSON_LINKED"] as const;
 

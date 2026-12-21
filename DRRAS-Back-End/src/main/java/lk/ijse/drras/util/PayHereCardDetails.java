@@ -39,8 +39,6 @@ public final class PayHereCardDetails {
             case "VISA" -> "VISA";
             case "MASTER", "MASTERCARD" -> "MASTERCARD";
             case "AMEX" -> "AMEX";
-            case "UNIONPAY" -> "UNIONPAY";
-            case "JCB" -> "JCB";
             default -> null;
         };
         if (mapped != null) {

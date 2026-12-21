@@ -33,10 +33,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,7 +62,8 @@ import static org.mockito.Mockito.when;
         "drras.payhere.checkout-url=https://sandbox.payhere.lk/pay/checkout",
         "drras.payhere.notify-url=https://akilaabeysekara.com/api/v1/donation-payments/payhere/notify",
         "drras.payhere.return-url=https://akilaabeysekara.com/donations/payment/return",
-        "drras.payhere.cancel-url=https://akilaabeysekara.com/donations/payment/cancel"
+        "drras.payhere.cancel-url=https://akilaabeysekara.com/donations/payment/cancel",
+        "drras.cors.allowed-origins=https://drras.akilaabeysekara.com,https://drras-frontend.vercel.app"
 })
 class PayHerePaymentIT extends MySqlIntegrationTest {
 
@@ -85,6 +89,52 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
     @AfterEach
     void clearUser() {
         SecurityContextHolder.clearContext();
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    @Test
+    void rejectsLkrCheckoutBelowFiftyWithoutCreatingAPendingPayment() {
+        User donor = publicDonor("Akila " + suffix());
+        signIn(donor);
+        long paymentsBefore = paymentRepository.count();
+        long donationsBefore = donationRepository.count();
+
+        for (double amount : new double[] {10, 20, 49, 49.99}) {
+            PayHereCheckoutRequest request = request(amount);
+            assertThatThrownBy(() -> donationPaymentService.startCardCheckout(request))
+                    .isInstanceOf(CustomException.class)
+                    .hasMessage("Minimum online donation amount is LKR 50.00.");
+        }
+
+        assertThat(paymentRepository.count()).isEqualTo(paymentsBefore);
+        assertThat(donationRepository.count()).isEqualTo(donationsBefore);
+        verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void acceptsLkrCheckoutAtFiftyAndOneHundred() {
+        User donor = publicDonor("Akila " + suffix());
+        signIn(donor);
+
+        PayHereCheckoutResponse fifty = donationPaymentService.startCardCheckout(request(50));
+        PayHereCheckoutResponse hundred = donationPaymentService.startCardCheckout(request(100));
+
+        assertThat(fifty.getFields()).containsEntry("amount", "50.00").containsEntry("currency", "LKR");
+        assertThat(hundred.getFields()).containsEntry("amount", "100.00").containsEntry("currency", "LKR");
+        assertThat(fifty.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(hundred.getPaymentStatus()).isEqualTo(PaymentStatus.PENDING);
+    }
+
+    @Test
+    void doesNotApplyTheLkrMinimumToUsdCheckout() {
+        User donor = publicDonor("Akila " + suffix());
+        signIn(donor);
+        PayHereCheckoutRequest request = request(10);
+        request.setCurrency(CurrencyType.USD);
+
+        PayHereCheckoutResponse checkout = donationPaymentService.startCardCheckout(request);
+
+        assertThat(checkout.getFields()).containsEntry("amount", "10.00").containsEntry("currency", "USD");
     }
 
     @Test
@@ -103,6 +153,8 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
                 .containsEntry("amount", "1500.00")
                 .containsEntry("currency", "LKR")
                 .containsEntry("notify_url", "https://akilaabeysekara.com/api/v1/donation-payments/payhere/notify")
+                .containsEntry("return_url", "https://akilaabeysekara.com/donations/payment/return?order_id=" + checkout.getOrderId())
+                .containsEntry("cancel_url", "https://akilaabeysekara.com/donations/payment/cancel?order_id=" + checkout.getOrderId())
                 .doesNotContainKey("merchant_secret")
                 .doesNotContainValue(SECRET);
         assertThat(checkout.getFields().get("hash")).isEqualTo(PayHereSignatures.checkoutHash(
@@ -116,6 +168,24 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         assertThat(payment.getCardBrand()).isNull();
         assertThat(payment.getDonation().getStatus()).isEqualTo(DonationStatus.PENDING);
         verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void checkoutReturnsTheDonorToTheCallingFrontendOrigin() {
+        User donor = publicDonor("Akila " + suffix());
+        signIn(donor);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Origin", "https://drras-frontend.vercel.app");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        PayHereCheckoutResponse checkout = donationPaymentService.startCardCheckout(request(1500));
+
+        assertThat(checkout.getFields())
+                .containsEntry("notify_url", "https://akilaabeysekara.com/api/v1/donation-payments/payhere/notify")
+                .containsEntry("return_url",
+                        "https://drras-frontend.vercel.app/donations/payment/return?order_id=" + checkout.getOrderId())
+                .containsEntry("cancel_url",
+                        "https://drras-frontend.vercel.app/donations/payment/cancel?order_id=" + checkout.getOrderId());
     }
 
     @Test
@@ -222,6 +292,12 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         assertThatThrownBy(() -> donationPaymentService.applyPayHereNotification(unknown))
                 .isInstanceOf(CustomException.class)
                 .hasMessage("Payment not found");
+
+        Map<String, String> incomplete = notice(checkout, "2", "1500.00", "LKR", "************4242");
+        incomplete.remove("md5sig");
+        assertThatThrownBy(() -> donationPaymentService.applyPayHereNotification(incomplete))
+                .isInstanceOf(CustomException.class)
+                .hasMessage("PayHere notification is incomplete");
 
         DonationPayment after = reloaded(checkout);
         assertThat(after.getStatus()).isEqualTo(PaymentStatus.PENDING);

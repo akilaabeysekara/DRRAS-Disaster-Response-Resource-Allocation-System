@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAnnounce } from "../lib/alerts";
 import { useAuth } from "../context/AuthContext";
 import { PASSWORD_POLICY } from "../lib/passwordPolicy";
+import { safeInternalPath } from "../lib/returnPath";
 import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
 import { PasswordInput } from "../components/ui/PasswordInput";
 import BrandMark from "../components/layout_set/BrandMark";
@@ -13,6 +14,7 @@ export default function Login() {
   const location = useLocation();
   const reason = (location.state as { reason?: string } | null)?.reason;
   const requestedMode = (location.state as { mode?: "login" | "register" } | null)?.mode;
+  const returnTo = safeInternalPath((location.state as { from?: string } | null)?.from);
   const [mode, setMode] = useState<"login" | "register">(requestedMode === "register" ? "register" : "login");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -34,7 +36,7 @@ export default function Login() {
       } else {
         await register(form);
       }
-      navigate("/dashboard");
+      navigate(returnTo ?? "/dashboard");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Sign-in failed");
     } finally {

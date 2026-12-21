@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AcceptedCardRow, type AcceptedCard } from "./CardMarks";
+import { AcceptedCardRow, isShownCardBrand, type AcceptedCard } from "./CardMarks";
 import { ActionRow, buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
 import { useAnnounce } from "../../lib/alerts";
 import { label } from "../../lib/catalog";
@@ -149,7 +149,7 @@ export default function DonationDesk({
           <Field label="Method">
             <select className={inputClass} value={payment.method} onChange={(event) => setPayment({ ...payment, method: event.target.value })}>
               <option value="CASH">Cash</option>
-              {(acceptedCards.data ?? []).map((card) => <option key={card.code} value={card.code}>{card.name}</option>)}
+              {(acceptedCards.data ?? []).filter((card) => isShownCardBrand(card.code)).map((card) => <option key={card.code} value={card.code}>{card.name}</option>)}
             </select>
           </Field>
           {payment.method !== "CASH" && (

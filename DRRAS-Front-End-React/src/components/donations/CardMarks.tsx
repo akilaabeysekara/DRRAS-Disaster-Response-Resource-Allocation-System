@@ -10,9 +10,6 @@ export function detectCardBrand(cardNumber: string): string | null {
     return "AMEX";
   }
   const prefix4 = Number(digits.slice(0, 4));
-  if (prefix4 >= 3528 && prefix4 <= 3589) {
-    return "JCB";
-  }
   if (prefix4 >= 2221 && prefix4 <= 2720) {
     return "MASTERCARD";
   }
@@ -20,22 +17,26 @@ export function detectCardBrand(cardNumber: string): string | null {
   if (prefix2 >= 51 && prefix2 <= 55) {
     return "MASTERCARD";
   }
-  if (digits.startsWith("62")) {
-    return "UNIONPAY";
-  }
   if (digits.startsWith("4")) {
     return "VISA";
   }
   return null;
 }
 
+const shownBrands = new Set(["VISA", "MASTERCARD", "AMEX"]);
+
+export function isShownCardBrand(code: string): boolean {
+  return shownBrands.has(code);
+}
+
 export function AcceptedCardRow({ cards, active }: { cards: AcceptedCard[]; active: string | null }) {
-  if (cards.length === 0) {
+  const shown = cards.filter((card) => isShownCardBrand(card.code));
+  if (shown.length === 0) {
     return null;
   }
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Accepted cards">
-      {cards.map((card) => (
+      {shown.map((card) => (
         <li key={card.code}>
           <CardMark code={card.code} name={card.name} active={active === card.code} />
         </li>
@@ -69,19 +70,5 @@ function Mark({ code }: { code: string }) {
   if (code === "AMEX") {
     return <span className="rounded bg-[#2e77bc] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">AMEX</span>;
   }
-  if (code === "UNIONPAY") {
-    return (
-      <span className="inline-flex overflow-hidden rounded text-[10px] font-bold leading-none">
-        <span className="bg-[#e21836] px-1 py-1 text-white">Union</span>
-        <span className="bg-[#00447c] px-1 py-1 text-white">Pay</span>
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex overflow-hidden rounded text-[11px] font-bold text-white">
-      <span className="bg-[#0e4c96] px-1 py-0.5">J</span>
-      <span className="bg-[#e10600] px-1 py-0.5">C</span>
-      <span className="bg-[#00915a] px-1 py-0.5">B</span>
-    </span>
-  );
+  return null;
 }

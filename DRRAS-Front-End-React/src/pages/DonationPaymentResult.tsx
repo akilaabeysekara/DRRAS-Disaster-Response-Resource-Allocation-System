@@ -93,7 +93,16 @@ export default function DonationPaymentResult() {
         </p>
         {!session && (
           <div className="flex flex-wrap gap-2">
-            <Link className={buttonClass} to="/login">Sign in</Link>
+            <Link
+              className={buttonClass}
+              to="/login"
+              state={{
+                from: `${location.pathname}${location.search}`,
+                reason: "Sign in with the same donor account to load the payment.",
+              }}
+            >
+              Sign in
+            </Link>
             <p className="text-sm text-slate-600 dark:text-slate-300">Sign in with the same donor account to load the payment.</p>
           </div>
         )}

@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 import { AcceptedCardRow, type AcceptedCard } from "./CardMarks";
 import { buttonClass, Field, inputClass } from "../ui/FormBits";
 import { api } from "../../lib/api";
+import {
+  canStartOnlineDonation,
+  MIN_LKR_ONLINE_DONATION,
+  onlineDonationAmountError,
+} from "../../lib/donationAmount";
 import { submitPayHereCheckout, type PayHereCheckout } from "../../lib/payhere";
 import { useQuery } from "../../lib/useQuery";
 
@@ -22,9 +27,16 @@ export default function CardCheckout({ profile }: { profile: Donor }) {
   const [country, setCountry] = useState("Sri Lanka");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const amountError = onlineDonationAmountError(amount, currency);
+  const checkoutAllowed = canStartOnlineDonation(amount, currency);
 
   async function startCheckout(event: FormEvent) {
     event.preventDefault();
+    const nextAmountError = onlineDonationAmountError(amount, currency);
+    if (nextAmountError || !canStartOnlineDonation(amount, currency)) {
+      setError(nextAmountError ?? "Enter a valid donation amount.");
+      return;
+    }
     setError("");
     setSubmitting(true);
     try {
@@ -68,7 +80,24 @@ export default function CardCheckout({ profile }: { profile: Donor }) {
       {error && <p className="text-sm text-red-600">{error}</p>}
       <form onSubmit={startCheckout} className="grid gap-3 md:grid-cols-2">
         <Field label="Amount">
-          <input className={inputClass} type="number" min={1} step="0.01" value={amount} required onChange={(event) => setAmount(event.target.value)} />
+          <input
+            className={inputClass}
+            type="number"
+            min={currency === "LKR" ? MIN_LKR_ONLINE_DONATION : 0.01}
+            step="0.01"
+            value={amount}
+            required
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setError("");
+            }}
+          />
+          {currency === "LKR" && (
+            <p className="mt-1.5 text-xs leading-5 text-slate-500 dark:text-slate-400">
+              Minimum online donation: LKR {MIN_LKR_ONLINE_DONATION.toFixed(2)}.
+            </p>
+          )}
+          {amountError && <p className="mt-1.5 text-sm text-red-600">{amountError}</p>}
         </Field>
         <Field label="Currency">
           <select className={inputClass} value={currency} onChange={(event) => setCurrency(event.target.value)}>
@@ -95,7 +124,7 @@ export default function CardCheckout({ profile }: { profile: Donor }) {
         <Field label="Country">
           <input className={inputClass} autoComplete="country-name" value={country} required maxLength={50} onChange={(event) => setCountry(event.target.value)} />
         </Field>
-        <button className={`${buttonClass} self-end`} type="submit" disabled={submitting}>
+        <button className={`${buttonClass} self-end`} type="submit" disabled={submitting || !checkoutAllowed}>
           {submitting ? "Opening PayHere…" : "Pay by card"}
         </button>
       </form>

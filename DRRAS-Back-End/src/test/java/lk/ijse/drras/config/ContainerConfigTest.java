@@ -144,6 +144,7 @@ class ContainerConfigTest {
         assertThat(tls).doesNotContain("drras.akilaabeysekara.com");
 
         assertThat(frontend).contains("try_files $uri $uri/ /index.html;");
+        assertThat(frontend).contains("form-action 'self' https://sandbox.payhere.lk https://www.payhere.lk");
     }
 
     private static String section(String compose, String start, String end) {

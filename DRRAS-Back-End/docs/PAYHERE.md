@@ -17,13 +17,13 @@ Copy the PayHere block in `.env.example` into the gitignored `.env`. The merchan
 | `PAYHERE_SANDBOX` | `true` |
 | `PAYHERE_LIVE_ENABLED` | `false` |
 | `PAYHERE_CHECKOUT_URL` | `https://sandbox.payhere.lk/pay/checkout` |
-| `PAYHERE_NOTIFY_URL` | `https://akilaabeysekara.com/api/v1/donation-payments/payhere/notify` |
-| `PAYHERE_RETURN_URL` | `https://akilaabeysekara.com/donations/payment/return` |
-| `PAYHERE_CANCEL_URL` | `https://akilaabeysekara.com/donations/payment/cancel` |
+| `PAYHERE_NOTIFY_URL` | Public HTTPS API URL ending in `/api/v1/donation-payments/payhere/notify` |
+| `PAYHERE_RETURN_URL` | Public HTTPS frontend URL ending in `/donations/payment/return` |
+| `PAYHERE_CANCEL_URL` | Public HTTPS frontend URL ending in `/donations/payment/cancel` |
 
 Leave `PAYHERE_MERCHANT_ID` empty and the API starts with card checkout disabled.
 
-PayHere approved the exact host `akilaabeysekara.com`. It previously rejected `drras.akilaabeysekara.com`. The merchant secret belongs to that approved host, so return, cancel, and notify must all be HTTPS on `https://akilaabeysekara.com`. Do not use `drras.akilaabeysekara.com` or `api.drras.akilaabeysekara.com` for those three URLs. The TLS proxy serves the React return and cancel routes from the frontend container and proxies `/api/` to the API. `mail.drras.akilaabeysekara.com` is only the Brevo From domain and is not a PayHere host.
+The current sandbox test path uses the Vercel frontends and the ngrok tunnel. `PAYHERE_NOTIFY_URL` must be the live ngrok HTTPS origin plus `/api/v1/donation-payments/payhere/notify`. `PAYHERE_RETURN_URL` and `PAYHERE_CANCEL_URL` must be a Vercel frontend origin plus `/donations/payment/return` and `/donations/payment/cancel`. When the checkout request carries an allowed frontend `Origin`, DRRAS keeps that origin on the return and cancel URLs so the donor session stays on the same host. `https://akilaabeysekara.com` currently returns a Firebase 404 for those three paths, so it cannot receive PayHere callbacks until that host serves DRRAS again. PayHere previously approved `akilaabeysekara.com` and rejected `drras.akilaabeysekara.com`. A tunnel or Vercel host works only if PayHere accepts that host for the sandbox merchant. `mail.drras.akilaabeysekara.com` is only the Brevo From domain and is not a PayHere host.
 
 The API refuses localhost, `127.0.0.1`, and plain HTTP when PayHere is enabled. PayHere cannot deliver a notification to a laptop directly.
 
@@ -40,7 +40,7 @@ Do not turn live mode on until the sandbox callback has been tested.
 ## Checkout
 
 1. The donor signs in with a public account.
-2. `POST /api/v1/donation-payments/card` checks the amount and currency, uses the donor email and phone, and uses a first and last name from the account name. A one-word account name must be typed on the form. Address, city, and country are sent to PayHere and are not stored as donor columns.
+2. `POST /api/v1/donation-payments/card` checks the amount and currency, uses the donor email and phone, and uses a first and last name from the account name. An LKR card donation must be at least `50.00`. A lower LKR amount is rejected before a pending payment is created. The LKR minimum is not applied to USD. A one-word account name must be typed on the form. Address, city, and country are sent to PayHere and are not stored as donor columns.
 3. DRRAS creates a pending monetary donation and a pending card payment with an order id such as `DRRASabc…`.
 4. The response contains the checkout URL and the form fields, including the hash. It does not contain the merchant secret or any card number.
 5. The browser POSTs that form to PayHere. The hash is:
@@ -92,13 +92,13 @@ Cash and manual card rows keep status `RECORDED`. Their receipt is still sent wh
 
 PayHere’s servers must reach the notify URL. `http://localhost:8080` will not receive the callback.
 
-For this PayHere account the notify URL is:
+For the current Vercel and ngrok sandbox path the notify URL is the live tunnel origin plus:
 
 ```text
-https://akilaabeysekara.com/api/v1/donation-payments/payhere/notify
+/api/v1/donation-payments/payhere/notify
 ```
 
-A different hostname, including a tunnel, works only after PayHere approves that exact host and issues a secret for it. Point return and cancel at `https://akilaabeysekara.com/donations/payment/return` and `https://akilaabeysekara.com/donations/payment/cancel`. DRRAS appends `order_id`. Those pages call `GET /api/v1/donation-payments/card/{orderId}` with the donor’s token. They do not treat the redirect, or any status query parameter, as success.
+Return and cancel are the Vercel pages `/donations/payment/return` and `/donations/payment/cancel`. DRRAS appends `order_id`. Those pages call `GET /api/v1/donation-payments/card/{orderId}` with the donor’s token. They do not treat the redirect, or any status query parameter, as success. Do not point these three URLs at `https://akilaabeysekara.com` while that host returns a Firebase 404.
 
 Apply `V15__payhere_payment_status.sql` before starting an existing database. Startup does not migrate. The Compose migrate service applies it. `DrrasSchemaMigrate` does not target the local development database.
 

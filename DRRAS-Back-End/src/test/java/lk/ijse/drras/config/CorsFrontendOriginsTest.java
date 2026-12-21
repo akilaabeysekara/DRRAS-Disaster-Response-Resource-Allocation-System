@@ -1,6 +1,8 @@
 package lk.ijse.drras.config;
 
+import lk.ijse.drras.dto.donation.CardPaymentStatus;
 import lk.ijse.drras.dto.user.LoginDTO;
+import lk.ijse.drras.enums.donation.PaymentStatus;
 import lk.ijse.drras.repository.user.UserRepository;
 import lk.ijse.drras.security.handler.CustomAccessDeniedHandler;
 import lk.ijse.drras.security.handler.CustomAuthenticationEntryPoint;
@@ -38,6 +40,7 @@ import lk.ijse.drras.service.user.PasswordResetService;
 import lk.ijse.drras.service.user.UserService;
 import lk.ijse.drras.service.victim.VictimRequestService;
 import lk.ijse.drras.service.weather.WeatherDataService;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -133,6 +136,45 @@ class CorsFrontendOriginsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {VERCEL, CUSTOM})
+    void paymentCheckoutPreflightFromEitherFrontendOriginIsAllowed(String origin) throws Exception {
+        mockMvc.perform(options("/api/v1/donation-payments/card")
+                        .header("Origin", origin)
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", origin))
+                .andExpect(header().string("Access-Control-Allow-Headers", "authorization, content-type"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {VERCEL, CUSTOM})
+    void authenticatedPaymentStatusFromEitherFrontendOriginIsAllowed(String origin) throws Exception {
+        givenUser("donor@drras.lk", "PUBLIC");
+        CardPaymentStatus status = new CardPaymentStatus();
+        status.setOrderId("DRRASORDER1");
+        status.setPaymentStatus(PaymentStatus.PENDING);
+        when(donationPaymentService.cardPaymentStatus("DRRASORDER1")).thenReturn(status);
+
+        mockMvc.perform(get("/api/v1/donation-payments/card/DRRASORDER1")
+                        .header("Origin", origin)
+                        .header("Authorization", "Bearer " + jwtUtil.generateToken("donor@drras.lk", "PUBLIC")))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", origin));
+    }
+
+    @Test
+    void payHereNotificationIsNotABrowserCorsRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/donation-payments/payhere/notify")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("merchant_id", "1211149")
+                        .param("order_id", "DRRASORDER1"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {VERCEL, CUSTOM})
     void publicGetFromEitherFrontendOriginGetsCorsHeader(String origin) throws Exception {
         mockMvc.perform(get("/api/v1/alerts").header("Origin", origin))
                 .andExpect(status().isOk())
@@ -197,12 +239,14 @@ class CorsFrontendOriginsTest {
     @ValueSource(strings = {
             "https://evil.example",
             "https://drras-frontend.vercel.app.evil.example",
-            "http://drras.akilaabeysekara.com"
+            "http://drras.akilaabeysekara.com",
+            "https://akilaabeysekara.com.evil.example"
     })
     void unknownOrMismatchedOriginsAreRejected(String origin) throws Exception {
-        mockMvc.perform(options("/api/v1/alerts")
+        mockMvc.perform(options("/api/v1/donation-payments/card")
                         .header("Origin", origin)
-                        .header("Access-Control-Request-Method", "GET"))
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "authorization,content-type"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }

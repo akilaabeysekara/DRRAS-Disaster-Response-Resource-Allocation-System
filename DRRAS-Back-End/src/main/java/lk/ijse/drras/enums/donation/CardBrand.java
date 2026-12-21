@@ -10,9 +10,7 @@ public enum CardBrand {
 
     VISA("Visa", 3),
     MASTERCARD("Mastercard", 3),
-    AMEX("American Express", 4),
-    UNIONPAY("UnionPay", 3),
-    JCB("JCB", 3);
+    AMEX("American Express", 4);
 
     private final String displayName;
     private final int securityCodeLength;
@@ -33,9 +31,8 @@ public enum CardBrand {
     public boolean acceptsLength(int length) {
         return switch (this) {
             case VISA -> length == 13 || length == 16 || length == 19;
-            case MASTERCARD, JCB -> length == 16;
+            case MASTERCARD -> length == 16;
             case AMEX -> length == 15;
-            case UNIONPAY -> length >= 16 && length <= 19;
         };
     }
 
@@ -47,18 +44,12 @@ public enum CardBrand {
             return Optional.of(AMEX);
         }
         int prefix4 = Integer.parseInt(digits.substring(0, 4));
-        if (prefix4 >= 3528 && prefix4 <= 3589) {
-            return Optional.of(JCB);
-        }
         if (prefix4 >= 2221 && prefix4 <= 2720) {
             return Optional.of(MASTERCARD);
         }
         int prefix2 = Integer.parseInt(digits.substring(0, 2));
         if (prefix2 >= 51 && prefix2 <= 55) {
             return Optional.of(MASTERCARD);
-        }
-        if (digits.startsWith("62")) {
-            return Optional.of(UNIONPAY);
         }
         if (digits.startsWith("4")) {
             return Optional.of(VISA);

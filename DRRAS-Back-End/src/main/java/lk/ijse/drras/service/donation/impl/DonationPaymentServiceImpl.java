@@ -13,6 +13,7 @@ import lk.ijse.drras.entity.donation.Donor;
 import lk.ijse.drras.entity.user.User;
 import lk.ijse.drras.enums.UserRole;
 import lk.ijse.drras.enums.donation.CardBrand;
+import lk.ijse.drras.enums.donation.CurrencyType;
 import lk.ijse.drras.enums.donation.DonationEventType;
 import lk.ijse.drras.enums.donation.DonationStatus;
 import lk.ijse.drras.enums.donation.DonationType;
@@ -28,17 +29,21 @@ import lk.ijse.drras.service.donation.PublicDonorLink;
 import lk.ijse.drras.service.mail.DonationReceiptMailer;
 import lk.ijse.drras.service.user.ActingUser;
 import lk.ijse.drras.util.PageResponse;
+import lk.ijse.drras.util.PayHereCallbackUrls;
 import lk.ijse.drras.util.PayHereCardDetails;
 import lk.ijse.drras.util.PayHereSignatures;
 import lk.ijse.drras.util.PayHereStatuses;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -56,6 +61,9 @@ import java.util.UUID;
 public class DonationPaymentServiceImpl implements DonationPaymentService {
 
     private static final String CHECKOUT_ITEM = "Disaster relief donation";
+    private static final BigDecimal MIN_LKR_ONLINE_DONATION = new BigDecimal("50.00");
+    private static final String MIN_LKR_ONLINE_DONATION_MESSAGE =
+            "Minimum online donation amount is LKR 50.00.";
 
     private final DonationPaymentRepository paymentRepository;
     private final DonationRepository donationRepository;
@@ -66,6 +74,9 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
     private final ModelMapper modelMapper;
     private final DonationReceiptMailer receiptMailer;
     private final PayHereProperties payHere;
+
+    @Value("${drras.cors.allowed-origins:}")
+    private List<String> corsAllowedOrigins;
 
     @Override
     @Transactional
@@ -99,18 +110,16 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
     @Transactional
     public PayHereCheckoutResponse startCardCheckout(PayHereCheckoutRequest request) {
         requirePayHereConfigured();
+        if (request.getCurrency() == null) {
+            throw new CustomException("Currency is required");
+        }
+        BigDecimal amount = money(request.getAmount());
+        requireOnlineDonationAmount(amount, request.getCurrency());
         User actor = actingUser.require();
         Donor donor = actor.getRole() == UserRole.PUBLIC
                 ? publicDonorLink.ensure(actor)
                 : donorRepository.findByUser_Id(actor.getId())
                         .orElseThrow(() -> new CustomException("A public account pays by card"));
-        BigDecimal amount = money(request.getAmount());
-        if (amount.compareTo(new BigDecimal("0.01")) < 0) {
-            throw new CustomException("Payment amount must be positive");
-        }
-        if (request.getCurrency() == null) {
-            throw new CustomException("Currency is required");
-        }
         Payer payer = payer(donor, request);
         String orderId = newOrderId();
 
@@ -432,8 +441,8 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
             String hash) {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("merchant_id", payHere.getMerchantId().trim());
-        fields.put("return_url", withOrderId(payHere.getReturnUrl().trim(), orderId));
-        fields.put("cancel_url", withOrderId(payHere.getCancelUrl().trim(), orderId));
+        fields.put("return_url", withOrderId(browserCallback(payHere.getReturnUrl()), orderId));
+        fields.put("cancel_url", withOrderId(browserCallback(payHere.getCancelUrl()), orderId));
         fields.put("notify_url", payHere.getNotifyUrl().trim());
         fields.put("first_name", payer.firstName());
         fields.put("last_name", payer.lastName());
@@ -508,6 +517,21 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
         return value;
     }
 
+    private String browserCallback(String configuredUrl) {
+        String configured = configuredUrl == null ? "" : configuredUrl.trim();
+        return PayHereCallbackUrls.forBrowserOrigin(
+                configured,
+                currentOrigin(),
+                corsAllowedOrigins);
+    }
+
+    private static String currentOrigin() {
+        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
+            return null;
+        }
+        return attributes.getRequest().getHeader("Origin");
+    }
+
     private static String withOrderId(String base, String orderId) {
         String separator = base.contains("?") ? "&" : "?";
         return base + separator + "order_id=" + URLEncoder.encode(orderId, StandardCharsets.UTF_8);
@@ -563,6 +587,15 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
             throw new CustomException("Payment amount must be positive");
         }
         return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static void requireOnlineDonationAmount(BigDecimal amount, CurrencyType currency) {
+        if (amount.compareTo(new BigDecimal("0.01")) < 0) {
+            throw new CustomException("Payment amount must be positive");
+        }
+        if (currency == CurrencyType.LKR && amount.compareTo(MIN_LKR_ONLINE_DONATION) < 0) {
+            throw new CustomException(MIN_LKR_ONLINE_DONATION_MESSAGE);
+        }
     }
 
     private static BigDecimal parseAmount(String amount) {
