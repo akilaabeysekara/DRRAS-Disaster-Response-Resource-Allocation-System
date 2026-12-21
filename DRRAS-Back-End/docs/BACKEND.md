@@ -85,20 +85,20 @@ Public reads omit personal data. Victim map markers do not include a name or pho
 
 The main resources are:
 
-- `/api/v1/auth` — login, register, logout, forgot password, and reset password
-- `/api/v1/users` — administrator account management
-- `/api/v1/disaster-events` and `/api/v1/disaster-zones` — disasters, affected areas, calculated risk, and manual risk override
-- `/api/v1/victim-requests` — public registration, staff emergency registration, status changes, and linked people
-- `/api/v1/people`, `/api/v1/households` — people without logins, and households
-- `/api/v1/geo-locations` and `/api/v1/geo-map` — stored places and staff map layers for victims, zones, disasters, shelters, inventory, weather, and locations
-- `/api/v1/shelters` and `/api/v1/shelter-residents` — shelter registration, check-in, check-out, and transfer
+- `/api/v1/auth` - login, register, logout, forgot password, and reset password
+- `/api/v1/users` - administrator account management
+- `/api/v1/disaster-events` and `/api/v1/disaster-zones` - disasters, affected areas, calculated risk, and manual risk override
+- `/api/v1/victim-requests` - public registration, staff emergency registration, status changes, and linked people
+- `/api/v1/people`, `/api/v1/households` - people without logins, and households
+- `/api/v1/geo-locations` and `/api/v1/geo-map` - stored places and staff map layers for victims, zones, disasters, shelters, inventory, weather, and locations
+- `/api/v1/shelters` and `/api/v1/shelter-residents` - shelter registration, check-in, check-out, and transfer
 - `/api/v1/rescue-teams`, `/api/v1/rescue-missions`, `/api/v1/rescue-updates`
-- `/api/v1/resources` and `/api/v1/inventory` — catalogue, stock, receipts, reservations, allocation, transfer, and adjustment
+- `/api/v1/resources` and `/api/v1/inventory` - catalogue, stock, receipts, reservations, allocation, transfer, and adjustment
 - `/api/v1/donors`, `/api/v1/donations`, `/api/v1/donation-items`, `/api/v1/donation-payments`
-- `/api/v1/aid-packages`, `/api/v1/aid-package-items`, `/api/v1/aid-distributions` — create, dispatch, deliver, confirm, and cancel
+- `/api/v1/aid-packages`, `/api/v1/aid-package-items`, `/api/v1/aid-distributions` - create, dispatch, deliver, confirm, and cancel
 - `/api/v1/alerts`, `/api/v1/damage-reports`, `/api/v1/weather-data`, `/api/v1/reports/disasters/{id}`
-- `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` — advisory only
-- `/api/v1/chat/message` — recorded public decision support. `/api/v1/ai/chat` explains that same public brief. Neither endpoint returns staff operational records. Officers still receive priorities, shortages, and allocation advice from `POST /api/v1/decision-support/assist`.
+- `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` - advisory only
+- `/api/v1/chat/message` - recorded public decision support. `/api/v1/ai/chat` explains that same public brief. Neither endpoint returns staff operational records. Officers still receive priorities, shortages, and allocation advice from `POST /api/v1/decision-support/assist`.
 
 Anonymous login is limited to 10 requests a minute, registration and forgot-password to 5, reset-password to 10, anonymous victim requests to 10, current-weather recording to 6, recorded assistant questions to 12, and narrated assistant questions to 4. The limiter uses the connection address. Current weather stays limited for signed-in callers because each call can reach OpenWeather. Narration stays limited for every caller because it can reach Groq.
 

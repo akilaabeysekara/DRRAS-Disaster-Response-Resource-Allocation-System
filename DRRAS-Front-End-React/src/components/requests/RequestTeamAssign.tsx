@@ -115,14 +115,14 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
             title: row.contactName || row.emergencyType,
             detail: row.status,
             columns: [
-              { label: "Name", value: row.contactName || "—" },
-              { label: "Phone", value: row.contactNumber || "—" },
+              { label: "Name", value: row.contactName || "-" },
+              { label: "Phone", value: row.contactNumber || "-" },
               { label: "Assistance", value: label(row.assistanceType) },
               { label: "People", value: String(row.numberOfPeople) },
               { label: "Condition", value: label(row.condition) },
               { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
               { label: "Status", value: label(row.status) },
-              { label: "District", value: row.district || "—" },
+              { label: "District", value: row.district || "-" },
             ],
           }))}
         />
@@ -131,17 +131,17 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
         <DetailCard
           title="Selected request"
           rows={[
-            { label: "Name", value: request.contactName || "—" },
-            { label: "Phone", value: request.contactNumber || "—" },
+            { label: "Name", value: request.contactName || "-" },
+            { label: "Phone", value: request.contactNumber || "-" },
             { label: "Emergency", value: request.emergencyType },
             { label: "Assistance", value: request.assistanceType },
             { label: "Condition", value: request.condition },
             { label: "People", value: String(request.numberOfPeople) },
             { label: "Status", value: request.status },
             { label: "Priority", value: request.priorityLevel || "unscored" },
-            { label: "District", value: request.district || "—" },
-            { label: "Province", value: request.province || "—" },
-            { label: "Description", value: request.description || "—" },
+            { label: "District", value: request.district || "-" },
+            { label: "Province", value: request.province || "-" },
+            { label: "Description", value: request.description || "-" },
           ]}
         />
       )}
@@ -151,10 +151,10 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
             title={`Assigned team · mission ${mission.status}`}
             rows={[
               { label: "Team", value: missionTeam?.teamName || mission.rescueTeamId },
-              { label: "Organization", value: missionTeam?.organization || "—" },
-              { label: "Phone", value: missionTeam?.phone || "—" },
-              { label: "Type", value: missionTeam?.teamType || "—" },
-              { label: "Capacity", value: missionTeam ? String(missionTeam.capacity) : "—" },
+              { label: "Organization", value: missionTeam?.organization || "-" },
+              { label: "Phone", value: missionTeam?.phone || "-" },
+              { label: "Type", value: missionTeam?.teamType || "-" },
+              { label: "Capacity", value: missionTeam ? String(missionTeam.capacity) : "-" },
               { label: "Mission", value: mission.status },
             ]}
           />

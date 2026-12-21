@@ -1,5 +1,5 @@
 -- Disaster status and zone risk inputs.
--- Runs after V3–V6. Those migrations do not change disaster_event.active or the binary(16) keys.
+-- Runs after V3-V6. Those migrations do not change disaster_event.active or the binary(16) keys.
 -- Status is backfilled from the stored active flag. Severity, affected population, and
 -- vulnerability stay null: those values are not present in the existing rows.
 -- The zone risk score is not stored.

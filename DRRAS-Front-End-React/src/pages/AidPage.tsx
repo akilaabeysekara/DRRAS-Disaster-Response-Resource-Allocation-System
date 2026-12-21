@@ -123,7 +123,7 @@ export default function AidPage() {
               columns: [
                 { label: "Name", value: row.name },
                 { label: "Type", value: label(row.type) },
-                { label: "Description", value: row.description || "—" },
+                { label: "Description", value: row.description || "-" },
                 { label: "Id", value: row.id },
               ],
             }))}
@@ -155,9 +155,9 @@ export default function AidPage() {
           <DetailCard
             title="Selected package"
             rows={[
-              { label: "Name", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.name || "—" },
-              { label: "Type", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.type || "—" },
-              { label: "Description", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.description || "—" },
+              { label: "Name", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.name || "-" },
+              { label: "Type", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.type || "-" },
+              { label: "Description", value: rowsOf(packages.data).find((row) => row.id === item.aidPackageId)?.description || "-" },
               {
                 label: "Contents",
                 value: rowsOf(items.data).filter((row) => row.aidPackageId === item.aidPackageId).map((row) => {
@@ -174,8 +174,8 @@ export default function AidPage() {
           <DetailCard
             title="Selected resource"
             rows={[
-              { label: "Name", value: rowsOf(resources.data).find((row) => row.id === item.resourceId)?.name || "—" },
-              { label: "Unit", value: rowsOf(resources.data).find((row) => row.id === item.resourceId)?.unit || "—" },
+              { label: "Name", value: rowsOf(resources.data).find((row) => row.id === item.resourceId)?.name || "-" },
+              { label: "Unit", value: rowsOf(resources.data).find((row) => row.id === item.resourceId)?.unit || "-" },
               { label: "Quantity in package", value: item.quantity },
             ]}
           />
@@ -200,7 +200,7 @@ export default function AidPage() {
                 columns: [
                   { label: "Package", value: row.packageName || pack?.name || row.aidPackageId },
                   { label: "Resource", value: row.resourceName || resource?.name || row.resourceId },
-                  { label: "Unit", value: row.resourceUnit || resource?.unit || "—" },
+                  { label: "Unit", value: row.resourceUnit || resource?.unit || "-" },
                   { label: "Quantity", value: String(row.quantity) },
                 ],
               };
@@ -215,7 +215,7 @@ export default function AidPage() {
         <AsyncNotice loading={candidates.loading} error={candidates.error} empty={rowsOf(candidates.data).length === 0} emptyText="No priority candidates are available." onRetry={candidates.reload}>
           <RecordList rows={rowsOf(candidates.data).map((row) => ({
             id: row.id,
-            title: `${label(row.priorityLevel) === "—" ? "Unscored" : label(row.priorityLevel)} · ${label(row.emergencyType)} · ${label(row.status)}`,
+            title: `${label(row.priorityLevel) === "-" ? "Unscored" : label(row.priorityLevel)} · ${label(row.emergencyType)} · ${label(row.status)}`,
             detail: `${row.numberOfPeople} people`,
             columns: [
               { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
@@ -264,7 +264,7 @@ export default function AidPage() {
             columns: [
               { label: "Event", value: label(event.eventType) },
               { label: "Acknowledgement", value: label(event.acknowledgement) },
-              { label: "Detail", value: event.message || "—" },
+              { label: "Detail", value: event.message || "-" },
             ],
           }))} />
         )}

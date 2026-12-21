@@ -55,7 +55,7 @@ class AIChatServiceImplTest {
     void identicalModelTextIsReplacedSoTheModesStayDistinct() {
         when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn("  DISASTER RISK SUMMARY\nColombo — Kelani flood plain.  ");
+        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn("  DISASTER RISK SUMMARY\nColombo - Kelani flood plain.  ");
 
         assertThat(service.chat("status", null))
                 .isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
@@ -148,7 +148,7 @@ class AIChatServiceImplTest {
 
     private static PublicGuidanceDTO guidance() {
         return new PublicGuidanceDTO(
-                "DISASTER RISK SUMMARY\nColombo — Kelani flood plain.",
+                "DISASTER RISK SUMMARY\nColombo - Kelani flood plain.",
                 "risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL",
                 "Colombo's Kelani flood plain is classified as CRITICAL and needs attention.",
                 List.of("risks"),

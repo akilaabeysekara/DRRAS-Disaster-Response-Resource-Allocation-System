@@ -207,8 +207,8 @@ export function IdSelect({
                 className="mt-0.5 h-8 w-full min-w-0 truncate rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-800 outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 readOnly
                 size={1}
-                title={field.value || "—"}
-                value={field.value || "—"}
+                title={field.value || "-"}
+                value={field.value || "-"}
               />
             </label>
           ))}
@@ -267,7 +267,7 @@ export function DetailCard({ title, rows }: { title: string; rows: { label: stri
         {rows.map((row) => (
           <div key={row.label} className="min-w-0">
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.label}</dt>
-            <dd className="mt-1 break-words text-sm text-slate-900 dark:text-slate-100">{row.value || "—"}</dd>
+            <dd className="mt-1 break-words text-sm text-slate-900 dark:text-slate-100">{row.value || "-"}</dd>
           </div>
         ))}
       </dl>
@@ -318,7 +318,7 @@ export function RecordList({
                 onClick={onSelect ? () => onSelect(row.id) : undefined}
               >
                 {cells.map((cell, index) => (
-                  <td key={`${row.id}-${index}`} className={`px-3 py-2 align-top ${index === 0 ? "font-medium text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>{cell || "—"}</td>
+                  <td key={`${row.id}-${index}`} className={`px-3 py-2 align-top ${index === 0 ? "font-medium text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>{cell || "-"}</td>
                 ))}
               </tr>
             );

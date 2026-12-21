@@ -605,7 +605,7 @@ export default function Operations() {
                   { label: "Name", value: row.name },
                   { label: "Status", value: label(row.status) },
                   { label: "Capacity", value: String(row.capacity) },
-                  { label: "Free", value: row.availableCapacity != null ? String(row.availableCapacity) : "—" },
+                  { label: "Free", value: row.availableCapacity != null ? String(row.availableCapacity) : "-" },
                   { label: "Id", value: row.id },
                 ],
               }))}
@@ -639,7 +639,7 @@ export default function Operations() {
                 detail: row.message || "",
                 columns: [
                   { label: "Event", value: label(row.eventType) },
-                  { label: "Detail", value: row.message || "—" },
+                  { label: "Detail", value: row.message || "-" },
                   { label: "When", value: when(row.createdAt) },
                 ],
               }))} />

@@ -87,7 +87,7 @@ export type UrgencyRow = {
 
 function codeOf(value: string): string {
   const text = value.trim();
-  if (!text || text === "—" || text === "-") {
+  if (!text || text === "-" || text === "-") {
     return "";
   }
   return text.toUpperCase().replace(/[\s-]+/g, "_");

@@ -95,7 +95,7 @@ export default function DecisionSupport() {
                 columns: [
                   { label: "Zone", value: row.zoneName },
                   { label: "Risk", value: row.effectiveLevel },
-                  { label: "Score", value: row.calculatedScore != null ? String(row.calculatedScore) : "—" },
+                  { label: "Score", value: row.calculatedScore != null ? String(row.calculatedScore) : "-" },
                 ],
               }))} />
             </AsyncNotice>
@@ -115,7 +115,7 @@ export default function DecisionSupport() {
                     { label: "Priority", value: row.priorityLevel },
                     { label: "Condition", value: row.condition },
                     { label: "People", value: String(row.numberOfPeople) },
-                    { label: "District", value: row.district || "—" },
+                    { label: "District", value: row.district || "-" },
                     { label: "Id", value: row.victimRequestId },
                   ],
                 }))}

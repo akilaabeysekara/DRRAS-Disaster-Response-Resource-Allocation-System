@@ -13,7 +13,7 @@ const special: Record<string, string> = {
 
 export function label(code: string | null | undefined): string {
   if (!code) {
-    return "—";
+    return "-";
   }
   return special[code] ?? code
     .split("_")
@@ -23,7 +23,7 @@ export function label(code: string | null | undefined): string {
 
 export function when(value?: string | null): string {
   if (!value) {
-    return "—";
+    return "-";
   }
   return value.replace("T", " ").slice(0, 16);
 }

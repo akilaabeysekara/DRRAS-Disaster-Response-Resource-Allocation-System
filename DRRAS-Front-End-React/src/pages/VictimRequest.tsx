@@ -392,14 +392,14 @@ export default function VictimRequest() {
                 title: `${row.contactName || label(row.emergencyType)} · ${label(row.status)}`,
                 detail: `${row.numberOfPeople} people · ${label(row.condition)}`,
                 columns: [
-                  { label: "Name", value: row.contactName || "—" },
+                  { label: "Name", value: row.contactName || "-" },
                   { label: "Emergency", value: label(row.emergencyType) },
                   { label: "Assistance", value: label(row.assistanceType) },
                   { label: "Condition", value: label(row.condition) },
                   { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
                   { label: "Status", value: label(row.status) },
                   { label: "People", value: String(row.numberOfPeople) },
-                  { label: "District", value: row.district || "—" },
+                  { label: "District", value: row.district || "-" },
                 ],
               }))}
             />

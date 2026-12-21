@@ -32,21 +32,21 @@ function PhoneList() {
           <a className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-sky-300" href={contact.tel}>
             {contact.number}
           </a>{" "}
-          — {contact.service}
+          - {contact.service}
         </li>
       ))}
       <li>
         <a className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-sky-300" href={fireContact.tel}>
           {fireContact.number}
         </a>{" "}
-        — {fireContact.service}
+        - {fireContact.service}
       </li>
       {dmcLines.map((line) => (
         <li key={line.tel + line.display}>
           <a className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-sky-300" href={line.tel}>
             {line.display}
           </a>{" "}
-          — {line.label}
+          - {line.label}
         </li>
       ))}
     </ul>

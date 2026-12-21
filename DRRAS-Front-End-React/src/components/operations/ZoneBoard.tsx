@@ -170,11 +170,11 @@ export default function ZoneBoard({
             detail: label(zone.riskLevel),
             columns: [
               { label: "Zone", value: zone.zoneName },
-              { label: "Disaster", value: disaster ? label(disaster.disasterType) : "—" },
+              { label: "Disaster", value: disaster ? label(disaster.disasterType) : "-" },
               { label: "Vulnerability", value: label(zone.vulnerabilityLevel) },
               { label: "Risk", value: label(zone.riskLevel || "UNASSESSED") },
-              { label: "Score", value: zone.riskScore != null ? String(zone.riskScore) : "—" },
-              { label: "People", value: zone.affectedPopulation != null ? String(zone.affectedPopulation) : "—" },
+              { label: "Score", value: zone.riskScore != null ? String(zone.riskScore) : "-" },
+              { label: "People", value: zone.affectedPopulation != null ? String(zone.affectedPopulation) : "-" },
             ],
           };
         })}
@@ -238,7 +238,7 @@ export default function ZoneBoard({
                 { label: "From", value: label(row.previousLevel) },
                 { label: "To", value: label(row.newLevel) },
                 { label: "Source", value: label(row.source) },
-                { label: "Reason", value: row.reason || "—" },
+                { label: "Reason", value: row.reason || "-" },
                 { label: "When", value: when(row.createdAt) },
               ],
             }))} />
@@ -250,9 +250,9 @@ export default function ZoneBoard({
               title: row.newAddress || "Location change",
               detail: row.reason || "",
               columns: [
-                { label: "From", value: row.previousAddress || "—" },
-                { label: "To", value: row.newAddress || "—" },
-                { label: "Reason", value: row.reason || "—" },
+                { label: "From", value: row.previousAddress || "-" },
+                { label: "To", value: row.newAddress || "-" },
+                { label: "Reason", value: row.reason || "-" },
                 { label: "When", value: when(row.createdAt) },
               ],
             }))} />

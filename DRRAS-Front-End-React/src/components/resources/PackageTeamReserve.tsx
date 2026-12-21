@@ -133,7 +133,7 @@ export default function PackageTeamReserve() {
           rows={[
             { label: "Name", value: pack.name },
             { label: "Type", value: pack.type },
-            { label: "Description", value: pack.description || "—" },
+            { label: "Description", value: pack.description || "-" },
             { label: "Contents", value: contents.length === 0 ? "No resources yet. Add them on the Aid contents tab." : contents.map((item) => `${item.quantity} ${resourceLabel(item)}`).join(", ") },
           ]}
         />
@@ -167,8 +167,8 @@ export default function PackageTeamReserve() {
             detail: row.status,
             columns: [
               { label: "Team", value: row.teamName || row.rescueTeamId },
-              { label: "Organization", value: row.organization || "—" },
-              { label: "Phone", value: row.phone || "—" },
+              { label: "Organization", value: row.organization || "-" },
+              { label: "Phone", value: row.phone || "-" },
               { label: "Package", value: row.packageName || row.aidPackageId },
               { label: "Count", value: String(row.packageCount) },
               { label: "Status", value: row.status },

@@ -245,7 +245,7 @@ final class PublicAssistantAnswers {
                     if (shown == LIMIT) {
                         break;
                     }
-                    text.append("- ").append(place(risk.getDistrict())).append(" — ").append(place(risk.getZoneName()));
+                    text.append("- ").append(place(risk.getDistrict())).append(" - ").append(place(risk.getZoneName()));
                     text.append(". Recorded level ").append(level.name()).append('.');
                     if (risk.getDisasterTypeName() != null) {
                         text.append(' ').append(label(risk.getDisasterTypeName())).append('.');

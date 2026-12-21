@@ -35,7 +35,7 @@ describe("assistant access", () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       expect(String(url)).toContain("/api/v1/chat/message");
       expect(new Headers(init?.headers).get("Authorization")).toBeNull();
-      return json({ response: "DISASTER RISK SUMMARY\nColombo — Kelani flood plain." });
+      return json({ response: "DISASTER RISK SUMMARY\nColombo - Kelani flood plain." });
     });
     vi.stubGlobal("fetch", fetchMock);
 

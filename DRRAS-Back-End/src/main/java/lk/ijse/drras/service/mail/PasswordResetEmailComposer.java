@@ -10,7 +10,7 @@ public final class PasswordResetEmailComposer {
 
     public static EmailMessage compose(String to, String resetUrl, String lifetime) {
         String text = """
-                DRRAS — Disaster Response & Resource Allocation System
+                DRRAS - Disaster Response & Resource Allocation System
 
                 We received a request to reset the password for this email address.
 

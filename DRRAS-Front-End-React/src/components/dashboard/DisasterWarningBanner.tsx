@@ -69,7 +69,7 @@ function warningsFrom(alerts: Alert[], disasters: Disaster[]): Warning[] {
         href: "/alerts",
         badge: label(row.severity),
         tone: toneOf(row.severity),
-        text: message && message !== title ? `${title} — ${message}` : title,
+        text: message && message !== title ? `${title} - ${message}` : title,
       };
     });
 
@@ -81,7 +81,7 @@ function warningsFrom(alerts: Alert[], disasters: Disaster[]): Warning[] {
       href: "/operations",
       badge: label(row.disasterType),
       tone: toneOf(row.severity),
-      text: `${label(row.status ?? "ACTIVE")} — ${row.description?.trim() || "Ongoing disaster"}`,
+      text: `${label(row.status ?? "ACTIVE")} - ${row.description?.trim() || "Ongoing disaster"}`,
     }));
 
   return [...alertRows, ...disasterRows];

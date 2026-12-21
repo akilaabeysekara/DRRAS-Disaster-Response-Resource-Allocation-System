@@ -139,7 +139,7 @@ function Footer() {
       <div className="border-t border-white/10 bg-[#050d18]">
         <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 px-4 py-4 pr-24 text-xs text-slate-400 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:pr-28">
           <p>© 2026 DRRAS. All rights reserved.</p>
-          <p className="text-slate-300">Disaster Response & Resource Allocation System — Sri Lanka</p>
+          <p className="text-slate-300">Disaster Response & Resource Allocation System - Sri Lanka</p>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-2 text-slate-200">
               <SriLankaFlag />

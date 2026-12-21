@@ -360,7 +360,7 @@ export default function StaffTools({
             <Field label="Name"><input className={inputClass} name="name" /></Field>
             <button className={buttonClass} type="submit">Find possible matches</button>
           </form>
-          {people && <RecordList selectedId={personId} onSelect={(id) => { setPersonId(id); setMember((current) => ({ ...current, personId: id })); }} rows={people.map((person) => ({ id: person.id, title: person.name || "Person", detail: person.phone ?? "", columns: [{ label: "Name", value: person.name || "—" }, { label: "Phone", value: person.phone ?? "—" }, { label: "Identity", value: label(person.identityStatus) }, { label: "Id", value: person.id }] }))} />}
+          {people && <RecordList selectedId={personId} onSelect={(id) => { setPersonId(id); setMember((current) => ({ ...current, personId: id })); }} rows={people.map((person) => ({ id: person.id, title: person.name || "Person", detail: person.phone ?? "", columns: [{ label: "Name", value: person.name || "-" }, { label: "Phone", value: person.phone ?? "-" }, { label: "Identity", value: label(person.identityStatus) }, { label: "Id", value: person.id }] }))} />}
           {people && people.length === 0 && <p className="text-sm text-slate-500">No people matched.</p>}
           <form onSubmit={verifyPerson} className="grid gap-3 md:grid-cols-3">
             <Field label="Identity status">
@@ -371,7 +371,7 @@ export default function StaffTools({
             <Field label="Note"><input className={inputClass} name="note" /></Field>
             <button className={`${buttonClass} self-end`} type="submit" disabled={!personId || feedback.pending}>Record verification</button>
           </form>
-          {checks && <RecordList rows={checks.map((row) => ({ id: row.id, title: label(row.newStatus), detail: row.note || "", columns: [{ label: "From", value: label(row.previousStatus) }, { label: "To", value: label(row.newStatus) }, { label: "Note", value: row.note || "—" }, { label: "When", value: when(row.createdAt) }] }))} />}
+          {checks && <RecordList rows={checks.map((row) => ({ id: row.id, title: label(row.newStatus), detail: row.note || "", columns: [{ label: "From", value: label(row.previousStatus) }, { label: "To", value: label(row.newStatus) }, { label: "Note", value: row.note || "-" }, { label: "When", value: when(row.createdAt) }] }))} />}
           {checks && checks.length === 0 && <p className="text-sm text-slate-500">No identity checks are recorded for this person.</p>}
           <form onSubmit={recordResidency} className="grid gap-3 md:grid-cols-3">
             <Field label="Disaster">
@@ -384,7 +384,7 @@ export default function StaffTools({
             <Field label="Context"><EnumSelect value={residencyForm.context} values={residencyContext} onChange={(context) => setResidencyForm({ ...residencyForm, context })} /></Field>
             <button className={buttonClass} type="submit" disabled={!personId || feedback.pending}>Record residency</button>
           </form>
-          {residencies && <RecordList rows={residencies.map((row) => ({ id: row.id, title: label(row.residency), detail: label(row.context), columns: [{ label: "Residency", value: label(row.residency) }, { label: "Context", value: label(row.context) }, { label: "Disaster", value: disasters.find((item) => item.id === row.disasterEventId)?.disasterType ? label(disasters.find((item) => item.id === row.disasterEventId)?.disasterType) : "—" }] }))} />}
+          {residencies && <RecordList rows={residencies.map((row) => ({ id: row.id, title: label(row.residency), detail: label(row.context), columns: [{ label: "Residency", value: label(row.residency) }, { label: "Context", value: label(row.context) }, { label: "Disaster", value: disasters.find((item) => item.id === row.disasterEventId)?.disasterType ? label(disasters.find((item) => item.id === row.disasterEventId)?.disasterType) : "-" }] }))} />}
           <Field label="Household id"><input className={inputClass} value={householdId} onChange={(event) => setHouseholdId(event.target.value)} /></Field>
           <button type="button" className={quietButtonClass} disabled={!householdId} onClick={openHousehold}>Open household</button>
           {household && <p className="text-sm text-slate-600 dark:text-slate-300">{label(household.type)} · composition {label(household.compositionStatus)}</p>}
@@ -415,7 +415,7 @@ export default function StaffTools({
             <Field label="Note"><input className={inputClass} name="note" /></Field>
             <button className={`${buttonClass} self-end`} type="submit" disabled={!householdId || feedback.pending}>Verify household</button>
           </form>
-          {householdChecks && <RecordList rows={householdChecks.map((row) => ({ id: row.id, title: label(row.newStatus), detail: row.note || "", columns: [{ label: "From", value: label(row.previousStatus) }, { label: "To", value: label(row.newStatus) }, { label: "Note", value: row.note || "—" }, { label: "When", value: when(row.createdAt) }] }))} />}
+          {householdChecks && <RecordList rows={householdChecks.map((row) => ({ id: row.id, title: label(row.newStatus), detail: row.note || "", columns: [{ label: "From", value: label(row.previousStatus) }, { label: "To", value: label(row.newStatus) }, { label: "Note", value: row.note || "-" }, { label: "When", value: when(row.createdAt) }] }))} />}
         </Panel>
       )}
 
@@ -464,14 +464,14 @@ export default function StaffTools({
               <button type="button" className={`${quietButtonClass} ${actionSlotClass}`} onClick={loadResidents}>Active stays</button>
             </div>
           )}
-          {residents && <RecordList selectedId={residentId} onSelect={setResidentId} rows={residents.map((stay) => ({ id: stay.id, title: stay.name || "Stay", detail: `${stay.peopleCount} people`, columns: [{ label: "Name", value: stay.name || "—" }, { label: "People", value: String(stay.peopleCount) }, { label: "Status", value: label(stay.status || "CHECKED_IN") }] }))} />}
+          {residents && <RecordList selectedId={residentId} onSelect={setResidentId} rows={residents.map((stay) => ({ id: stay.id, title: stay.name || "Stay", detail: `${stay.peopleCount} people`, columns: [{ label: "Name", value: stay.name || "-" }, { label: "People", value: String(stay.peopleCount) }, { label: "Status", value: label(stay.status || "CHECKED_IN") }] }))} />}
           {residents && residents.length === 0 && <p className="text-sm text-slate-500">No active stays match this shelter.</p>}
           <button type="button" className={quietButtonClass} disabled={!residentId} onClick={checkOut}>Check out</button>
           <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
             <IdSelect label="Transfer to" value={transferShelterId} onChange={setTransferShelterId} required={false} options={shelters.map((shelter) => ({ id: shelter.id, label: shelter.name }))} />
             <button type="button" className={buttonClass} disabled={!residentId || !transferShelterId} onClick={transferStay}>Transfer</button>
           </div>
-          {stayEvents && <RecordList rows={stayEvents.map((row) => ({ id: row.id, title: label(row.eventType), detail: row.message || "", columns: [{ label: "Event", value: label(row.eventType) }, { label: "Detail", value: row.message || "—" }, { label: "When", value: when(row.createdAt) }] }))} />}
+          {stayEvents && <RecordList rows={stayEvents.map((row) => ({ id: row.id, title: label(row.eventType), detail: row.message || "", columns: [{ label: "Event", value: label(row.eventType) }, { label: "Detail", value: row.message || "-" }, { label: "When", value: when(row.createdAt) }] }))} />}
           {stayEvents && stayEvents.length === 0 && <p className="text-sm text-slate-500">This stay has no history yet.</p>}
         </Panel>
       )}

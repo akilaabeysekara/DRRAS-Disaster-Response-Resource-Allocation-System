@@ -129,7 +129,7 @@ function placeLabel(weather: Weather): string {
 function metric(value: number): string {
   const number = Number(value);
   if (!Number.isFinite(number)) {
-    return "—";
+    return "-";
   }
   return Number(number.toFixed(1)).toString();
 }

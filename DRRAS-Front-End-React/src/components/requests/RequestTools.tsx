@@ -71,14 +71,14 @@ export default function RequestTools() {
         columns: [
           { label: "Event", value: label(row.eventType) },
           { label: "Change", value: label(row.changeKind) },
-          { label: "Accuracy", value: row.newAccuracy ? `${label(row.previousAccuracy)} to ${label(row.newAccuracy)}` : "—" },
+          { label: "Accuracy", value: row.newAccuracy ? `${label(row.previousAccuracy)} to ${label(row.newAccuracy)}` : "-" },
           { label: "Source", value: label(row.captureSource) },
-          { label: "Detail", value: row.message || row.reason || "—" },
+          { label: "Detail", value: row.message || row.reason || "-" },
           { label: "When", value: when(row.createdAt) },
         ],
       }))} />}
       {events && events.length === 0 && <p className="text-sm text-slate-500">No history is recorded for this request.</p>}
-      {people && <RecordList rows={people.map((row) => ({ id: row.id, title: row.name || "Person", detail: row.phone ?? "", columns: [{ label: "Name", value: row.name || "—" }, { label: "Role", value: label(row.requestRole) }, { label: "Phone", value: row.phone || "—" }] }))} />}
+      {people && <RecordList rows={people.map((row) => ({ id: row.id, title: row.name || "Person", detail: row.phone ?? "", columns: [{ label: "Name", value: row.name || "-" }, { label: "Role", value: label(row.requestRole) }, { label: "Phone", value: row.phone || "-" }] }))} />}
       {people && people.length === 0 && <p className="text-sm text-slate-500">No people are linked to this request.</p>}
     </Panel>
   );

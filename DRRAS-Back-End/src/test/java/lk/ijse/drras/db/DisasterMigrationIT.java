@@ -18,7 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Applies the full V1–V7 chain, including a database that already has V6 rows.
+ * Applies the full V1-V7 chain, including a database that already has V6 rows.
  * The development database is not used.
  */
 @Testcontainers

@@ -56,7 +56,7 @@ class ChatControllerTest {
     @Test
     void recordedModeReturnsThePublicRecordAndDoesNotAskForOperationalData() throws Exception {
         when(decisionSupportService.publicGuidance("risks in Kandy")).thenReturn(new PublicGuidanceDTO(
-                "DISASTER RISK SUMMARY\nKandy — Peradeniya cutting.",
+                "DISASTER RISK SUMMARY\nKandy - Peradeniya cutting.",
                 "facts",
                 "explanation",
                 List.of("risks"),
@@ -67,7 +67,7 @@ class ChatControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"risks in Kandy\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.response").value("DISASTER RISK SUMMARY\nKandy — Peradeniya cutting."));
+                .andExpect(jsonPath("$.response").value("DISASTER RISK SUMMARY\nKandy - Peradeniya cutting."));
         verify(decisionSupportService, never()).assist(any());
     }
 }

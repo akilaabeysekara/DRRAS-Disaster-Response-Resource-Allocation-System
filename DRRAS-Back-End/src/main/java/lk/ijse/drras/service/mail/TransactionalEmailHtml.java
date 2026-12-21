@@ -38,7 +38,7 @@ public final class TransactionalEmailHtml {
                             </td>
                           </tr>
                           <tr>
-                            <td style="padding:0 28px 24px;font-size:12px;line-height:1.5;color:#64748b;">DRRAS — Disaster Response &amp; Resource Allocation System</td>
+                            <td style="padding:0 28px 24px;font-size:12px;line-height:1.5;color:#64748b;">DRRAS - Disaster Response &amp; Resource Allocation System</td>
                           </tr>
                         </table>
                       </td>

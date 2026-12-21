@@ -58,7 +58,7 @@ describe("enum labels", () => {
     expect(label("DEVICE_GPS")).toBe("Device GPS");
     expect(label("OFFICER_AUTHORIZED")).toBe("Officer Authorized");
     expect(label("NGO")).toBe("NGO");
-    expect(label(undefined)).toBe("—");
+    expect(label(undefined)).toBe("-");
   });
 
   it("keeps handover choices aligned with the server", () => {

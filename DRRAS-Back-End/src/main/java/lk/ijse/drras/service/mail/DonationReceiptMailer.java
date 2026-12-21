@@ -66,7 +66,7 @@ public class DonationReceiptMailer {
                 %s
                 The full card number and security code are not stored and are not included in this email.
 
-                DRRAS — Disaster Response & Resource Allocation System
+                DRRAS - Disaster Response & Resource Allocation System
                 """.formatted(
                 name,
                 payment.getDonation().getId() == null ? "" : payment.getDonation().getId(),

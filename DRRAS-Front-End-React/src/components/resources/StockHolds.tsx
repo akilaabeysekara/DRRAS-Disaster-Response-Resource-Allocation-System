@@ -121,7 +121,7 @@ export default function StockHolds({
             fields: [
               { label: "Type", value: label(row.emergencyType) },
               { label: "Status", value: label(row.status) },
-              { label: "District", value: row.district || "—" },
+              { label: "District", value: row.district || "-" },
             ],
           }))}
         />
@@ -156,11 +156,11 @@ export default function StockHolds({
           title: row.resourceName || "Stock",
           detail: label(row.resourceType),
           columns: [
-            { label: "Resource", value: row.resourceName || "—" },
+            { label: "Resource", value: row.resourceName || "-" },
             { label: "Type", value: label(row.resourceType) },
-            { label: "Available", value: row.availableQuantity != null ? String(row.availableQuantity) : "—" },
-            { label: "District", value: row.district || "—" },
-            { label: "Province", value: row.province || "—" },
+            { label: "Available", value: row.availableQuantity != null ? String(row.availableQuantity) : "-" },
+            { label: "District", value: row.district || "-" },
+            { label: "Province", value: row.province || "-" },
           ],
         }))} />
       )}
