@@ -176,6 +176,9 @@ function Navbar() {
       navigate("/login");
       return;
     }
+    if (!window.confirm("Are you sure you want to sign out?")) {
+      return;
+    }
     logout()
       .then(() => {
         setNotice("");

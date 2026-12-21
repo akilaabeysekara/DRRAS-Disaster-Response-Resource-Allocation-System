@@ -41,6 +41,9 @@ export default function AccountPage() {
           type="button"
           className={buttonClass}
           onClick={() => {
+            if (!window.confirm("Are you sure you want to sign out?")) {
+              return;
+            }
             logout().catch(() => undefined);
           }}
         >
