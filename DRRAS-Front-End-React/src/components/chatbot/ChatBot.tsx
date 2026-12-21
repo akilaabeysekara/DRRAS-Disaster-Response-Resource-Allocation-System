@@ -212,7 +212,9 @@ const ChatBot = () => {
             h-[min(760px,calc(100dvh-1.5rem))]
             w-[min(440px,calc(100vw-1.5rem))]
 
+            max-sm:top-16
             max-sm:left-3
+            max-sm:h-auto
             max-sm:w-auto
 
             flex-col

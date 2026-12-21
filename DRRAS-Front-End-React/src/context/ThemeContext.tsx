@@ -28,14 +28,7 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     const savedTheme = localStorage.getItem("drras-theme");
-
-    if (savedTheme) {
-      return savedTheme === "dark";
-    }
-
-    return window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
+    return savedTheme === "dark";
   });
 
   useEffect(() => {

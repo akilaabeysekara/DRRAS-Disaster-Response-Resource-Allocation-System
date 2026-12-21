@@ -1,7 +1,7 @@
 import { CloudSun, Droplets, Thermometer, Wind } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import DashboardCard from "./DashboardCard";
-import { AsyncNotice, quietButtonClass } from "../ui/FormBits";
+import { AsyncNotice } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { readCurrentDeviceLocation } from "../../lib/deviceLocation";
 import { rowsOf } from "../../lib/records";
@@ -72,15 +72,19 @@ function WeatherCard() {
   const loading = !latest && (locating || stored.loading);
   const error = latest ? "" : liveError || stored.error;
   const place = latest ? placeLabel(latest) : "";
+  const locationKnown = Boolean(live) || Boolean(place);
+  const showLocationButton = !stored.loading && !locationKnown;
 
   return (
     <DashboardCard title="WEATHER DATA" icon={<CloudSun size={17} strokeWidth={2} />}>
-      <div className="mb-3 space-y-2">
-        <button type="button" className={quietButtonClass} disabled={locating} onClick={useCurrentLocation}>
-          {locating ? "Finding location…" : "Use my current location"}
-        </button>
-        {locationNote && <p className="text-xs text-slate-500">{locationNote}</p>}
-      </div>
+      {showLocationButton && (
+        <div className="mb-3 space-y-2">
+          <button type="button" className={locationButtonClass} disabled={locating} onClick={useCurrentLocation}>
+            {locating ? "Finding location…" : "Use my current location"}
+          </button>
+          {locationNote && <p className="text-xs text-slate-500">{locationNote}</p>}
+        </div>
+      )}
       <AsyncNotice
         loading={loading}
         error={error}
@@ -105,6 +109,9 @@ function WeatherCard() {
     </DashboardCard>
   );
 }
+
+const locationButtonClass =
+  "inline-flex h-7 items-center justify-center rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800";
 
 function placeLabel(weather: Weather): string {
   const district = weather.district?.trim();
