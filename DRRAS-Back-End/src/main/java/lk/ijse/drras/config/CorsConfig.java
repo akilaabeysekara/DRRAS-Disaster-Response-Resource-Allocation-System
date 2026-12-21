@@ -33,22 +33,28 @@ public class CorsConfig {
         return source;
     }
 
-    //Blank entries are ignored. A wildcard would expose every endpoint to any website.
+    //Each entry may itself be comma-separated. Blank entries are ignored.
+    //A wildcard would expose every endpoint to any website.
     static List<String> explicitOrigins(List<String> configured) {
         if (configured == null || configured.isEmpty()) {
             return List.of();
         }
         List<String> origins = new ArrayList<>();
-        for (String origin : configured) {
-            if (origin == null || origin.isBlank()) {
+        for (String entry : configured) {
+            if (entry == null || entry.isBlank()) {
                 continue;
             }
-            String trimmed = origin.trim();
-            if (trimmed.contains("*")) {
-                throw new IllegalStateException(
-                        "drras.cors.allowed-origins must list explicit origins. Wildcards are not accepted.");
+            for (String origin : entry.split(",")) {
+                String trimmed = origin.trim();
+                if (trimmed.isEmpty()) {
+                    continue;
+                }
+                if (trimmed.contains("*")) {
+                    throw new IllegalStateException(
+                            "drras.cors.allowed-origins must list explicit origins. Wildcards are not accepted.");
+                }
+                origins.add(trimmed);
             }
-            origins.add(trimmed);
         }
         return List.copyOf(origins);
     }
