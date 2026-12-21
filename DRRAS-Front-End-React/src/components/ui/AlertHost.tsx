@@ -4,19 +4,21 @@ import { subscribeAlerts, type AlertItem } from "../../lib/alerts";
 export default function AlertHost() {
   const [items, setItems] = useState<AlertItem[]>([]);
 
-  useEffect(() => subscribeAlerts((item) => {
-    setItems((current) => [...current.slice(-4), item]);
-  }), []);
-
   useEffect(() => {
-    if (items.length === 0) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      setItems((current) => current.slice(1));
-    }, 8000);
-    return () => window.clearTimeout(timer);
-  }, [items]);
+    const timers = new Set<number>();
+    const unsubscribe = subscribeAlerts((item) => {
+      setItems((current) => [...current.slice(-4), item]);
+      const timer = window.setTimeout(() => {
+        timers.delete(timer);
+        setItems((current) => current.filter((entry) => entry.id !== item.id));
+      }, 1000);
+      timers.add(timer);
+    });
+    return () => {
+      unsubscribe();
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, []);
 
   if (items.length === 0) {
     return null;
