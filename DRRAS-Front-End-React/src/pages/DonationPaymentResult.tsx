@@ -122,6 +122,11 @@ export default function DonationPaymentResult() {
             {` · donation ${payment.donationStatus}`}
           </p>
         )}
+        {payment?.paymentStatus === "SUCCESS" && payment.donationStatus === "VERIFIED" && (
+          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+            Your donation was successfully verified. A payment receipt will be sent to your registered email address.
+          </p>
+        )}
         <Link className={quietButtonClass} to="/donations">Back to donations</Link>
       </Panel>
     </div>
