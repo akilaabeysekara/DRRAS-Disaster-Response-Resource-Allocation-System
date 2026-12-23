@@ -137,6 +137,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/donation-payments/card").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donation-payments/card/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/donations/*/receipt").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/donors/me").authenticated()
 
                         //ADMIN only

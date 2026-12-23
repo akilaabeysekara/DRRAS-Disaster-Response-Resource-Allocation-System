@@ -26,6 +26,7 @@ import lk.ijse.drras.service.distribution.AidPackageItemService;
 import lk.ijse.drras.service.distribution.AidPackageService;
 import lk.ijse.drras.service.donation.DonationItemService;
 import lk.ijse.drras.service.donation.DonationPaymentService;
+import lk.ijse.drras.service.donation.DonationReceiptService;
 import lk.ijse.drras.service.donation.DonationService;
 import lk.ijse.drras.service.donation.DonorService;
 import lk.ijse.drras.service.geo.GeoLocationService;
@@ -125,6 +126,7 @@ class SecurityConfigTest {
     @MockBean private DisasterZoneService disasterZoneService;
     @MockBean private DonationItemService donationItemService;
     @MockBean private DonationPaymentService donationPaymentService;
+    @MockBean private DonationReceiptService donationReceiptService;
     @MockBean private DonationService donationService;
     @MockBean private DonorService donorService;
     @MockBean private GeoLocationService geoLocationService;
@@ -166,6 +168,7 @@ class SecurityConfigTest {
         crud(list, "/api/v1/damage-reports",   Access.EVERYONE, Access.STAFF, Access.STAFF);
         crud(list, "/api/v1/weather-data",     Access.EVERYONE, Access.STAFF, Access.STAFF);
         crud(list, "/api/v1/donations",        Access.STAFF, Access.STAFF, Access.STAFF);
+        list.add(new Endpoint(HttpMethod.GET, "/api/v1/donations/ID001/receipt", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/donors/me", Access.AUTHENTICATED));
         list.add(new Endpoint(HttpMethod.GET, "/api/v1/donation-payments/accepted-cards", Access.EVERYONE));
         list.add(new Endpoint(HttpMethod.POST, "/api/v1/donation-payments/card", Access.AUTHENTICATED));

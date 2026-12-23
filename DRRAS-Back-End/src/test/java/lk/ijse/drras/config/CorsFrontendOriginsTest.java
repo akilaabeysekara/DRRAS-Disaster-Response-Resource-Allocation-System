@@ -20,6 +20,7 @@ import lk.ijse.drras.service.distribution.AidPackageItemService;
 import lk.ijse.drras.service.distribution.AidPackageService;
 import lk.ijse.drras.service.donation.DonationItemService;
 import lk.ijse.drras.service.donation.DonationPaymentService;
+import lk.ijse.drras.service.donation.DonationReceiptService;
 import lk.ijse.drras.service.donation.DonationService;
 import lk.ijse.drras.service.donation.DonorService;
 import lk.ijse.drras.service.geo.GeoLocationService;
@@ -102,6 +103,7 @@ class CorsFrontendOriginsTest {
     @MockBean private DisasterZoneService disasterZoneService;
     @MockBean private DonationItemService donationItemService;
     @MockBean private DonationPaymentService donationPaymentService;
+    @MockBean private DonationReceiptService donationReceiptService;
     @MockBean private DonationService donationService;
     @MockBean private DonorService donorService;
     @MockBean private GeoLocationService geoLocationService;

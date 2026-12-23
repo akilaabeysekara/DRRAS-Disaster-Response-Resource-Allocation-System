@@ -17,4 +17,7 @@ public interface DonationRepository extends JpaRepository<Donation, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select d from Donation d where d.id = :id")
     Optional<Donation> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("select donation from Donation donation join fetch donation.donor donor left join fetch donor.user where donation.id = :id")
+    Optional<Donation> findByIdWithDonor(@Param("id") UUID id);
 }
