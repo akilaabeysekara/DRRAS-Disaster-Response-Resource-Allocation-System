@@ -1,0 +1,2 @@
+Noto Sans Regular and Noto Sans Bold are bundled for English donation receipts.
+These fonts are licensed under the SIL Open Font License, Version 1.1.
