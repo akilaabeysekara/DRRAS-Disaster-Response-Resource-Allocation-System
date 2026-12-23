@@ -84,7 +84,7 @@ A failed check does not change the payment or the donation.
 
 A repeated notification for the same status does not add another event or another receipt. A failure after success is rejected. Only a chargeback moves a successful payment.
 
-The receipt uses the existing Brevo SMTP mailer. It includes the donation id, amount, currency, method, reference, and the brand plus last four digits when PayHere sent a card number. A full card number is reduced to the last four digits before it is saved. Expiry and the merchant secret are not saved or emailed. If the mail server rejects the message, the payment stays confirmed.
+The receipt uses the existing Brevo SMTP mailer. After the verified payment commits, DRRAS sends one HTML receipt with the donor name, amount, currency, masked payment method, PayHere payment reference, donation reference, payment time, and status `SUCCESSFUL / VERIFIED`. The same message attaches `DRRAS-Donation-Receipt.pdf`, generated in memory from the stored records. Officer-verified cash and manual card donations send that confirmed PDF receipt after verification. The earlier pending cash email does not attach a confirmed receipt. A full card number is reduced to the last four digits before it is saved. Expiry and the merchant secret are not saved or emailed. The payment row stores `receipt_email_status` so a repeated notification does not send another receipt. If the donor email is missing or invalid, the mail server rejects the message, or the PDF cannot be generated, the payment stays confirmed and `receipt_email_status` records the failure.
 
 Cash and manual card rows keep status `RECORDED`. Their receipt is still sent when the officer or administrator records the payment, and an officer can still verify that donation. A pending, failed, cancelled, or charged-back card payment cannot be verified as received funds.
 
@@ -100,7 +100,7 @@ For the current Vercel and ngrok sandbox path the notify URL is the live tunnel 
 
 Return and cancel are the Vercel pages `/donations/payment/return` and `/donations/payment/cancel`. DRRAS appends `order_id`. Those pages call `GET /api/v1/donation-payments/card/{orderId}` with the donor’s token. They do not treat the redirect, or any status query parameter, as success. Do not point these three URLs at `https://akilaabeysekara.com` while that host returns a Firebase 404.
 
-Apply `V15__payhere_payment_status.sql` before starting an existing database. Startup does not migrate. The Compose migrate service applies it. `DrrasSchemaMigrate` does not target the local development database.
+Apply `V15__payhere_payment_status.sql` and `V16__donation_receipt_email.sql` before starting an existing database. Startup does not migrate. The Compose migrate service applies them. `DrrasSchemaMigrate` does not target the local development database.
 
 `POST /api/v1/donation-payments/card` returns `PayHere is not configured` until the merchant values and the three HTTPS URLs are set.
 

@@ -64,6 +64,7 @@ Flyway applies `src/main/resources/db/migration`. Hibernate uses `ddl-auto=valid
 | 13 | `V13__team_package_assignment.sql` | Aid package carried by a response team |
 | 14 | `V14__password_reset_token.sql` | Hashed, single-use password reset tokens |
 | 15 | `V15__payhere_payment_status.sql` | Payment status and PayHere payment id |
+| 16 | `V16__donation_receipt_email.sql` | Receipt email status and sent time |
 
 `DrrasSchemaMigrate` is the production migration command. `DrrasDatabaseMigrate` only rehearses the historical V2 migration on local `drras_db`.
 
@@ -76,7 +77,7 @@ Successful JSON responses use `status`, `message`, and `data`. List endpoints re
 | Caller | Access |
 |---|---|
 | Anonymous | `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password`, `POST /api/v1/victim-requests`, `POST /api/v1/weather-data/current`, `POST /api/v1/chat/message`, `POST /api/v1/ai/chat`, `POST /api/v1/donation-payments/payhere/notify`, and GET on alerts, disaster events, disaster zones, shelters, damage reports, and weather. Health probes are also public. |
-| Signed-in user | Logout, create a donor, start a card checkout, read that donor's card payment status, and `POST /api/v1/decision-support/assist`. |
+| Signed-in user | Logout, create a donor, start a card checkout, read that donor's card payment status, download that donor's confirmed donation receipt, and `POST /api/v1/decision-support/assist`. |
 | `ADMIN` or `OFFICER` | Operational reads and writes, including `/api/v1/geo-map/**` and the decision-support reads. |
 | `ADMIN` | `/api/v1/users/**`, every `DELETE`, and donation-payment writes. |
 | Anyone else | Denied. |
@@ -94,7 +95,7 @@ The main resources are:
 - `/api/v1/shelters` and `/api/v1/shelter-residents` - shelter registration, check-in, check-out, and transfer
 - `/api/v1/rescue-teams`, `/api/v1/rescue-missions`, `/api/v1/rescue-updates`
 - `/api/v1/resources` and `/api/v1/inventory` - catalogue, stock, receipts, reservations, allocation, transfer, and adjustment
-- `/api/v1/donors`, `/api/v1/donations`, `/api/v1/donation-items`, `/api/v1/donation-payments`
+- `/api/v1/donors`, `/api/v1/donations`, `/api/v1/donations/{id}/receipt`, `/api/v1/donation-items`, `/api/v1/donation-payments`
 - `/api/v1/aid-packages`, `/api/v1/aid-package-items`, `/api/v1/aid-distributions` - create, dispatch, deliver, confirm, and cancel
 - `/api/v1/alerts`, `/api/v1/damage-reports`, `/api/v1/weather-data`, `/api/v1/reports/disasters/{id}`
 - `/api/v1/decision-support/risks`, `/priorities`, `/shortages`, `/allocations`, and `/assist` - advisory only
@@ -112,7 +113,7 @@ For a registered address, the API generates 32 random bytes with `SecureRandom`,
 
 ## Email
 
-`EmailService` sends transactional mail through Spring `JavaMailSender`. Password reset uses it now. Donation receipts use the same transport. Message text stays in the caller. The password-reset message is HTML plus a plain-text fallback. The shared HTML shell is `TransactionalEmailHtml`.
+`EmailService` sends transactional mail through Spring `JavaMailSender`. Password reset uses it now. Donation receipts use the same transport. Message text stays in the caller. The password-reset message is HTML plus a plain-text fallback. The shared HTML shell is `TransactionalEmailHtml`. A verified monetary receipt also attaches `DRRAS-Donation-Receipt.pdf`, generated in memory from the stored donation, donor, and payment. Officer-verified cash and manual card donations send that confirmed PDF after verification. The same PDF is available from `GET /api/v1/donations/{id}/receipt` to the owning donor and to staff.
 
 Brevo is the SMTP relay. Do not commit the SMTP key. In the Brevo SMTP settings, the host is `smtp-relay.brevo.com`, the port is `587`, and encryption is STARTTLS. Put the SMTP login in `BREVO_SMTP_USERNAME` and the SMTP key in `BREVO_SMTP_KEY`. When those two are set and `MAIL_HOST` is empty, the API selects that relay. `MAIL_USERNAME` and `MAIL_PASSWORD` remain a generic fallback and are used only when the Brevo pair is empty.
 
@@ -124,7 +125,7 @@ Local testing without SMTP: leave `MAIL_HOST` empty, leave `BREVO_SMTP_USERNAME`
 
 Automated tests mock `JavaMailSender`. They do not contact Brevo. A live SMTP check is a separate manual login against `smtp-relay.brevo.com:587` and must not print the key.
 
-Startup does not apply `V14__password_reset_token.sql` or `V15__payhere_payment_status.sql`. An existing database must have those files applied before the next start, or startup stops on the pending migration. The Compose migrate service applies them. `DrrasSchemaMigrate` does not target the local development database.
+Startup does not apply `V14__password_reset_token.sql`, `V15__payhere_payment_status.sql`, or `V16__donation_receipt_email.sql`. An existing database must have those files applied before the next start, or startup stops on the pending migration. The Compose migrate service applies them. `DrrasSchemaMigrate` does not target the local development database.
 
 Card checkout is documented in [PAYHERE.md](PAYHERE.md).
 
