@@ -14,6 +14,7 @@ import lk.ijse.drras.enums.donation.DonationStatus;
 import lk.ijse.drras.enums.donation.DonationType;
 import lk.ijse.drras.enums.donation.PaymentMethod;
 import lk.ijse.drras.enums.donation.PaymentStatus;
+import lk.ijse.drras.enums.donation.ReceiptEmailStatus;
 import lk.ijse.drras.exception.CustomException;
 import lk.ijse.drras.repository.donation.DonationEventRepository;
 import lk.ijse.drras.repository.donation.DonationPaymentRepository;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -77,6 +79,7 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
     @Autowired private DonationEventRepository donationEventRepository;
     @Autowired private DonorRepository donorRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     @MockBean private EmailService emailService;
 
@@ -199,21 +202,43 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         assertThat(payment.getCardBrand()).isEqualTo("VISA");
         assertThat(payment.getGatewayPaymentId()).startsWith("PH");
         assertThat(payment.getDonation().getStatus()).isEqualTo(DonationStatus.VERIFIED);
+        assertThat(payment.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.SENT);
+        assertThat(payment.getReceiptEmailSentAt()).isNotNull();
         assertThat(donationEventRepository.findByDonation_IdOrderByCreatedAtAscIdAsc(payment.getDonation().getId()))
                 .hasSize(2);
 
         ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
         verify(emailService, times(1)).send(sent.capture());
-        assertThat(sent.getValue().text())
-                .contains("PayHere confirmed this card payment")
-                .contains("ending 4242")
-                .contains("1500.00 LKR")
+        EmailMessage receipt = sent.getValue();
+        assertThat(receipt.subject()).isEqualTo("DRRAS - Donation Payment Receipt");
+        assertThat(receipt.to()).contains("@drras.test");
+        assertThat(receipt.text())
+                .contains("Akila")
+                .contains("1500.00")
+                .contains("LKR")
+                .contains("Visa ending 4242")
+                .contains(payment.getGatewayPaymentId())
+                .contains(payment.getDonation().getId().toString())
+                .contains("SUCCESSFUL / VERIFIED")
+                .doesNotContain("4242424242424242")
+                .doesNotContain("1229")
+                .doesNotContain(SECRET);
+        assertThat(receipt.html())
+                .contains("1500.00")
+                .contains("LKR")
+                .contains(payment.getGatewayPaymentId())
                 .doesNotContain("4242424242424242")
                 .doesNotContain(SECRET);
+        assertThat(receipt.attachments()).hasSize(1);
+        assertThat(receipt.attachments().get(0).filename()).isEqualTo("DRRAS-Donation-Receipt.pdf");
+        assertThat(receipt.attachments().get(0).contentType()).isEqualTo("application/pdf");
+        assertThat(new String(receipt.attachments().get(0).content(), 0, 4)).isEqualTo("%PDF");
 
         donationPaymentService.applyPayHereNotification(notice(checkout, "2", "1500.00", "LKR", "4242424242424242"));
+        DonationPayment repeated = reloaded(checkout);
         assertThat(donationEventRepository.findByDonation_IdOrderByCreatedAtAscIdAsc(payment.getDonation().getId()))
                 .hasSize(2);
+        assertThat(repeated.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.SENT);
         verify(emailService, times(1)).send(any(EmailMessage.class));
     }
 
@@ -243,6 +268,55 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         assertThat(cancelledPayment.getCardLast4()).isNull();
 
         verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void readingPaymentStatusAfterCheckoutDoesNotSendAReceipt() {
+        PayHereCheckoutResponse checkout = pendingCheckout();
+
+        donationPaymentService.cardPaymentStatus(checkout.getOrderId());
+
+        DonationPayment payment = reloaded(checkout);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.PENDING);
+        assertThat(payment.getDonation().getStatus()).isEqualTo(DonationStatus.PENDING);
+        assertThat(payment.getReceiptEmailStatus()).isNull();
+        verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void missingDonorEmailDoesNotInvalidateAVerifiedPayment() {
+        PayHereCheckoutResponse checkout = pendingCheckout();
+        DonationPayment pending = reloaded(checkout);
+        Donor donor = donorRepository.findById(pending.getDonation().getDonor().getId()).orElseThrow();
+        jdbcTemplate.update("UPDATE donor SET email = '' WHERE email = ?", donor.getEmail());
+
+        donationPaymentService.applyPayHereNotification(notice(checkout, "2", "1500.00", "LKR", "************4242"));
+
+        DonationPayment payment = reloaded(checkout);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        assertThat(payment.getDonation().getStatus()).isEqualTo(DonationStatus.VERIFIED);
+        assertThat(payment.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.SKIPPED);
+        assertThat(payment.getReceiptEmailSentAt()).isNull();
+        verify(emailService, never()).send(any(EmailMessage.class));
+    }
+
+    @Test
+    void emailDeliveryFailureDoesNotInvalidateAVerifiedPayment() {
+        when(emailService.send(any(EmailMessage.class))).thenReturn(false);
+        PayHereCheckoutResponse checkout = pendingCheckout();
+
+        donationPaymentService.applyPayHereNotification(notice(checkout, "2", "1500.00", "LKR", "************4242"));
+
+        DonationPayment payment = reloaded(checkout);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.SUCCESS);
+        assertThat(payment.getDonation().getStatus()).isEqualTo(DonationStatus.VERIFIED);
+        assertThat(payment.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.FAILED);
+        assertThat(payment.getReceiptEmailSentAt()).isNull();
+        verify(emailService, times(1)).send(any(EmailMessage.class));
+
+        donationPaymentService.applyPayHereNotification(notice(checkout, "2", "1500.00", "LKR", "************4242"));
+        verify(emailService, times(1)).send(any(EmailMessage.class));
+        assertThat(reloaded(checkout).getStatus()).isEqualTo(PaymentStatus.SUCCESS);
     }
 
     @Test
@@ -334,7 +408,19 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         assertThat(created.getReceiptEmail()).isEqualTo(donor.getEmail());
         DonationDTO verified = donationService.verifyDonation(UUID.fromString(donation.getId()));
         assertThat(verified.getStatus()).isEqualTo(DonationStatus.VERIFIED);
-        verify(emailService, times(1)).send(any(EmailMessage.class));
+        ArgumentCaptor<EmailMessage> sent = ArgumentCaptor.forClass(EmailMessage.class);
+        verify(emailService, times(2)).send(sent.capture());
+        EmailMessage pending = sent.getAllValues().get(0);
+        EmailMessage confirmed = sent.getAllValues().get(1);
+        assertThat(pending.attachments()).isEmpty();
+        assertThat(pending.text()).contains("awaiting verification").doesNotContain("SUCCESSFUL / VERIFIED");
+        assertThat(pending.html()).contains("cid:drras-logo").contains("AWAITING VERIFICATION");
+        assertThat(confirmed.subject()).isEqualTo("DRRAS - Donation Payment Receipt");
+        assertThat(confirmed.attachments()).hasSize(1);
+        assertThat(confirmed.attachments().get(0).filename()).isEqualTo("DRRAS-Donation-Receipt.pdf");
+        assertThat(new String(confirmed.attachments().get(0).content(), 0, 4)).isEqualTo("%PDF");
+        DonationPayment stored = paymentRepository.findByTransactionReference(payment.getTransactionReference()).orElseThrow();
+        assertThat(stored.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.SENT);
     }
 
     @Test

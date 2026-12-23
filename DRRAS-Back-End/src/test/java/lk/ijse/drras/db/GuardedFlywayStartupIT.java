@@ -55,8 +55,8 @@ class GuardedFlywayStartupIT {
 
                 Flyway flyway = context.getBean(Flyway.class);
                 MigrationInfo current = flyway.info().current();
-                assertThat(current.getVersion().getVersion()).isEqualTo("15");
-                assertThat(current.getDescription()).isEqualTo("payhere payment status");
+                assertThat(current.getVersion().getVersion()).isEqualTo("16");
+                assertThat(current.getDescription()).isEqualTo("donation receipt email");
                 assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
                 assertThat(flyway.info().pending()).isEmpty();
                 assertContainerDatasource(context.getBean(DataSource.class), mysql);

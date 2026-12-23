@@ -22,11 +22,15 @@ import lk.ijse.drras.repository.inventory.InventoryRepository;
 import lk.ijse.drras.service.donation.DonationService;
 import lk.ijse.drras.service.inventory.InventoryService;
 import lk.ijse.drras.service.inventory.InventoryStockService;
+import lk.ijse.drras.service.mail.DonationReceiptDelivery;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +39,7 @@ import org.springframework.data.domain.Pageable;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DonationServiceImpl implements DonationService {
 
     private final DonationRepository donationRepository;
@@ -45,6 +50,7 @@ public class DonationServiceImpl implements DonationService {
     private final InventoryRepository inventoryRepository;
     private final InventoryService inventoryService;
     private final InventoryStockService inventoryStockService;
+    private final DonationReceiptDelivery receiptDelivery;
 
     @Override
     @Transactional
@@ -98,6 +104,7 @@ public class DonationServiceImpl implements DonationService {
             verifyMoney(donation);
             donation.setStatus(DonationStatus.VERIFIED);
             record(donation, DonationEventType.VERIFIED, "Donation verified.");
+            sendConfirmedReceiptsAfterCommit(donation.getId());
         }
         return convertToDTO(donationRepository.save(donation));
     }
@@ -164,6 +171,35 @@ public class DonationServiceImpl implements DonationService {
         }
         for (DonationItem item : items) {
             receiveItem(donation, item);
+        }
+    }
+
+    private void sendConfirmedReceiptsAfterCommit(UUID donationId) {
+        List<UUID> paymentIds = donationPaymentRepository.findByDonation_Id(donationId).stream()
+                .filter(payment -> payment.getStatus() != null && payment.getStatus().countsAsReceivedFunds())
+                .map(DonationPayment::getId)
+                .toList();
+        if (paymentIds.isEmpty()) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            paymentIds.forEach(this::sendConfirmedReceiptQuietly);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                paymentIds.forEach(DonationServiceImpl.this::sendConfirmedReceiptQuietly);
+            }
+        });
+    }
+
+    private void sendConfirmedReceiptQuietly(UUID paymentId) {
+        try {
+            receiptDelivery.deliverConfirmedReceipt(paymentId);
+        } catch (RuntimeException exception) {
+            log.warn("Donation receipt email failed after donation verification ({})",
+                    exception.getClass().getSimpleName());
         }
     }
 

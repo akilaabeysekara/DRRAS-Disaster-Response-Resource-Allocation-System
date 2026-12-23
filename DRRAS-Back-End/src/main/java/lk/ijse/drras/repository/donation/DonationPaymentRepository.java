@@ -28,5 +28,12 @@ public interface DonationPaymentRepository extends JpaRepository<DonationPayment
     @Query("select payment from DonationPayment payment where payment.transactionReference = :reference")
     Optional<DonationPayment> findByTransactionReferenceForUpdate(@Param("reference") String reference);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select payment from DonationPayment payment where payment.id = :id")
+    Optional<DonationPayment> findByIdForUpdate(@Param("id") UUID id);
+
+    @Query("select payment from DonationPayment payment join fetch payment.donation donation join fetch donation.donor where payment.id = :id")
+    Optional<DonationPayment> findByIdWithDonationAndDonor(@Param("id") UUID id);
+
     boolean existsByGatewayPaymentIdAndIdNot(String gatewayPaymentId, UUID id);
 }

@@ -9,8 +9,11 @@ import jakarta.validation.constraints.Positive;
 import lk.ijse.drras.enums.donation.CurrencyType;
 import lk.ijse.drras.enums.donation.PaymentMethod;
 import lk.ijse.drras.enums.donation.PaymentStatus;
+import lk.ijse.drras.enums.donation.ReceiptEmailStatus;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -58,6 +61,13 @@ public class DonationPayment extends BaseEntity {
 
     @Column(length = 4)
     private String cardLast4;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "receipt_email_status", length = 20)
+    private ReceiptEmailStatus receiptEmailStatus;
+
+    @Column(name = "receipt_email_sent_at")
+    private LocalDateTime receiptEmailSentAt;
 
     @NotNull
     @ManyToOne

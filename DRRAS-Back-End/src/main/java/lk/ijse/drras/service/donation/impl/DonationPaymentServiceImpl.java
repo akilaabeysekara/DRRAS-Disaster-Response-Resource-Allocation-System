@@ -26,6 +26,7 @@ import lk.ijse.drras.repository.donation.DonationRepository;
 import lk.ijse.drras.repository.donation.DonorRepository;
 import lk.ijse.drras.service.donation.DonationPaymentService;
 import lk.ijse.drras.service.donation.PublicDonorLink;
+import lk.ijse.drras.service.mail.DonationReceiptDelivery;
 import lk.ijse.drras.service.mail.DonationReceiptMailer;
 import lk.ijse.drras.service.user.ActingUser;
 import lk.ijse.drras.util.PageResponse;
@@ -73,6 +74,7 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
     private final ActingUser actingUser;
     private final ModelMapper modelMapper;
     private final DonationReceiptMailer receiptMailer;
+    private final DonationReceiptDelivery receiptDelivery;
     private final PayHereProperties payHere;
 
     @Value("${drras.cors.allowed-origins:}")
@@ -395,22 +397,22 @@ public class DonationPaymentServiceImpl implements DonationPaymentService {
     }
 
     private void sendReceiptAfterCommit(DonationPayment payment) {
-        payment.getDonation().getDonor().getEmail();
+        UUID paymentId = payment.getId();
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            sendReceiptQuietly(payment);
+            sendReceiptQuietly(paymentId);
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                sendReceiptQuietly(payment);
+                sendReceiptQuietly(paymentId);
             }
         });
     }
 
-    private void sendReceiptQuietly(DonationPayment payment) {
+    private void sendReceiptQuietly(UUID paymentId) {
         try {
-            receiptMailer.send(payment);
+            receiptDelivery.deliverVerifiedPayHereReceipt(paymentId);
         } catch (RuntimeException exception) {
             log.warn("Donation receipt email failed after payment commit ({})", exception.getClass().getSimpleName());
         }

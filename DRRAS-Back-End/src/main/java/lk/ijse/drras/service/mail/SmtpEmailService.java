@@ -9,6 +9,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import org.springframework.core.io.ByteArrayResource;
+
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 
@@ -55,7 +57,8 @@ public class SmtpEmailService implements EmailService {
         try {
             MimeMessage mimeMessage = mailSender.createMimeMessage();
             boolean html = !blank(message.html());
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, html, StandardCharsets.UTF_8.name());
+            boolean attachments = !message.attachments().isEmpty();
+            MimeMessageHelper helper = helper(mimeMessage, html, attachments);
             if (blank(fromName)) {
                 helper.setFrom(from.trim());
             } else {
@@ -65,9 +68,17 @@ public class SmtpEmailService implements EmailService {
             helper.setSubject(message.subject().trim());
             if (html) {
                 helper.setText(message.text(), message.html());
+                addInlineLogo(helper);
             } else {
                 helper.setText(message.text(), false);
             }
+            for (EmailAttachment attachment : message.attachments()) {
+                helper.addAttachment(
+                        attachment.filename(),
+                        namedPdf(attachment),
+                        attachment.contentType());
+            }
+            mimeMessage.saveChanges();
             mailSender.send(mimeMessage);
             log.info("Transactional email accepted");
             return true;
@@ -75,6 +86,39 @@ public class SmtpEmailService implements EmailService {
             log.warn("Transactional email was not delivered ({})", exception.getClass().getSimpleName());
             return false;
         }
+    }
+
+    private static MimeMessageHelper helper(MimeMessage mimeMessage, boolean html, boolean attachments)
+            throws MessagingException {
+        if (html && attachments) {
+            return new MimeMessageHelper(
+                    mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
+        }
+        if (html) {
+            return new MimeMessageHelper(
+                    mimeMessage, MimeMessageHelper.MULTIPART_MODE_RELATED, StandardCharsets.UTF_8.name());
+        }
+        return new MimeMessageHelper(mimeMessage, attachments, StandardCharsets.UTF_8.name());
+    }
+
+    private static void addInlineLogo(MimeMessageHelper helper) throws MessagingException {
+        if (!DrrasEmailLogo.present()) {
+            log.warn("The official DRRAS logo was not inlined because the classpath resource is missing");
+            return;
+        }
+        helper.addInline(
+                DrrasEmailLogo.CONTENT_ID,
+                new ByteArrayResource(DrrasEmailLogo.bytes()),
+                DrrasEmailLogo.CONTENT_TYPE);
+    }
+
+    private static ByteArrayResource namedPdf(EmailAttachment attachment) {
+        return new ByteArrayResource(attachment.content()) {
+            @Override
+            public String getFilename() {
+                return attachment.filename();
+            }
+        };
     }
 
     private static boolean blank(String value) {

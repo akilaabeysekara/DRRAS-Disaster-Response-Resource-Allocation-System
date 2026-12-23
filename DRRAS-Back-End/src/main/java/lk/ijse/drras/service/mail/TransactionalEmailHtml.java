@@ -25,12 +25,7 @@ public final class TransactionalEmailHtml {
                     <tr>
                       <td align="center">
                         <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-                          <tr>
-                            <td style="background:#102847;padding:20px 28px;">
-                              <p style="margin:0;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#bfdbfe;">Disaster Response</p>
-                              <h1 style="margin:6px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">DRRAS</h1>
-                            </td>
-                          </tr>
+                          %s
                           <tr>
                             <td style="padding:28px;">
                               <h2 style="margin:0 0 12px;font-size:20px;line-height:1.3;">%s</h2>
@@ -46,7 +41,35 @@ public final class TransactionalEmailHtml {
                   </table>
                 </body>
                 </html>
-                """.formatted(escape(heading), escape(preheader), escape(heading), bodyHtml == null ? "" : bodyHtml);
+                """.formatted(
+                escape(heading),
+                escape(preheader),
+                header(),
+                escape(heading),
+                bodyHtml == null ? "" : bodyHtml);
+    }
+
+    static String header() {
+        return """
+                <tr>
+                  <td style="background:#102847;padding:0;">
+                    <table role="presentation" width="100%%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td valign="middle" align="left" style="padding:18px 12px 18px 28px;">
+                          <p style="margin:0;font-size:22px;line-height:1.3;color:#ffffff;font-weight:700;">DRRAS</p>
+                          <p style="margin:6px 0 0;font-size:12px;line-height:1.4;letter-spacing:0.04em;color:#bfdbfe;">Disaster Response &amp; Resource Allocation System</p>
+                        </td>
+                        <td valign="middle" align="right" width="84" style="padding:16px 28px 16px 8px;">
+                          <img src="%s" alt="DRRAS logo" width="56" height="56" style="display:block;border:0;outline:none;text-decoration:none;width:56px;height:56px;">
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="background:#1d4ed8;height:6px;line-height:6px;font-size:0;">&nbsp;</td>
+                </tr>
+                """.formatted(DrrasEmailLogo.CID_SRC);
     }
 
     public static String escape(String value) {

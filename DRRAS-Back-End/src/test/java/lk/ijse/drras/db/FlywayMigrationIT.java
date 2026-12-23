@@ -38,8 +38,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
 
         MigrationInfo current = flyway.info().current();
         assertThat(current).isNotNull();
-        assertThat(current.getVersion().getVersion()).isEqualTo("15");
-        assertThat(current.getDescription()).isEqualTo("payhere payment status");
+        assertThat(current.getVersion().getVersion()).isEqualTo("16");
+        assertThat(current.getDescription()).isEqualTo("donation receipt email");
         assertThat(current.getState()).isEqualTo(MigrationState.SUCCESS);
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied())
@@ -65,6 +65,8 @@ class FlywayMigrationIT extends MySqlIntegrationTest {
             assertThat(nullable(connection, "password_reset_token", "token_hash")).isEqualTo("NO");
             assertThat(nullable(connection, "password_reset_token", "expires_at")).isEqualTo("NO");
             assertThat(nullable(connection, "password_reset_token", "used_at")).isEqualTo("YES");
+            assertThat(nullable(connection, "donation_payment", "receipt_email_status")).isEqualTo("YES");
+            assertThat(nullable(connection, "donation_payment", "receipt_email_sent_at")).isEqualTo("YES");
             assertThat(count(connection, "SELECT COUNT(*) FROM users")).isZero();
         }
     }
