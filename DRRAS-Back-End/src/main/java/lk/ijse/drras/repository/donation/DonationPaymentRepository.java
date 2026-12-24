@@ -36,4 +36,16 @@ public interface DonationPaymentRepository extends JpaRepository<DonationPayment
     Optional<DonationPayment> findByIdWithDonationAndDonor(@Param("id") UUID id);
 
     boolean existsByGatewayPaymentIdAndIdNot(String gatewayPaymentId, UUID id);
+
+    @Query("""
+            select payment.id from DonationPayment payment
+            join payment.donation donation
+            where payment.receiptEmailStatus = lk.ijse.drras.enums.donation.ReceiptEmailStatus.FAILED
+              and donation.status = lk.ijse.drras.enums.donation.DonationStatus.VERIFIED
+              and donation.type = lk.ijse.drras.enums.donation.DonationType.MONEY
+              and payment.status in (
+                    lk.ijse.drras.enums.donation.PaymentStatus.SUCCESS,
+                    lk.ijse.drras.enums.donation.PaymentStatus.RECORDED)
+            """)
+    List<UUID> findFailedConfirmedReceiptIds();
 }

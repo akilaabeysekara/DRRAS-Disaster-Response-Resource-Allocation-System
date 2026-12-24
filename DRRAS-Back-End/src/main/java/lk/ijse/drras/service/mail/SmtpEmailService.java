@@ -83,9 +83,20 @@ public class SmtpEmailService implements EmailService {
             log.info("Transactional email accepted");
             return true;
         } catch (MailException | MessagingException | UnsupportedEncodingException exception) {
-            log.warn("Transactional email was not delivered ({})", exception.getClass().getSimpleName());
+            log.warn(
+                    "Transactional email was not delivered ({} / {})",
+                    exception.getClass().getSimpleName(),
+                    rootCause(exception).getClass().getSimpleName());
             return false;
         }
+    }
+
+    private static Throwable rootCause(Throwable exception) {
+        Throwable current = exception;
+        while (current.getCause() != null && current.getCause() != current) {
+            current = current.getCause();
+        }
+        return current;
     }
 
     private static MimeMessageHelper helper(MimeMessage mimeMessage, boolean html, boolean attachments)

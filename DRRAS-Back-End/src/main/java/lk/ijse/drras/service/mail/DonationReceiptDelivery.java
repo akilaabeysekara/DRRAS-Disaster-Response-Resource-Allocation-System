@@ -90,7 +90,10 @@ public class DonationReceiptDelivery {
                 || donation.getStatus() != DonationStatus.VERIFIED) {
             return null;
         }
-        if (payment.getReceiptEmailStatus() != null) {
+        ReceiptEmailStatus previous = payment.getReceiptEmailStatus();
+        if (previous == ReceiptEmailStatus.SENT
+                || previous == ReceiptEmailStatus.SKIPPED
+                || previous == ReceiptEmailStatus.SENDING) {
             log.info("Donation receipt email was already attempted for a verified payment");
             return null;
         }
