@@ -27,10 +27,10 @@ class PasswordResetEmailComposerTest {
                 .contains("20 minutes")
                 .contains("If you did not request a password reset");
         assertThat(message.html()).contains("width=device-width");
-        assertThat(message.html()).contains("cid:drras-logo");
+        assertThat(message.html()).contains(DrrasEmailLogo.PUBLIC_SRC);
         assertThat(message.html()).contains("align=\"right\"");
         assertThat(message.html()).contains("Disaster Response &amp; Resource Allocation System");
-        assertThat(message.html()).doesNotContain("https://drras.akilaabeysekara.com/images/drras-logo.png");
+        assertThat(message.html()).doesNotContain("cid:drras-logo");
         assertThat(message.html().split("<img", -1)).hasSize(2);
         assertThat(message.html()).contains("href=\"" + url + "\"");
         assertThat(message.html().split(java.util.regex.Pattern.quote(url), -1)).hasSize(4);

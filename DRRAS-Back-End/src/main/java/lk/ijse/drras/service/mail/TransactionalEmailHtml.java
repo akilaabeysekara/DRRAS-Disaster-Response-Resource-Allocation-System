@@ -69,7 +69,7 @@ public final class TransactionalEmailHtml {
                 <tr>
                   <td style="background:#1d4ed8;height:6px;line-height:6px;font-size:0;">&nbsp;</td>
                 </tr>
-                """.formatted(DrrasEmailLogo.CID_SRC);
+                """.formatted(DrrasEmailLogo.PUBLIC_SRC);
     }
 
     public static String escape(String value) {

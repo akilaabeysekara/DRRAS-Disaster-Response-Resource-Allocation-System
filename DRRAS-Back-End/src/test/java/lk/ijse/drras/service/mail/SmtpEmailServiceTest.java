@@ -71,11 +71,11 @@ class SmtpEmailServiceTest {
         mime.saveChanges();
         assertThat(mime.getContentType()).contains("multipart");
         assertThat(MimeAttachments.html(mime))
-                .contains("cid:drras-logo")
+                .contains(DrrasEmailLogo.PUBLIC_SRC)
                 .contains("Reset your password")
                 .contains("20 minutes")
                 .contains("If you did not request a password reset");
-        MimeAttachments.requireInlineLogo(mime);
+        MimeAttachments.requireHostedLogo(mime);
         verify(mailSender).send(mime);
     }
 
@@ -90,7 +90,7 @@ class SmtpEmailServiceTest {
                 "ada@drras.dev",
                 "DRRAS - Donation Payment Receipt",
                 "Plain body",
-                "<p>HTML body</p><img src=\"cid:drras-logo\" alt=\"DRRAS logo\">")
+                "<p>HTML body</p><img src=\"" + DrrasEmailLogo.PUBLIC_SRC + "\" alt=\"DRRAS logo\">")
                 .withAttachment(new EmailAttachment(receipt.filename(), receipt.contentType(), receipt.content()));
 
         boolean sent = service.send(message);
@@ -99,8 +99,8 @@ class SmtpEmailServiceTest {
         byte[] pdf = MimeAttachments.requirePdf(mime, "DRRAS-Donation-Receipt.pdf");
         assertThat(MimeAttachments.pdfText(pdf)).contains("Akila Donor").contains("1500.00").contains("CONFIRMED / VERIFIED");
         assertThat(MimeAttachments.pdfHasImage(pdf)).isTrue();
-        MimeAttachments.requireInlineLogo(mime);
-        assertThat(MimeAttachments.html(mime)).contains("cid:drras-logo");
+        MimeAttachments.requireHostedLogo(mime);
+        assertThat(MimeAttachments.html(mime)).contains(DrrasEmailLogo.PUBLIC_SRC);
         verify(mailSender).send(mime);
     }
 

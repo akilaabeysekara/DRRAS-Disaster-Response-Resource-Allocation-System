@@ -68,7 +68,6 @@ public class SmtpEmailService implements EmailService {
             helper.setSubject(message.subject().trim());
             if (html) {
                 helper.setText(message.text(), message.html());
-                addInlineLogo(helper);
             } else {
                 helper.setText(message.text(), false);
             }
@@ -101,26 +100,10 @@ public class SmtpEmailService implements EmailService {
 
     private static MimeMessageHelper helper(MimeMessage mimeMessage, boolean html, boolean attachments)
             throws MessagingException {
-        if (html && attachments) {
-            return new MimeMessageHelper(
-                    mimeMessage, MimeMessageHelper.MULTIPART_MODE_MIXED_RELATED, StandardCharsets.UTF_8.name());
+        if (html || attachments) {
+            return new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
         }
-        if (html) {
-            return new MimeMessageHelper(
-                    mimeMessage, MimeMessageHelper.MULTIPART_MODE_RELATED, StandardCharsets.UTF_8.name());
-        }
-        return new MimeMessageHelper(mimeMessage, attachments, StandardCharsets.UTF_8.name());
-    }
-
-    private static void addInlineLogo(MimeMessageHelper helper) throws MessagingException {
-        if (!DrrasEmailLogo.present()) {
-            log.warn("The official DRRAS logo was not inlined because the classpath resource is missing");
-            return;
-        }
-        helper.addInline(
-                DrrasEmailLogo.CONTENT_ID,
-                new ByteArrayResource(DrrasEmailLogo.bytes()),
-                DrrasEmailLogo.CONTENT_TYPE);
+        return new MimeMessageHelper(mimeMessage, false, StandardCharsets.UTF_8.name());
     }
 
     private static ByteArrayResource namedPdf(EmailAttachment attachment) {

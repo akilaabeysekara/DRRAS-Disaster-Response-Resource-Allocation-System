@@ -13,7 +13,7 @@ class TransactionalEmailHtmlTest {
         assertThat(html)
                 .contains("DRRAS")
                 .contains("Disaster Response &amp; Resource Allocation System")
-                .contains("cid:drras-logo")
+                .contains(DrrasEmailLogo.PUBLIC_SRC)
                 .contains("alt=\"DRRAS logo\"")
                 .contains("align=\"right\"")
                 .contains("align=\"left\"")
@@ -21,11 +21,10 @@ class TransactionalEmailHtmlTest {
                 .contains("width=device-width")
                 .doesNotContain("display:flex")
                 .doesNotContain("display:grid")
-                .doesNotContain("/images/drras-logo.png")
-                .doesNotContain("https://");
+                .doesNotContain("cid:drras-logo");
         assertThat(count(html, "<img")).isEqualTo(1);
         assertThat(html.indexOf("align=\"left\"")).isLessThan(html.indexOf("align=\"right\""));
-        assertThat(html.indexOf("cid:drras-logo")).isLessThan(html.indexOf("Body copy"));
+        assertThat(html.indexOf(DrrasEmailLogo.PUBLIC_SRC)).isLessThan(html.indexOf("Body copy"));
         assertThat(DrrasEmailLogo.present()).isTrue();
         assertThat(DrrasEmailLogo.bytes()).isNotEmpty();
     }

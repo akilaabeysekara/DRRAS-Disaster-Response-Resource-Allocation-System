@@ -115,11 +115,11 @@ class DonationReceiptMailIT extends MySqlIntegrationTest {
         assertThat(sent).hasSize(1);
         assertThat(sent.get(0).getSubject()).isEqualTo("DRRAS - Donation Payment Receipt");
         assertThat(MimeAttachments.html(sent.get(0)))
-                .contains("cid:drras-logo")
+                .contains("https://drras.akilaabeysekara.com/images/drras-logo.png")
                 .contains("align=\"right\"")
                 .contains("Donation payment receipt")
-                .doesNotContain("/images/drras-logo.png");
-        MimeAttachments.requireInlineLogo(sent.get(0));
+                .doesNotContain("cid:drras-logo");
+        MimeAttachments.requireHostedLogo(sent.get(0));
         byte[] pdf = MimeAttachments.requirePdf(sent.get(0), "DRRAS-Donation-Receipt.pdf");
         String text = MimeAttachments.pdfText(pdf);
         assertThat(text)
@@ -152,12 +152,12 @@ class DonationReceiptMailIT extends MySqlIntegrationTest {
         assertThat(sent).hasSize(1);
         assertThat(sent.get(0).getSubject()).startsWith("DRRAS donation receipt");
         assertThat(MimeAttachments.html(sent.get(0)))
-                .contains("cid:drras-logo")
+                .contains("https://drras.akilaabeysekara.com/images/drras-logo.png")
                 .contains("align=\"right\"")
                 .contains("Donation payment awaiting verification")
                 .contains("AWAITING VERIFICATION")
                 .doesNotContain("SUCCESSFUL / VERIFIED");
-        MimeAttachments.requireInlineLogo(sent.get(0));
+        MimeAttachments.requireHostedLogo(sent.get(0));
         assertThat(sent.get(0).getContentType()).contains("multipart");
 
         donationService.verifyDonation(UUID.fromString(donation.getId()));
@@ -167,8 +167,10 @@ class DonationReceiptMailIT extends MySqlIntegrationTest {
                 .isEqualTo(DonationStatus.VERIFIED);
         assertThat(stored.getReceiptEmailStatus()).isEqualTo(ReceiptEmailStatus.SENT);
         assertThat(sent).hasSize(2);
-        assertThat(MimeAttachments.html(sent.get(1))).contains("cid:drras-logo").contains("align=\"right\"");
-        MimeAttachments.requireInlineLogo(sent.get(1));
+        assertThat(MimeAttachments.html(sent.get(1)))
+                .contains("https://drras.akilaabeysekara.com/images/drras-logo.png")
+                .contains("align=\"right\"");
+        MimeAttachments.requireHostedLogo(sent.get(1));
         byte[] pdf = MimeAttachments.requirePdf(sent.get(1), "DRRAS-Donation-Receipt.pdf");
         assertThat(MimeAttachments.pdfText(pdf)).contains("Cash Mime").contains("800.00").contains("Cash");
         assertThat(MimeAttachments.pdfHasImage(pdf)).isTrue();

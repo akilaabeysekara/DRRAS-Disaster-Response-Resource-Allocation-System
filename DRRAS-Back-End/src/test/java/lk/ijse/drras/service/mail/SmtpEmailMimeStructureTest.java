@@ -24,19 +24,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SmtpEmailMimeStructureTest {
 
     @Test
-    void passwordResetEmailKeepsTheLogoInlineWithoutAFilename() throws Exception {
+    void passwordResetEmailShowsTheHostedLogoWithoutAnImagePart() throws Exception {
         MimeMessage mime = send(PasswordResetEmailComposer.compose(
                 "ada@drras.dev",
                 "https://drras.example/reset-password?token=secret-token",
                 "20 minutes"));
 
-        assertRelatedHtmlMail(mime);
+        assertHostedHtmlMail(mime);
         assertThat(MimeAttachments.html(mime)).contains("Reset your password");
         assertThat(MimeAttachments.plainText(mime)).contains("Open this link to choose a new password");
     }
 
     @Test
-    void pendingDonationEmailKeepsTheLogoInlineWithoutAPdf() throws Exception {
+    void pendingDonationEmailShowsTheHostedLogoWithoutAPdf() throws Exception {
         CapturingSender sender = new CapturingSender();
         SmtpEmailService smtp = new SmtpEmailService(sender, "smtp.example.com", "no-reply@drras.dev");
         DonationReceiptMailer mailer = new DonationReceiptMailer(
@@ -46,14 +46,13 @@ class SmtpEmailMimeStructureTest {
 
         MimeMessage mime = sender.last;
         mime.saveChanges();
-        assertRelatedHtmlMail(mime);
-        assertThat(mime.getContentType()).doesNotContain("multipart/mixed");
+        assertHostedHtmlMail(mime);
         assertThat(MimeAttachments.html(mime)).contains("AWAITING VERIFICATION");
         assertThat(MimeAttachments.plainText(mime)).contains("awaiting verification");
     }
 
     @Test
-    void verifiedDonationEmailKeepsTheLogoInlineAndThePdfAsAnAttachment() throws Exception {
+    void verifiedDonationEmailShowsTheHostedLogoAndKeepsThePdfAsAnAttachment() throws Exception {
         CapturingSender sender = new CapturingSender();
         SmtpEmailService smtp = new SmtpEmailService(sender, "smtp.example.com", "no-reply@drras.dev");
         DonationReceiptMailer mailer = new DonationReceiptMailer(
@@ -65,7 +64,7 @@ class SmtpEmailMimeStructureTest {
         MimeMessage mime = sender.last;
         mime.saveChanges();
         assertThat(mime.getContentType()).contains("multipart/mixed");
-        MimeAttachments.requireInlineLogoMime(mime);
+        MimeAttachments.requireHostedLogoMime(mime);
         byte[] pdf = MimeAttachments.requirePdf(mime, "DRRAS-Donation-Receipt.pdf");
         assertThat(MimeAttachments.pdfText(pdf)).contains("Akila Donor").contains("CONFIRMED / VERIFIED");
         assertThat(MimeAttachments.html(mime)).contains("Donation payment receipt");
@@ -73,7 +72,7 @@ class SmtpEmailMimeStructureTest {
     }
 
     @Test
-    void donationReceiptEmailKeepsTheLogoInlineAndThePdfDownloadable() throws Exception {
+    void donationReceiptEmailShowsTheHostedLogoAndKeepsThePdfDownloadable() throws Exception {
         DonationPayment payment = verifiedPayment();
         var receipt = new DocumentGenerationService()
                 .generateDonationReceipt(
@@ -86,16 +85,17 @@ class SmtpEmailMimeStructureTest {
         MimeMessage mime = send(message);
 
         assertThat(mime.getContentType()).contains("multipart/mixed");
-        MimeAttachments.requireInlineLogoMime(mime);
+        MimeAttachments.requireHostedLogoMime(mime);
         MimeAttachments.requirePdf(mime, "DRRAS-Donation-Receipt.pdf");
-        assertThat(MimeAttachments.html(mime)).contains("cid:drras-logo");
+        assertThat(MimeAttachments.html(mime)).contains(DrrasEmailLogo.PUBLIC_SRC);
         assertThat(MimeAttachments.plainText(mime)).contains("DRRAS - Disaster Response");
     }
 
-    private static void assertRelatedHtmlMail(MimeMessage mime) throws Exception {
+    private static void assertHostedHtmlMail(MimeMessage mime) throws Exception {
         mime.saveChanges();
-        assertThat(mime.getContentType()).contains("multipart/related");
-        MimeAttachments.requireInlineLogoMime(mime);
+        assertThat(mime.getContentType()).contains("multipart/");
+        assertThat(mime.getContentType()).doesNotContain("multipart/related");
+        MimeAttachments.requireHostedLogoMime(mime);
     }
 
     private static MimeMessage send(EmailMessage message) {

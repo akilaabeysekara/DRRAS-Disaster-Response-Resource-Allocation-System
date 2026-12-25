@@ -4,14 +4,13 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Official DRRAS logo used as an inline email image. Bytes come from the
- * backend classpath so production mail does not depend on a public URL or a
- * local filesystem path.
+ * Official DRRAS logo used in transactional mail. The HTML header loads the
+ * public site image so mobile clients do not receive a separate image file.
+ * The classpath copy remains the packaged official asset.
  */
 public final class DrrasEmailLogo {
 
-    public static final String CONTENT_ID = "drras-logo";
-    public static final String CID_SRC = "cid:" + CONTENT_ID;
+    public static final String PUBLIC_SRC = "https://drras.akilaabeysekara.com/images/drras-logo.png";
     public static final String RESOURCE = "/images/drras-logo.png";
     public static final String CONTENT_TYPE = "image/png";
 

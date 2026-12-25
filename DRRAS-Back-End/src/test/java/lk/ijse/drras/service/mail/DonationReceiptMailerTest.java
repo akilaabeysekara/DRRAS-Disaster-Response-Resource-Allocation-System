@@ -56,7 +56,7 @@ class DonationReceiptMailerTest {
                 .doesNotContain("SUCCESSFUL / VERIFIED")
                 .doesNotContain("5555555555554444");
         assertThat(message.html())
-                .contains("cid:drras-logo")
+                .contains(DrrasEmailLogo.PUBLIC_SRC)
                 .contains("align=\"right\"")
                 .contains("Donation payment awaiting verification")
                 .contains("awaiting verification")
@@ -102,14 +102,14 @@ class DonationReceiptMailerTest {
                 .doesNotContain("payhere-merchant-secret");
         assertThat(message.html())
                 .contains("DRRAS logo")
-                .contains("cid:drras-logo")
+                .contains(DrrasEmailLogo.PUBLIC_SRC)
                 .contains("align=\"right\"")
                 .contains("width=device-width")
                 .contains("Akila Donor")
                 .contains("1500.00")
                 .contains("SUCCESSFUL / VERIFIED")
                 .contains("PH-998877")
-                .doesNotContain("https://drras.akilaabeysekara.com/images/drras-logo.png")
+                .doesNotContain("cid:drras-logo")
                 .doesNotContain("5555555555554444")
                 .doesNotContain("payhere-merchant-secret");
         assertThat(message.html().split("<img", -1)).hasSize(2);
@@ -150,7 +150,7 @@ class DonationReceiptMailerTest {
                 .contains("RECORDED / AWAITING VERIFICATION")
                 .doesNotContain("SUCCESSFUL / VERIFIED");
         assertThat(sent.getValue().html())
-                .contains("cid:drras-logo")
+                .contains(DrrasEmailLogo.PUBLIC_SRC)
                 .contains("PENDING")
                 .doesNotContain("SUCCESSFUL / VERIFIED");
     }

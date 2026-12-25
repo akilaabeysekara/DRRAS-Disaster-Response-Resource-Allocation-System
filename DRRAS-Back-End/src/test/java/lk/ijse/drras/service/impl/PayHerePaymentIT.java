@@ -414,7 +414,9 @@ class PayHerePaymentIT extends MySqlIntegrationTest {
         EmailMessage confirmed = sent.getAllValues().get(1);
         assertThat(pending.attachments()).isEmpty();
         assertThat(pending.text()).contains("awaiting verification").doesNotContain("SUCCESSFUL / VERIFIED");
-        assertThat(pending.html()).contains("cid:drras-logo").contains("AWAITING VERIFICATION");
+        assertThat(pending.html())
+                .contains("https://drras.akilaabeysekara.com/images/drras-logo.png")
+                .contains("AWAITING VERIFICATION");
         assertThat(confirmed.subject()).isEqualTo("DRRAS - Donation Payment Receipt");
         assertThat(confirmed.attachments()).hasSize(1);
         assertThat(confirmed.attachments().get(0).filename()).isEqualTo("DRRAS-Donation-Receipt.pdf");
