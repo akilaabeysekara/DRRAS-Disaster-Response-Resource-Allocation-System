@@ -93,7 +93,7 @@ function WeatherCard() {
         onRetry={stored.reload}
       >
         {latest && (
-          <div className="space-y-4 text-sm">
+          <div className="flex h-full flex-col justify-between gap-3 text-sm">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {live ? (place || "Current location") : `Latest observation${place ? ` · ${place}` : ""}`}
             </p>

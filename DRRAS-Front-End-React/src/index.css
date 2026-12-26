@@ -40,7 +40,21 @@ html.dark body {
   position: relative;
   z-index: 0;
   isolation: isolate;
+  height: 100%;
+  width: 100%;
   font-family: inherit;
+  background: #e8eef2;
+}
+
+.drras-map-shell .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.82);
+  color: #64748b;
+  font-size: 10px;
+}
+
+.situation-map .leaflet-bottom.leaflet-right {
+  right: auto;
+  left: 0;
 }
 
 .drras-map-dot {
@@ -58,22 +72,11 @@ html.dark body {
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.45);
 }
 
-.drras-map-popup-title {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 14px;
-}
-
-.drras-map-popup-detail {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.leaflet-control-zoom a {
-  width: 32px !important;
-  height: 32px !important;
-  line-height: 32px !important;
+.drras-map-dot-selected span {
+  width: 16px;
+  height: 16px;
+  margin: 3px;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 0.28), 0 1px 2px rgb(15 23 42 / 0.45);
 }
 
 form.grid > button {

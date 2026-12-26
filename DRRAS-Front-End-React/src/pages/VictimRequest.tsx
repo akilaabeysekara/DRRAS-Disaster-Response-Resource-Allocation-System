@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
+import { legendItems, mapLayerStyle, sriLankaBoundsQuery, type MapLayerId } from "../components/map/mapLayers";
 import RequestTools from "../components/requests/RequestTools";
 import RequestTeamAssign from "../components/requests/RequestTeamAssign";
 import { ActionRow, AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
@@ -354,7 +355,7 @@ export default function VictimRequest() {
                     : "No point selected. You can choose one on the map."}
               </span>
             </div>
-            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
+            <LeafletMap markers={markers} selected={selected} onSelect={onSelect} className="h-[min(32rem,70vh)] min-h-80 rounded-2xl border border-slate-200 dark:border-slate-700" />
           </div>
           {disasters.error && <p className="text-sm text-red-600 md:col-span-2">{disasters.error}</p>}
           <button className={buttonClass} disabled={pending} type="submit">{pending ? "Saving…" : editingRequestId ? "Update request" : "Register request"}</button>
@@ -456,30 +457,39 @@ type ZonePin = { id: string; zoneName: string; latitude: number; longitude: numb
 type ShelterPin = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number };
 
 function RequestMap({ requests }: { requests: RequestRow[] }) {
-  const area = "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
-  const zones = useQuery<ZonePin[]>(`/api/v1/geo-map/zones${area}`);
-  const shelters = useQuery<ShelterPin[]>(`/api/v1/geo-map/shelters${area}`);
+  const requestLayers = ["victims", "zones", "shelters"] as const;
+  const [enabled, setEnabled] = useState<Record<string, boolean>>({
+    victims: true,
+    zones: true,
+    shelters: true,
+  });
+  const zones = useQuery<ZonePin[]>(enabled.zones ? `/api/v1/geo-map/zones${sriLankaBoundsQuery}` : null);
+  const shelters = useQuery<ShelterPin[]>(enabled.shelters ? `/api/v1/geo-map/shelters${sriLankaBoundsQuery}` : null);
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
-    requests.forEach((request) => {
-      if (request.latitude == null || request.longitude == null || !openRequest(request.status)) {
-        return;
-      }
-      next.push({
-        id: `request-${request.id}`,
-        latitude: request.latitude,
-        longitude: request.longitude,
-        color: "#ec4899",
-        label: `${request.emergencyType} · ${request.status} · ${request.priorityLevel ?? "unscored"} · ${request.numberOfPeople} people`,
-        title: `${request.emergencyType} request`,
-        detail: `Open request, currently ${request.status}. Priority ${request.priorityLevel ?? "not set"}. ${request.numberOfPeople} people need help here.`,
+    if (enabled.victims) {
+      requests.forEach((request) => {
+        if (request.latitude == null || request.longitude == null || !openRequest(request.status)) {
+          return;
+        }
+        next.push({
+          id: `request-${request.id}`,
+          latitude: request.latitude,
+          longitude: request.longitude,
+          color: mapLayerStyle.victims.color,
+          kind: "Request",
+          label: `${request.emergencyType} · ${request.status} · ${request.priorityLevel ?? "unscored"} · ${request.numberOfPeople} people`,
+          title: `${request.emergencyType} request`,
+          detail: `Open request, currently ${request.status}. Priority ${request.priorityLevel ?? "not set"}. ${request.numberOfPeople} people need help here.`,
+        });
       });
-    });
+    }
     (zones.data ?? []).forEach((zone) => next.push({
       id: `zone-${zone.id}`,
       latitude: zone.latitude,
       longitude: zone.longitude,
-      color: "#eab308",
+      color: mapLayerStyle.zones.color,
+      kind: "Zone",
       label: `${zone.zoneName} · risk ${zone.effectiveRiskLevel ?? "UNASSESSED"}`,
       title: zone.zoneName,
       detail: `Disaster zone. Current risk is ${zone.effectiveRiskLevel ?? "UNASSESSED"}.`,
@@ -489,22 +499,35 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
       id: `shelter-${shelter.id}`,
       latitude: shelter.latitude,
       longitude: shelter.longitude,
-      color: "#059669",
+      color: mapLayerStyle.shelters.color,
+      kind: "Shelter",
       label: `Shelter ${shelter.status} · ${shelter.availableBeds ?? 0} beds free`,
       title: "Shelter",
       detail: `${shelter.status}. ${shelter.availableBeds ?? 0} beds are still free.`,
     }));
     return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
-  }, [requests, zones.data, shelters.data]);
-  useAnnounce(zones.error || shelters.error);
+  }, [requests, zones.data, shelters.data, enabled.victims]);
+  const error = zones.error || shelters.error;
+  useAnnounce(error);
+  const loading = zones.loading || shelters.loading;
+  const status = error
+    ? error
+    : loading
+      ? "Loading map layers…"
+      : markers.length === 0
+        ? "No open requests, zones, or shelters are located."
+        : "";
 
   return (
-    <Panel title="Request map">
-      <p className="text-sm text-slate-500">
-        Pink pins are open requests. Yellow pins are zones of disasters that are still active. Green pins are shelters that are still operating.
-      </p>
-      {(zones.error || shelters.error) && <p className="text-sm text-red-600">{zones.error || shelters.error}</p>}
-      <LeafletMap markers={markers} className="h-80 border border-slate-200 md:h-[28rem] dark:border-slate-700" />
-    </Panel>
+    <section className="relative h-[min(40rem,78vh)] min-h-[28rem] overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
+      <h2 className="sr-only">Request map</h2>
+      <LeafletMap
+        markers={markers}
+        className="h-full"
+        legend={legendItems(requestLayers, enabled)}
+        onToggleLayer={(id) => setEnabled((current) => ({ ...current, [id]: !current[id as MapLayerId] }))}
+        status={status}
+      />
+    </section>
   );
 }

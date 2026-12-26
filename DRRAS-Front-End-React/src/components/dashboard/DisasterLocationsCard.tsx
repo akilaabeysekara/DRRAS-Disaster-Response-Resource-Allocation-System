@@ -33,21 +33,23 @@ function DisasterLocationsCard() {
 
   return (
     <DashboardCard title="ACTIVE DISASTERS" icon={<MapPin size={17} strokeWidth={2} />}>
-      <div className="h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
+      <div className="@container h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
         <AsyncNotice loading={query.loading} error={query.error} empty={disasters.length === 0} emptyText="No active disasters." onRetry={query.reload}>
-          {disasters.map((disaster) => {
-            const match = disasterIcons[disaster.disasterType] ?? disasterIcons.OTHER;
-            const Icon = match.icon;
-            return (
-              <div key={disaster.id} className="border-b border-slate-200 py-3 first:pt-0 last:border-0 dark:border-slate-800">
-                <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-                  <Icon size={15} strokeWidth={2} className={`shrink-0 ${match.className}`} aria-hidden="true" />
-                  {disaster.disasterType}
-                </p>
-                <p className="text-xs text-slate-500">{disaster.status ?? "ACTIVE"} · {disaster.description}</p>
-              </div>
-            );
-          })}
+          <div className="grid gap-x-6 @lg:grid-cols-2">
+            {disasters.map((disaster) => {
+              const match = disasterIcons[disaster.disasterType] ?? disasterIcons.OTHER;
+              const Icon = match.icon;
+              return (
+                <div key={disaster.id} className="border-b border-slate-200 py-3 first:pt-0 last:border-0 dark:border-slate-800 @lg:[&:nth-last-child(-n+2)]:border-0">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <Icon size={15} strokeWidth={2} className={`shrink-0 ${match.className}`} aria-hidden="true" />
+                    {disaster.disasterType}
+                  </p>
+                  <p className="text-xs text-slate-500">{disaster.status ?? "ACTIVE"} · {disaster.description}</p>
+                </div>
+              );
+            })}
+          </div>
         </AsyncNotice>
       </div>
     </DashboardCard>

@@ -49,7 +49,7 @@ function DashboardCard({
       </div>
 
       {/* Content */}
-      <div className="min-h-0 flex-1 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+      <div className="flex min-h-0 flex-1 flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
         {children}
       </div>
     </section>
