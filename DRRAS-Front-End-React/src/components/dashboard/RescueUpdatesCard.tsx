@@ -17,7 +17,7 @@ function RescueUpdatesCard() {
 
   return (
     <DashboardCard title="RESCUE UPDATES" icon={<Ambulance size={17} strokeWidth={2} />}>
-      <div className="h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
+      <div className="h-full min-h-0 overflow-y-auto pr-1">
         {!staff && (
           <p className="text-sm text-slate-500">
             Rescue updates are visible to officers. <Link className="text-emerald-700" to="/login">Sign in</Link>

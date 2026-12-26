@@ -4,7 +4,7 @@ import { LocateFixed, Minus, Plus, X } from "lucide-react";
 import "leaflet/dist/leaflet.css";
 import { announce } from "../../lib/alerts";
 import { readCurrentDeviceLocation } from "../../lib/deviceLocation";
-import type { MapLegendItem } from "./mapLayers";
+import { sriLankaMapBounds, type MapLegendItem } from "./mapLayers";
 
 export type MapMarker = {
   id: string;
@@ -62,6 +62,10 @@ function parsePolygon(value: string | null | undefined): GeoJSON.GeoJSON | null 
 const controlButtonClass =
   "flex h-10 w-10 items-center justify-center bg-white text-slate-700 shadow-md ring-1 ring-slate-200/80 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-wait disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700 dark:hover:bg-slate-800";
 
+function fitSriLanka(map: L.Map) {
+  map.fitBounds(sriLankaMapBounds, { padding: [28, 28], animate: false });
+}
+
 export default function LeafletMap({
   markers,
   selected,
@@ -87,19 +91,32 @@ export default function LeafletMap({
       return;
     }
     const element = elementRef.current;
-    const map = L.map(element, { zoomControl: false, attributionControl: true }).setView([7.8731, 80.7718], 7);
+    const map = L.map(element, { zoomControl: false, attributionControl: true });
+    fitSriLanka(map);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       referrerPolicy: "strict-origin-when-cross-origin",
     }).addTo(map);
     mapRef.current = map;
-    let fitted = element.clientWidth > 0 && element.clientHeight > 0;
-    const observer = new ResizeObserver(() => {
-      map.invalidateSize();
-      if (!fitted && element.clientWidth > 0 && element.clientHeight > 0) {
-        map.setView([7.8731, 80.7718], 7);
-        fitted = true;
+    let userMoved = false;
+    let fitting = false;
+    const markMoved = () => {
+      if (!fitting) {
+        userMoved = true;
       }
+    };
+    map.on("zoomstart", markMoved);
+    map.on("dragstart", markMoved);
+    const showDefaultIsland = () => {
+      fitting = true;
+      map.invalidateSize();
+      if (!userMoved && element.clientWidth > 0 && element.clientHeight > 0) {
+        fitSriLanka(map);
+      }
+      fitting = false;
+    };
+    const observer = new ResizeObserver(() => {
+      showDefaultIsland();
     });
     observer.observe(element);
     return () => {

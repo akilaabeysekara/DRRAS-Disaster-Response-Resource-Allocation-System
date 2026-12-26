@@ -33,7 +33,7 @@ function DisasterLocationsCard() {
 
   return (
     <DashboardCard title="ACTIVE DISASTERS" icon={<MapPin size={17} strokeWidth={2} />}>
-      <div className="@container h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
+      <div className="@container h-full min-h-0 overflow-y-auto pr-1">
         <AsyncNotice loading={query.loading} error={query.error} empty={disasters.length === 0} emptyText="No active disasters." onRetry={query.reload}>
           <div className="grid gap-x-6 @lg:grid-cols-2">
             {disasters.map((disaster) => {

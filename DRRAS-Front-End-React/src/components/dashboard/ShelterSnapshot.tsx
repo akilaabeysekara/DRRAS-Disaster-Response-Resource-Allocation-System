@@ -27,7 +27,7 @@ export default function ShelterSnapshot() {
   return (
     <DashboardCard title="SHELTER SPACE" icon={<House size={17} strokeWidth={2} />}>
       <div className="@container flex h-full min-h-0 flex-col">
-        <div className="max-h-[265px] min-h-0 flex-1 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
           <AsyncNotice
             loading={query.loading}
             error={query.error}

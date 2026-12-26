@@ -84,7 +84,7 @@ function SituationMapCard() {
         : "";
 
   return (
-    <section className="relative flex h-full min-h-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="relative flex h-full min-h-[380px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:min-h-[560px]">
       <div className="shrink-0 px-5 pt-5 sm:px-6 sm:pt-6">
         <div className="flex items-center gap-2.5">
           <span className="text-slate-500 dark:text-slate-400">
@@ -96,10 +96,10 @@ function SituationMapCard() {
         </div>
         <div className="mt-4 border-t border-slate-200 dark:border-slate-700" />
       </div>
-      <div className="situation-map relative min-h-[300px] flex-1">
+      <div className="situation-map relative min-h-[320px] flex-1 xl:min-h-[480px]">
         <LeafletMap
           markers={markers}
-          className="absolute inset-0 h-full min-h-[300px]"
+          className="absolute inset-0 h-full min-h-[320px] xl:min-h-[480px]"
           legend={legendItems(homeLayers, enabled)}
           onToggleLayer={(id) => setEnabled((current) => ({ ...current, [id]: !current[id as MapLayerId] }))}
           status={status}
@@ -107,7 +107,7 @@ function SituationMapCard() {
         />
         <Link
           to="/map"
-          className="absolute bottom-1 right-1 z-[500] rounded-md bg-white/95 px-2 py-1 text-[11px] font-medium leading-4 text-slate-700 shadow-md ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700"
+          className="absolute bottom-0 right-20 z-[400] rounded-md bg-white/95 px-2 py-1 text-[11px] font-medium leading-4 text-slate-700 shadow-md ring-1 ring-slate-200/80 dark:bg-slate-900/95 dark:text-slate-200 dark:ring-slate-700 xl:right-0"
         >
           Open full map
         </Link>

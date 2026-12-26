@@ -13,7 +13,7 @@ function RecentAlertsCard() {
 
   return (
     <DashboardCard title="RECENT ALERTS" icon={<Bell size={17} strokeWidth={2} />}>
-      <div className="h-full max-h-[265px] min-h-0 overflow-y-auto pr-1">
+      <div className="h-full min-h-0 overflow-y-auto pr-1">
         <AsyncNotice loading={query.loading} error={query.error} empty={alerts.length === 0} emptyText="No active alerts." onRetry={query.reload}>
           {alerts.map((alert) => (
             <div key={alert.id} className="border-b border-slate-200 py-3 first:pt-0 last:border-0 dark:border-slate-800">

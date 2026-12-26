@@ -19,6 +19,11 @@ export type MapLegendItem = {
 export const sriLankaBoundsQuery =
   "?minLatitude=5.9&maxLatitude=9.9&minLongitude=79.6&maxLongitude=81.9";
 
+export const sriLankaMapBounds: [[number, number], [number, number]] = [
+  [5.85, 79.52],
+  [9.88, 81.95],
+];
+
 export function phrase(value: string | undefined, fallback: string): string {
   if (!value?.trim()) {
     return fallback;

@@ -139,7 +139,7 @@ const ChatBot = () => {
       {/* ========================= */}
 
       {!isOpen && (
-        <div className="fixed bottom-5 right-5 z-40">
+        <div className="fixed bottom-5 right-5 z-[1100]">
           <div className="drras-chat-bob relative h-14 w-14">
             <span
               className="drras-chat-pulse pointer-events-none absolute inset-0 rounded-full bg-green-700 shadow-[0_0_22px_8px_rgb(21_128_61/0.7)]"
@@ -194,7 +194,7 @@ const ChatBot = () => {
       {isOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-30 cursor-default bg-transparent"
+          className="fixed inset-0 z-[1090] cursor-default bg-transparent"
           aria-label="Close chatbot"
           onClick={() => setIsOpen(false)}
         />
@@ -206,7 +206,7 @@ const ChatBot = () => {
             fixed
             bottom-3
             right-3
-            z-40
+            z-[1100]
 
             flex
             h-[min(760px,calc(100dvh-1.5rem))]
