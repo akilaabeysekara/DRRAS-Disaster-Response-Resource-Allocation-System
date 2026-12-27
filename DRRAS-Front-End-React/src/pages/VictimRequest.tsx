@@ -238,16 +238,21 @@ export default function VictimRequest() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6${tab === "register" && !session ? " [&>:first-child]:mb-[1mm]" : ""}`}>
       <SectionTabs
         label="Request sections"
         value={tab}
         onChange={setTab}
         tabs={requestTabs.map((id) => ({
           id,
-          label: id === "register" ? "Register" : id === "queue" ? "Queue" : id === "team" ? "Team" : id === "map" ? "Map" : "Tools",
+          label: id === "register" ? "Request" : id === "queue" ? "Queue" : id === "team" ? "Team" : id === "map" ? "Map" : "Tools",
         }))}
         />
+      {tab === "register" && !session && (
+        <p className="mb-[1mm] text-sm text-red-600 dark:text-red-400">
+          Request Help works with a sign-in or without one. Send your name, phone number, and location now.
+        </p>
+      )}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {notice && <p className="text-sm text-emerald-700">{notice}</p>}
       {tab === "register" && !admin && (
@@ -368,7 +373,6 @@ export default function VictimRequest() {
 
       {tab === "queue" && (
       <Panel title={admin ? "Manage requests" : "Request queue"}>
-        {!staff && <p className="text-sm text-slate-500">Request Help works with a sign-in or without one. Open Register to send one. Officers and administrators read and update the queue.</p>}
         {staff && (
           <AsyncNotice
             loading={requests.loading}

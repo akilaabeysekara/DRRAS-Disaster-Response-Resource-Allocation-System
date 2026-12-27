@@ -35,7 +35,7 @@ function DashboardLayout() {
         </div>
       )}
 
-      <main className={onMap ? "flex w-full flex-1 flex-col p-0" : "flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8"}>
+      <main className={onMap ? "flex w-full flex-1 flex-col p-0" : onDashboard ? "flex w-full flex-1 flex-col px-4 pt-[1mm] pb-6 sm:px-6 lg:px-8 lg:pb-8" : "flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8"}>
         <div className={onMap ? "flex w-full flex-1 flex-col" : "mx-auto flex w-full max-w-screen-2xl flex-1 flex-col"}>
           <Outlet />
         </div>

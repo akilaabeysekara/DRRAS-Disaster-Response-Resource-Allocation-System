@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import WeatherCard from "../components/dashboard/WeatherCard";
 import SituationMapCard from "../components/dashboard/SituationMapCard";
 import RecentAlertsCard from "../components/dashboard/RecentAlertsCard";
@@ -17,13 +16,6 @@ function Dashboard() {
 
   return (
     <div>
-      {!session && (
-        <p className="-mt-6 mb-1 text-sm text-slate-600 dark:text-slate-300 lg:-mt-8">
-          <Link className="font-semibold text-red-600 dark:text-red-400" to="/victim-requests">Request Help</Link>
-          {" "}works with a sign-in or without one. Send your name, phone number, and location now.
-        </p>
-      )}
-
       <div className="space-y-6">
         {staff && <ErrorBoundary><RoleDesk /></ErrorBoundary>}
         {staff && <ErrorBoundary><OperationsSummary /></ErrorBoundary>}
