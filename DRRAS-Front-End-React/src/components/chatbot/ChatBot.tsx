@@ -142,11 +142,11 @@ const ChatBot = () => {
         <div className="fixed bottom-5 right-5 z-[1100]">
           <div className="drras-chat-bob relative h-14 w-14">
             <span
-              className="drras-chat-pulse pointer-events-none absolute inset-0 rounded-full bg-green-700 shadow-[0_0_22px_8px_rgb(21_128_61/0.7)]"
+              className="drras-chat-pulse pointer-events-none absolute inset-0 rounded-full bg-drras-navy shadow-[0_0_22px_8px_rgb(12_39_68/0.7)]"
               aria-hidden="true"
             />
             <span
-              className="drras-chat-pulse drras-chat-pulse-late pointer-events-none absolute inset-0 rounded-full bg-emerald-800 shadow-[0_0_28px_10px_rgb(6_95_70/0.55)]"
+              className="drras-chat-pulse drras-chat-pulse-late pointer-events-none absolute inset-0 rounded-full bg-sky-800 shadow-[0_0_28px_10px_rgb(3_105_161/0.55)]"
               aria-hidden="true"
             />
             <button
@@ -162,22 +162,22 @@ const ChatBot = () => {
                 justify-center
 
                 rounded-full
-                bg-green-700
+                bg-drras-navy
                 text-white
 
-                shadow-[0_0_22px_6px_rgb(21_128_61/0.75)]
+                shadow-[0_0_22px_6px_rgb(12_39_68/0.75)]
 
                 transition-[background-color,box-shadow]
                 duration-200
                 ease-out
 
-                hover:bg-green-800
-                hover:shadow-[0_0_28px_8px_rgb(22_101_52/0.9)]
+                hover:bg-drras-navy-hover
+                hover:shadow-[0_0_28px_8px_rgb(18_52_86/0.9)]
 
                 focus-visible:outline
                 focus-visible:outline-2
                 focus-visible:outline-offset-2
-                focus-visible:outline-green-900
+                focus-visible:outline-sky-300
               "
               aria-label="Open DRRAS Assistant"
             >
@@ -222,13 +222,13 @@ const ChatBot = () => {
 
             rounded-2xl
             border
-            border-green-800
+            border-sky-900
 
             bg-slate-950
             text-white
 
             shadow-2xl
-            shadow-green-950/40
+            shadow-slate-950/40
 
             motion-safe:animate-in
             motion-safe:fade-in
@@ -247,9 +247,9 @@ const ChatBot = () => {
               justify-between
 
               border-b
-              border-green-900
+              border-sky-900
 
-              bg-green-950/70
+              bg-[#07182e]
               px-4
               py-3
             "
@@ -266,11 +266,11 @@ const ChatBot = () => {
                   justify-center
 
                   rounded-full
-                  bg-green-500
+                  bg-sky-600
                   text-white
 
                   shadow-md
-                  shadow-green-500/20
+                  shadow-sky-500/20
                 "
               >
                 <Bot
@@ -292,11 +292,11 @@ const ChatBot = () => {
                       h-2
                       w-2
                       rounded-full
-                      bg-emerald-400
+                      bg-sky-400
                     "
                   />
 
-                  <p className="text-xs text-green-300">
+                  <p className="text-xs text-sky-300">
                     Disaster Response Support
                   </p>
                 </div>
@@ -311,11 +311,11 @@ const ChatBot = () => {
                 rounded-lg
                 p-2
 
-                text-green-200
+                text-sky-200
                 transition-all
                 duration-200
 
-                hover:bg-green-800
+                hover:bg-sky-800
                 hover:text-white
                 hover:rotate-90
 
@@ -323,7 +323,7 @@ const ChatBot = () => {
 
                 focus:outline-none
                 focus:ring-2
-                focus:ring-green-400
+                focus:ring-sky-400
 
                 motion-reduce:transition-none
                 motion-reduce:hover:rotate-0
@@ -349,7 +349,7 @@ const ChatBot = () => {
               gap-2
 
               border-b
-              border-green-900
+              border-sky-900
 
               bg-slate-900
               px-4
@@ -357,7 +357,7 @@ const ChatBot = () => {
 
               text-xs
               font-medium
-              text-green-400
+              text-sky-400
             "
           >
             <MessageCircle
@@ -399,9 +399,9 @@ const ChatBot = () => {
                     message.sender === "user"
                       ? `
                         rounded-br-sm
-                        bg-green-600
+                        bg-sky-700
                         text-white
-                        shadow-green-950/20
+                        shadow-slate-950/20
                       `
                       : `
                         rounded-bl-sm
@@ -413,7 +413,7 @@ const ChatBot = () => {
                   } ${message.error ? "border-red-800 text-red-100" : ""} ${message.pending ? "text-slate-400" : ""}`}
                 >
                   {message.sender === "bot" && message.mode && !message.pending && (
-                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-sky-300">
                       {MODE_COPY[message.mode].label}
                     </p>
                   )}
@@ -444,7 +444,7 @@ const ChatBot = () => {
           <div
             className="
               border-t
-              border-green-900
+              border-sky-900
 
               bg-slate-900
               p-3
@@ -459,7 +459,7 @@ const ChatBot = () => {
                   title={MODE_COPY[option].description}
                   className={`rounded-full border px-3 py-1 text-xs font-semibold ${
                     mode === option
-                      ? "border-emerald-400 bg-emerald-950 text-emerald-100"
+                      ? "border-sky-400 bg-sky-950 text-sky-100"
                       : "border-slate-700 text-slate-400"
                   }`}
                   onClick={() => setMode(option)}
@@ -500,9 +500,9 @@ const ChatBot = () => {
                   transition-all
                   duration-200
 
-                  focus:border-green-500
+                  focus:border-sky-500
                   focus:ring-1
-                  focus:ring-green-500
+                  focus:ring-sky-500
                 "
               />
 
@@ -520,19 +520,19 @@ const ChatBot = () => {
                   justify-center
 
                   rounded-full
-                  bg-green-500
+                  bg-sky-600
                   text-white
 
                   shadow-md
-                  shadow-green-500/20
+                  shadow-sky-500/20
 
                   transition-all
                   duration-200
 
                   hover:scale-105
-                  hover:bg-green-600
+                  hover:bg-sky-500
                   hover:shadow-lg
-                  hover:shadow-green-500/30
+                  hover:shadow-sky-500/30
 
                   active:scale-95
 
@@ -543,7 +543,7 @@ const ChatBot = () => {
 
                   focus:outline-none
                   focus:ring-2
-                  focus:ring-green-400
+                  focus:ring-sky-400
 
                   motion-reduce:transition-none
                   motion-reduce:hover:scale-100

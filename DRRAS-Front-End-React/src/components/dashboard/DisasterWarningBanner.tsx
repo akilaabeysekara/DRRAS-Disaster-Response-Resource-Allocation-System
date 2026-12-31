@@ -34,10 +34,10 @@ const severityRank: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, 
 const refreshMs = 30_000;
 
 const badgeClass: Record<Warning["tone"], string> = {
-  critical: "bg-red-700 text-white",
-  high: "bg-red-600 text-white",
-  medium: "bg-amber-600 text-white",
-  low: "bg-slate-600 text-white",
+  critical: "drras-badge drras-badge-critical",
+  high: "drras-badge drras-badge-high",
+  medium: "drras-badge drras-badge-medium",
+  low: "drras-badge drras-badge-low",
 };
 
 function toneOf(severity?: string): Warning["tone"] {
@@ -159,7 +159,7 @@ function WarningLink({ item, hidden, compact }: { item: Warning; hidden?: boolea
       title={item.text}
       className={`inline-flex items-center gap-2 text-sm leading-5 text-red-900 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:text-red-50 ${compact ? "min-w-0" : "shrink-0 px-6"}`}
     >
-      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold tracking-wide uppercase ${badgeClass[item.tone]}`}>
+      <span className={`shrink-0 uppercase ${badgeClass[item.tone]}`}>
         {item.badge}
       </span>
       <span className={`font-medium ${compact ? "truncate" : "whitespace-nowrap"}`}>{item.text}</span>

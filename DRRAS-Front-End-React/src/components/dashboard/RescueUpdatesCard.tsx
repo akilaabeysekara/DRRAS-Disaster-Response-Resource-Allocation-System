@@ -20,7 +20,7 @@ function RescueUpdatesCard() {
       <div className="h-full min-h-0 overflow-y-auto pr-1">
         {!staff && (
           <p className="text-sm text-slate-500">
-            Rescue updates are visible to officers. <Link className="text-emerald-700" to="/login">Sign in</Link>
+            Rescue updates are visible to officers. <Link className="text-sky-700 dark:text-sky-300" to="/login">Sign in</Link>
           </p>
         )}
         {staff && (

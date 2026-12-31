@@ -192,7 +192,7 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#07182e] text-white">
-      <div className="mx-auto flex h-16 max-w-screen-2xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 w-full items-center gap-3 px-3 sm:px-4 lg:px-5">
         <NavLink to="/dashboard" className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300" onClick={closeMobileMenu}>
           <BrandMark />
           <span className="leading-tight">
@@ -280,7 +280,7 @@ function Navbar() {
             type="button"
             onClick={signAction}
             aria-label={session ? "Sign out" : "Sign in"}
-            className="flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white transition hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
+            className="flex h-10 items-center gap-2 rounded-lg bg-sky-700 px-3 text-sm font-medium text-white transition hover:bg-sky-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300"
           >
             {session ? <LogOut size={18} /> : <LogIn size={18} />}
             <span className="hidden md:inline">{session ? "Sign out" : "Sign in"}</span>
@@ -302,7 +302,7 @@ function Navbar() {
 
       {isMenuOpen && (
         <nav ref={menuRef} id="mobile-navigation" className="border-t border-white/10 bg-[#07182e] px-4 py-3 lg:hidden" aria-label="Mobile">
-          <div className="mx-auto flex max-h-[min(70vh,32rem)] max-w-screen-2xl flex-col gap-1 overflow-y-auto">
+          <div className="mx-auto flex max-h-[min(70vh,32rem)] w-full flex-col gap-1 overflow-y-auto">
             {items.map((item) => {
               const Icon = icons[item.path] ?? LayoutDashboard;
               return (

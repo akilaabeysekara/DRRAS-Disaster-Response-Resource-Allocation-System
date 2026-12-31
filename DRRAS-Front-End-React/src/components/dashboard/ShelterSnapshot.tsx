@@ -7,6 +7,7 @@ import { rowsOf } from "../../lib/records";
 import { isStaff } from "../../lib/roles";
 import { urgentFirst } from "../../lib/urgency";
 import { useQuery } from "../../lib/useQuery";
+import { ToneBadge } from "../ui/ToneBadge";
 
 type Shelter = {
   id: string;
@@ -42,18 +43,19 @@ export default function ShelterSnapshot() {
                     <House size={15} strokeWidth={2} className="mr-1.5 inline text-sky-500" />
                     {shelter.name}
                   </p>
-                  <p className="text-xs text-slate-500">
-                    {shelter.status ?? "status not set"}
-                    {" · "}
-                    {shelter.availableCapacity ?? "capacity not published"} free
-                    {shelter.district ? ` · ${shelter.district}` : ""}
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                    <ToneBadge value={shelter.status ?? "status not set"} column="Status" />
+                    <span>
+                      {shelter.availableCapacity ?? "capacity not published"} free
+                      {shelter.district ? ` · ${shelter.district}` : ""}
+                    </span>
                   </p>
                 </div>
               ))}
             </div>
           </AsyncNotice>
         </div>
-        <Link to="/operations?tab=shelters" className="mt-3 inline-block shrink-0 text-sm font-medium text-emerald-700">
+        <Link to="/operations?tab=shelters" className="mt-3 inline-block shrink-0 text-sm font-medium text-sky-700 dark:text-sky-300">
           {staff ? "Open shelter operations" : "Find Shelter"}
         </Link>
       </div>

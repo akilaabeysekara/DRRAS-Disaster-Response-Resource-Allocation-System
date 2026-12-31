@@ -1,13 +1,45 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Ban,
+  Check,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  CirclePause,
+  Eye,
+  EyeOff,
+  History,
+  LogOut,
+  MapPin,
+  PackageCheck,
+  PackagePlus,
+  Play,
+  RefreshCw,
+  Send,
+  Shield,
+  Trash2,
+  Truck,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  UserX,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { useAnnounce } from "../../lib/alerts";
 import { label } from "../../lib/catalog";
 import { orderChoices, orderRecordRows } from "../../lib/urgency";
+import { CellValue, columnKind } from "./CompactId";
+import { ToneBadge } from "./ToneBadge";
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600";
 
 const controlBase =
   "inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
+
+const compactControl =
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
 
 export const inputClass =
   "h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:disabled:bg-slate-900";
@@ -16,7 +48,10 @@ export const textareaClass =
   "min-h-24 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:disabled:bg-slate-900";
 
 export const buttonClass =
-  `${controlBase} bg-emerald-600 text-white shadow-sm hover:bg-emerald-500 ${focusRing}`;
+  `${controlBase} bg-drras-navy text-white shadow-sm hover:bg-drras-navy-hover dark:bg-sky-800 dark:hover:bg-sky-700 ${focusRing}`;
+
+export const secondaryButtonClass =
+  `${controlBase} bg-sky-700 text-white shadow-sm hover:bg-sky-600 dark:bg-sky-700 dark:hover:bg-sky-600 ${focusRing}`;
 
 export const quietButtonClass =
   `${controlBase} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`;
@@ -24,8 +59,142 @@ export const quietButtonClass =
 export const dangerButtonClass =
   `${controlBase} border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950 ${focusRing}`;
 
+export const tableButtonClass =
+  `${compactControl} bg-drras-navy text-white shadow-sm hover:bg-drras-navy-hover dark:bg-sky-800 dark:hover:bg-sky-700 ${focusRing}`;
+
+export const successTextClass = "text-sm text-sky-700 dark:text-sky-300";
+
+export const successBannerClass =
+  "rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200";
+
+export const tableQuietButtonClass =
+  `${compactControl} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`;
+
+export const tableDangerButtonClass =
+  `${compactControl} border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950 ${focusRing}`;
+
+export const tableSelectClass =
+  "h-8 min-w-24 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 disabled:cursor-not-allowed disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-sky-400 dark:disabled:bg-slate-900";
+
 /** Equal width so action buttons in a list share vertical edges. */
 export const actionSlotClass = "w-44 shrink-0 whitespace-nowrap";
+
+export function TableActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-nowrap items-center justify-end gap-1">{children}</div>;
+}
+
+const iconButtonBase =
+  `inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+
+const iconTones = {
+  primary: "bg-drras-navy text-white shadow-sm hover:bg-drras-navy-hover dark:bg-sky-800 dark:hover:bg-sky-700",
+  info: "bg-sky-700 text-white shadow-sm hover:bg-sky-600 dark:bg-sky-700 dark:hover:bg-sky-600",
+  quiet: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
+  danger: "border border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950",
+} as const;
+
+const namedActionIcons: Record<string, LucideIcon> = {
+  Verify: CheckCircle,
+  Reject: XCircle,
+  Delete: Trash2,
+  Enable: UserCheck,
+  Disable: UserX,
+  Withdraw: EyeOff,
+  Republish: Send,
+  Dispatch: Truck,
+  Deliver: PackageCheck,
+  Confirm: CheckCircle,
+  Cancel: XCircle,
+  "Cancel hold": XCircle,
+  History: History,
+  "Risk history": History,
+  "Location history": MapPin,
+  "Close membership": UserMinus,
+  "Check out": LogOut,
+  "Start task": Play,
+  "Complete task": CheckCircle,
+  "Release team": UserMinus,
+  Complete: CheckCircle,
+  Allocate: PackagePlus,
+  Receive: PackagePlus,
+  Recalculate: RefreshCw,
+  View: Eye,
+};
+
+const statusActionIcons: Record<string, LucideIcon> = {
+  ASSIGNED: UserPlus,
+  IN_PROGRESS: Play,
+  COMPLETED: CheckCircle,
+  CANCELLED: XCircle,
+  ACTIVE: Play,
+  DISMISSED: XCircle,
+  CONTAINED: Shield,
+  RESOLVED: CheckCircle,
+  FAILED: XCircle,
+  OPEN: Check,
+  SUSPENDED: CirclePause,
+  CLOSED: Ban,
+};
+
+const dangerActions = new Set([
+  "Delete",
+  "Reject",
+  "Cancel",
+  "Cancel hold",
+  "Disable",
+  "Withdraw",
+  "Release team",
+  "Close membership",
+  "CANCELLED",
+  "FAILED",
+  "DISMISSED",
+  "CLOSED",
+]);
+
+export function TableIconButton({
+  label: actionLabel,
+  icon: Icon,
+  tone = "quiet",
+  disabled,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone?: keyof typeof iconTones;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${iconButtonBase} ${iconTones[tone]}`}
+      title={actionLabel}
+      aria-label={actionLabel}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon size={15} strokeWidth={2.2} aria-hidden="true" />
+    </button>
+  );
+}
+
+export function TableActionButton({
+  action,
+  disabled,
+  onClick,
+}: {
+  action: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  const icon = namedActionIcons[action] ?? statusActionIcons[action] ?? Check;
+  const inspect = ["View", "History", "Risk history", "Location history"].includes(action);
+  const finish = ["Complete", "Complete task", "Deliver", "Confirm", "COMPLETED", "RESOLVED"].includes(action);
+  const primary = Boolean(statusActionIcons[action]) || ["Verify", "Dispatch", "Allocate", "Receive", "Start task", "Enable", "Republish"].includes(action);
+  const tone = dangerActions.has(action) ? "danger" : inspect ? "info" : finish ? "info" : primary ? "primary" : "quiet";
+  const text = statusActionIcons[action] ? label(action) : action;
+  return <TableIconButton label={text} icon={icon} tone={tone} disabled={disabled} onClick={onClick} />;
+}
 
 export function ActionRow({
   label: rowLabel,
@@ -53,7 +222,7 @@ export function ActionRow({
 
 export function tabClass(active: boolean): string {
   return active
-    ? `${controlBase} bg-[#0c2744] text-white shadow-sm dark:bg-sky-800`
+    ? `${controlBase} bg-drras-navy text-white shadow-sm dark:bg-sky-800`
     : `${controlBase} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 ${focusRing}`;
 }
 
@@ -69,7 +238,7 @@ export function SectionTabs<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label={label}>
+    <div className="flex w-full flex-wrap items-center gap-2" role="tablist" aria-label={label}>
       {tabs.map((item) => (
         <button
           key={item.id}
@@ -135,7 +304,7 @@ export function Feedback({ message, error }: { message: string; error: string })
   return (
     <>
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
-      {message && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">{message}</p>}
+      {message && <p className={successBannerClass}>{message}</p>}
     </>
   );
 }
@@ -252,9 +421,9 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+    <section className="w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
       <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h2>
-      <div className="mt-4 space-y-4">{children}</div>
+      <div className="mt-3 space-y-3">{children}</div>
     </section>
   );
 }
@@ -267,7 +436,9 @@ export function DetailCard({ title, rows }: { title: string; rows: { label: stri
         {rows.map((row) => (
           <div key={row.label} className="min-w-0">
             <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{row.label}</dt>
-            <dd className="mt-1 break-words text-sm text-slate-900 dark:text-slate-100">{row.value || "-"}</dd>
+            <dd className="mt-1 break-words text-sm text-slate-900 dark:text-slate-100">
+              <ToneBadge value={row.value || "-"} column={row.label} />
+            </dd>
           </div>
         ))}
       </dl>
@@ -280,7 +451,20 @@ export type RecordRow = {
   title: string;
   detail: string;
   columns?: { label: string; value: string }[];
+  actions?: ReactNode;
 };
+
+const PAGE_SIZES = [10, 25, 50] as const;
+
+function cellAlign(kind: ReturnType<typeof columnKind>, header: string): string {
+  if (header === "Action" || kind === "number") {
+    return "text-right";
+  }
+  if (kind === "status") {
+    return "text-center";
+  }
+  return "text-left";
+}
 
 export function RecordList({
   rows,
@@ -292,39 +476,146 @@ export function RecordList({
   onSelect?: (id: string) => void;
 }) {
   const ordered = orderRecordRows(rows);
-  const headers = ordered.find((row) => row.columns && row.columns.length > 0)?.columns?.map((column) => column.label) ?? ["Record", "Details"];
+  const dataHeaders = ordered.find((row) => row.columns && row.columns.length > 0)?.columns?.map((column) => column.label) ?? ["Record", "Details"];
+  const hasActions = ordered.some((row) => row.actions);
+  const headers = hasActions ? [...dataHeaders, "Action"] : dataHeaders;
+  const [query, setQuery] = useState("");
+  const [pageSize, setPageSize] = useState<(typeof PAGE_SIZES)[number]>(10);
+  const [page, setPage] = useState(0);
+  const lastSelectedId = useRef(selectedId);
+  const showTools = ordered.length > 8;
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) {
+      return ordered;
+    }
+    return ordered.filter((row) => {
+      const values = row.columns && row.columns.length > 0
+        ? row.columns.map((column) => column.value)
+        : [row.title, row.detail];
+      return [row.id, row.title, row.detail, ...values].some((value) => value.toLowerCase().includes(needle));
+    });
+  }, [ordered, query]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = showTools ? filtered.slice(safePage * pageSize, safePage * pageSize + pageSize) : filtered;
+
+  useEffect(() => {
+    if (lastSelectedId.current === selectedId) {
+      return;
+    }
+    lastSelectedId.current = selectedId;
+    if (!selectedId || !showTools) {
+      return;
+    }
+    const index = filtered.findIndex((row) => row.id === selectedId);
+    if (index >= 0) {
+      setPage(Math.floor(index / pageSize));
+    }
+  }, [selectedId, filtered, pageSize, showTools]);
+  const kinds = dataHeaders.map((header, index) => columnKind(header, ordered.map((row) => {
+    const cells = row.columns && row.columns.length > 0
+      ? row.columns.map((column) => column.value)
+      : [row.title, row.detail];
+    return cells[index] ?? "";
+  })));
+
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-      {onSelect && <p className="border-b border-slate-200 px-3 py-2 text-xs text-slate-500 dark:border-slate-800">Select a row to fill the form.</p>}
-      <table className="min-w-full border-collapse text-left text-sm">
-        <thead className="bg-slate-50 text-xs font-medium tracking-wide text-slate-500 uppercase dark:bg-slate-950 dark:text-slate-400">
-          <tr>
-            {headers.map((header) => (
-              <th key={header} className="px-3 py-2 font-medium">{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ordered.map((row) => {
-            const selected = selectedId === row.id;
-            const cells = row.columns && row.columns.length > 0
-              ? row.columns.map((column) => column.value)
-              : [row.title, row.detail];
-            return (
-              <tr
-                key={row.id}
-                aria-selected={selected}
-                className={`${onSelect ? "cursor-pointer" : ""} ${selected ? "bg-sky-50 dark:bg-sky-950/40" : "bg-white hover:bg-slate-50 dark:bg-slate-950/30 dark:hover:bg-slate-900"}`}
-                onClick={onSelect ? () => onSelect(row.id) : undefined}
-              >
-                {cells.map((cell, index) => (
-                  <td key={`${row.id}-${index}`} className={`px-3 py-2 align-top ${index === 0 ? "font-medium text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"}`}>{cell || "-"}</td>
-                ))}
+    <div className="w-full max-w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+      {onSelect && <p className="border-b border-slate-200 px-2.5 py-1.5 text-xs text-slate-500 dark:border-slate-800">Select a row to fill the form.</p>}
+      {showTools && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-2.5 py-1.5 dark:border-slate-800">
+          <input
+            className="h-8 min-w-40 flex-1 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            value={query}
+            placeholder="Search records"
+            aria-label="Search records"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
+          />
+          <label className="flex items-center gap-1 text-xs text-slate-500">
+            Rows
+            <select
+              className="h-8 rounded-md border border-slate-300 bg-white px-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+              value={pageSize}
+              onChange={(event) => {
+                setPageSize(Number(event.target.value) as (typeof PAGE_SIZES)[number]);
+                setPage(0);
+              }}
+            >
+              {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="max-h-[min(32rem,70vh)] overflow-auto">
+        <table className="w-full min-w-full border-collapse text-left text-sm">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-xs font-medium tracking-wide text-slate-500 uppercase dark:bg-slate-950 dark:text-slate-400">
+            <tr>
+              {headers.map((header, index) => (
+                <th
+                  key={header}
+                  className={`whitespace-nowrap border-b border-slate-200 px-2 py-1.5 font-medium dark:border-slate-800 ${cellAlign(kinds[index] ?? "text", header)} ${header === "Action" ? "lg:sticky lg:right-0 lg:z-20 border-l bg-slate-50 dark:bg-slate-950" : ""} ${kinds[index] === "id" ? "w-[7.5rem]" : ""}`}
+                >
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length === 0 && (
+              <tr>
+                <td className="px-2 py-4 text-center text-sm text-slate-500" colSpan={headers.length}>No matching records.</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            )}
+            {visible.map((row) => {
+              const selected = selectedId === row.id;
+              const cells = row.columns && row.columns.length > 0
+                ? row.columns.map((column) => column.value)
+                : [row.title, row.detail];
+              return (
+                <tr
+                  key={row.id}
+                  aria-selected={selected}
+                  className={`group border-b border-slate-100 dark:border-slate-800 ${onSelect ? "cursor-pointer" : ""} ${selected ? "bg-sky-50 dark:bg-sky-950/40" : "bg-white hover:bg-slate-50 dark:bg-slate-950/30 dark:hover:bg-slate-900"}`}
+                  onClick={onSelect ? () => onSelect(row.id) : undefined}
+                >
+                  {cells.map((cell, index) => (
+                    <td
+                      key={`${row.id}-${index}`}
+                      className={`px-2 py-1.5 align-top ${cellAlign(kinds[index] ?? "text", dataHeaders[index] ?? "")} ${index === 0 ? "font-medium text-slate-800 dark:text-slate-100" : "text-slate-500 dark:text-slate-400"} ${kinds[index] === "number" ? "tabular-nums whitespace-nowrap" : ""} ${kinds[index] === "date" || kinds[index] === "status" || kinds[index] === "id" ? "whitespace-nowrap" : "min-w-[8rem]"}`}
+                    >
+                      <CellValue value={cell} kind={kinds[index] ?? "text"} column={dataHeaders[index]} />
+                    </td>
+                  ))}
+                  {hasActions && (
+                    <td
+                      className={`lg:sticky lg:right-0 lg:z-10 border-l border-slate-200 px-2 py-1.5 text-right align-top dark:border-slate-800 ${selected ? "bg-sky-50 dark:bg-sky-950/40" : "bg-white group-hover:bg-slate-50 dark:bg-slate-950/30 dark:group-hover:bg-slate-900"}`}
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      {row.actions ?? <span className="text-slate-400">-</span>}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {showTools && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 text-xs text-slate-500">
+          <span>{filtered.length} record{filtered.length === 1 ? "" : "s"}</span>
+          <div className="flex items-center gap-1">
+            <TableIconButton label="Previous page" icon={ChevronLeft} disabled={safePage === 0} onClick={() => setPage(safePage - 1)} />
+            <span>{safePage + 1} / {pageCount}</span>
+            <TableIconButton label="Next page" icon={ChevronRight} disabled={safePage >= pageCount - 1} onClick={() => setPage(safePage + 1)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

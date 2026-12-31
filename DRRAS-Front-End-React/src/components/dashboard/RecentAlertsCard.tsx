@@ -4,6 +4,7 @@ import { AsyncNotice } from "../ui/FormBits";
 import { rowsOf } from "../../lib/records";
 import { useQuery } from "../../lib/useQuery";
 import { urgentFirst } from "../../lib/urgency";
+import { ToneBadge } from "../ui/ToneBadge";
 
 type Alert = { id: string; title: string; message: string; severity: string; active: boolean };
 
@@ -21,7 +22,10 @@ function RecentAlertsCard() {
                 <Siren size={15} strokeWidth={2} className="mr-1.5 inline text-red-500" />
                 {alert.title}
               </p>
-              <p className="mt-1 text-xs text-slate-500">{alert.severity} · {alert.message}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                <ToneBadge value={alert.severity} column="Severity" />
+                <span>{alert.message}</span>
+              </p>
             </div>
           ))}
         </AsyncNotice>

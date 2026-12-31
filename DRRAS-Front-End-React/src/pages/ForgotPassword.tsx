@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import BrandMark from "../components/layout_set/BrandMark";
-import { buttonClass, Field, inputClass, quietButtonClass } from "../components/ui/FormBits";
+import { buttonClass, Field, inputClass, quietButtonClass, successBannerClass } from "../components/ui/FormBits";
 import { useAnnounce } from "../lib/alerts";
 import { ApiError, api } from "../lib/api";
 import { forgotPasswordError, PASSWORD_RESET_ACCEPTED } from "../lib/passwordReset";
@@ -59,7 +59,7 @@ export default function ForgotPassword() {
             required
           />
         </Field>
-        {success && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{success}</p>}
+        {success && <p className={successBannerClass}>{success}</p>}
         {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300" role="alert">{error}</p>}
         <button className={`${buttonClass} w-full`} type="submit" disabled={pending}>
           {pending ? "Please wait…" : "Send Reset Link"}

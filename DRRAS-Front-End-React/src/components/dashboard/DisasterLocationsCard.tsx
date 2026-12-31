@@ -14,6 +14,7 @@ import { AsyncNotice } from "../ui/FormBits";
 import { rowsOf } from "../../lib/records";
 import { useQuery } from "../../lib/useQuery";
 import { urgentFirst } from "../../lib/urgency";
+import { ToneBadge } from "../ui/ToneBadge";
 
 type Disaster = { id: string; disasterType: string; description: string; status?: string };
 
@@ -45,7 +46,10 @@ function DisasterLocationsCard() {
                     <Icon size={15} strokeWidth={2} className={`shrink-0 ${match.className}`} aria-hidden="true" />
                     {disaster.disasterType}
                   </p>
-                  <p className="text-xs text-slate-500">{disaster.status ?? "ACTIVE"} · {disaster.description}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                    <ToneBadge value={disaster.status ?? "ACTIVE"} column="Status" />
+                    <span>{disaster.description}</span>
+                  </p>
                 </div>
               );
             })}

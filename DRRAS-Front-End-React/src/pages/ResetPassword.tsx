@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import BrandMark from "../components/layout_set/BrandMark";
-import { buttonClass, Field, quietButtonClass } from "../components/ui/FormBits";
+import { buttonClass, Field, quietButtonClass, successBannerClass } from "../components/ui/FormBits";
 import { PasswordInput } from "../components/ui/PasswordInput";
 import { useAnnounce } from "../lib/alerts";
 import { ApiError, api } from "../lib/api";
@@ -101,7 +101,7 @@ export default function ResetPassword() {
           </>
         )}
 
-        {success && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">{success}</p>}
+        {success && <p className={successBannerClass}>{success}</p>}
         {error && (
           <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300" role="alert">
             <p>{error}</p>
