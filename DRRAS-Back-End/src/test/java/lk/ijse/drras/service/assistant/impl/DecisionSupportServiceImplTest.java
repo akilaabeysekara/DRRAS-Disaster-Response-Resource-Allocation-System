@@ -406,6 +406,35 @@ class DecisionSupportServiceImplTest {
     }
 
     @Test
+    void staffAssistDoesNotDumpOperationalSupportForGreetingsOrRiskQuestions() {
+        DisasterZone zone = zone("Kelani flood plain", DisasterSeverity.HIGH, EmergencyType.FLOOD, 20, VulnerabilityLevel.HIGH);
+        zone.getLocation().setDistrict("Colombo");
+        when(disasterZoneRepository.findByDisasterEvent_StatusIn(any())).thenReturn(List.of(zone));
+        when(weatherDataRepository.findLocatedCandidates(
+                nullable(String.class), nullable(String.class),
+                nullable(Double.class), nullable(Double.class),
+                nullable(Double.class), nullable(Double.class)
+        )).thenReturn(List.of());
+
+        authenticate("ROLE_OFFICER");
+        var greeting = service.assist("Hi");
+        var general = service.assist("What is DRRAS?");
+        var district = service.assist("What is happening in Colombo?");
+
+        assertThat(greeting.getAnswer()).isEqualTo(AIChatServiceImpl.GREETING_REPLY);
+        assertThat(greeting.getDataUsed()).isEmpty();
+        assertThat(greeting.getAnswer()).doesNotContain("Recorded risk areas", "calculated", "Advisory only");
+        assertThat(general.getAnswer()).isEqualTo(AIChatServiceImpl.GENERAL_REPLY);
+        assertThat(general.getDataUsed()).doesNotContain("priorities", "shortages");
+        assertThat(general.getAnswer()).doesNotContain("Recorded risk areas", "Kelani flood plain");
+        assertThat(district.getAnswer()).contains("Kelani flood plain", "Colombo");
+        assertThat(district.getDataUsed()).doesNotContain("priorities", "shortages");
+        assertThat(district.getAnswer()).doesNotContain("Recorded risk areas", "Open requests in the existing priority order");
+        verifyNoInteractions(victimRequestService);
+        verify(inventoryRepository, never()).findAll();
+    }
+
+    @Test
     void greetingsAndUnclearMessagesDoNotQueryRecords() {
         var greeting = service.publicGuidance("Hi");
         var thanks = service.publicGuidance("Thank you");
@@ -414,6 +443,7 @@ class DecisionSupportServiceImplTest {
         assertThat(greeting.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.GREETING_REPLY);
         assertThat(thanks.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.ACKNOWLEDGEMENT_REPLY);
         assertThat(help.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.CLARIFY_REPLY);
+        assertThat(service.publicGuidance("What is DRRAS?").getRecordedAnswer()).isEqualTo(AIChatServiceImpl.GENERAL_REPLY);
         assertThat(greeting.getFactBrief()).isBlank();
         assertThat(greeting.getRecordedAnswer()).doesNotContain("CLARIFICATION", "DISASTER RISK SUMMARY");
         verifyNoInteractions(

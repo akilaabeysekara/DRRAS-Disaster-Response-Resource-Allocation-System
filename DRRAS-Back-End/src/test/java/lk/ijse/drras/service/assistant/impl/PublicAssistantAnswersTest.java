@@ -42,6 +42,10 @@ class PublicAssistantAnswersTest {
         assertThat(flood.types).extracting(Enum::name).containsExactly("FLOOD");
         assertThat(AssistantQuestion.parse("deploy rescue teams to 0771234567").kind)
                 .isEqualTo(AssistantQuestion.Kind.OPERATIONAL);
+        assertThat(AssistantQuestion.parse("What is DRRAS?").kind)
+                .isEqualTo(AssistantQuestion.Kind.GENERAL);
+        assertThat(AssistantQuestion.parse("How does this chatbot work?").kind)
+                .isEqualTo(AssistantQuestion.Kind.GENERAL);
         AssistantQuestion named = AssistantQuestion.parse("allocate stock in Kandy");
         assertThat(named.kind).isEqualTo(AssistantQuestion.Kind.PLACE);
         assertThat(named.operationalRequest).isTrue();
@@ -143,6 +147,18 @@ class PublicAssistantAnswersTest {
         assertThat(greeting.getRecordedAnswer()).doesNotContain("Kelani", "CLARIFICATION");
         assertThat(greeting.getFallbackExplanation()).doesNotContain("Kelani");
         assertThat(greeting.getFactBrief()).doesNotContain("Kelani");
+
+        PublicGuidanceDTO general = PublicAssistantAnswers.compose(
+                AssistantQuestion.parse("What is DRRAS?"),
+                List.of(risk("Kelani flood plain", "Colombo", RiskLevel.CRITICAL)),
+                List.of(),
+                List.of(),
+                List.of()
+        );
+        assertThat(general.getRecordedAnswer()).isEqualTo(AIChatServiceImpl.GENERAL_REPLY);
+        assertThat(general.getRecordedAnswer()).doesNotContain("Kelani", "DISASTER RISK SUMMARY", "CRITICAL");
+        assertThat(general.getFallbackExplanation()).doesNotContain("Kelani");
+        assertThat(general.getFactBrief()).doesNotContain("Kelani");
     }
 
     @Test

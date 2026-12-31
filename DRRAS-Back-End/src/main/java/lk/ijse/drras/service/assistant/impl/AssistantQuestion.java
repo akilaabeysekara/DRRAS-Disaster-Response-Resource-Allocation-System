@@ -26,7 +26,8 @@ final class AssistantQuestion {
         OPERATIONAL,
         GREETING,
         ACKNOWLEDGEMENT,
-        CLARIFY
+        CLARIFY,
+        GENERAL
     }
 
     private static final Pattern OPERATIONAL = Pattern.compile(
@@ -101,6 +102,7 @@ final class AssistantQuestion {
         boolean explainLevels = (lower.contains("difference") || lower.contains("mean") || lower.contains("between"))
                 && (lower.contains("risk") || !levels.isEmpty());
         boolean operational = OPERATIONAL.matcher(lower).find();
+        boolean riskIntent = riskIntent(lower, levels, types, highest, affectedDistricts);
         if (HELP.matcher(lower).matches()
                 && districts.isEmpty()
                 && levels.isEmpty()
@@ -123,8 +125,10 @@ final class AssistantQuestion {
             kind = Kind.OPERATIONAL;
         } else if (!districts.isEmpty()) {
             kind = Kind.PLACE;
-        } else {
+        } else if (riskIntent) {
             kind = Kind.RISKS;
+        } else {
+            kind = Kind.GENERAL;
         }
         return new AssistantQuestion(
                 kind, districts, levels, types, highest, affectedDistricts, openShelters, operational, lower);
@@ -132,6 +136,10 @@ final class AssistantQuestion {
 
     private static AssistantQuestion unanswered(Kind kind, String lower) {
         return new AssistantQuestion(kind, Set.of(), Set.of(), Set.of(), false, false, false, false, lower);
+    }
+
+    boolean asksOperationalSupport() {
+        return operationalRequest || kind == Kind.OPERATIONAL;
     }
 
     boolean includeEvents() {
@@ -236,5 +244,29 @@ final class AssistantQuestion {
             }
         }
         return false;
+    }
+
+    private static boolean riskIntent(
+            String lower,
+            Set<RiskLevel> levels,
+            Set<EmergencyType> types,
+            boolean highest,
+            boolean affectedDistricts
+    ) {
+        if (!levels.isEmpty() || !types.isEmpty() || highest || affectedDistricts) {
+            return true;
+        }
+        return containsAny(
+                lower,
+                "risk",
+                "disaster",
+                "emergency",
+                "happening",
+                "situation",
+                "affected",
+                "zone",
+                "recorded",
+                "prone",
+                "classification");
     }
 }

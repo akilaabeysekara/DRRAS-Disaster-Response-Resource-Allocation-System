@@ -28,12 +28,14 @@ class AIChatServiceImplTest {
 
     @Test
     void missingTokenReturnsThePreparedExplanationWithoutCallingTheModel() {
-        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
+        when(decisionSupportService.publicGuidance("risk status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(false);
 
-        assertThat(service.chat("status", "Bearer secret-token"))
+        var reply = service.chat("risk status", "Bearer secret-token");
+        assertThat(reply.getMessage())
                 .isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
-        assertThat(service.chat("status", null)).doesNotContain("DISASTER RISK SUMMARY");
+        assertThat(reply.isNarrationUnavailable()).isTrue();
+        assertThat(service.chat("risk status", null).getMessage()).doesNotContain("DISASTER RISK SUMMARY");
 
         verify(modelNarrator, never()).narrate(anyString(), anyString());
         verify(decisionSupportService, never()).assist(anyString());
@@ -41,46 +43,54 @@ class AIChatServiceImplTest {
 
     @Test
     void modelFailureFallsBackToADistinctExplanation() {
-        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
+        when(decisionSupportService.publicGuidance("risk status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn(null);
+        when(modelNarrator.narrate(anyString(), eq("risk status"))).thenReturn(null);
 
-        String narrated = service.chat("status", "Bearer secret-token");
+        var reply = service.chat("risk status", "Bearer secret-token");
 
-        assertThat(narrated).isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
-        assertThat(narrated).isNotEqualTo(guidance().getRecordedAnswer());
+        assertThat(reply.getMessage()).isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
+        assertThat(reply.getMessage()).isNotEqualTo(guidance().getRecordedAnswer());
+        assertThat(reply.isNarrated()).isFalse();
+        assertThat(reply.isNarrationUnavailable()).isTrue();
     }
 
     @Test
     void identicalModelTextIsReplacedSoTheModesStayDistinct() {
-        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
+        when(decisionSupportService.publicGuidance("risk status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate(anyString(), eq("status"))).thenReturn("  DISASTER RISK SUMMARY\nColombo - Kelani flood plain.  ");
+        when(modelNarrator.narrate(anyString(), eq("risk status"))).thenReturn("  DISASTER RISK SUMMARY\nColombo - Kelani flood plain.  ");
 
-        assertThat(service.chat("status", null))
+        var reply = service.chat("risk status", null);
+        assertThat(reply.getMessage())
                 .isEqualTo("Colombo's Kelani flood plain is classified as CRITICAL and needs attention.");
+        assertThat(reply.isNarrationUnavailable()).isTrue();
     }
 
     @Test
     void modelNarrationReceivesThePublicBriefRatherThanTheCallerToken() {
-        when(decisionSupportService.publicGuidance("status")).thenReturn(guidance());
+        when(decisionSupportService.publicGuidance("risk status")).thenReturn(guidance());
         when(modelNarrator.configured()).thenReturn(true);
-        when(modelNarrator.narrate(eq("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL"), eq("status")))
+        when(modelNarrator.narrate(eq("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL"), eq("risk status")))
                 .thenReturn("The recorded critical area needs official warnings to be followed.");
 
-        assertThat(service.chat("status", "Bearer secret-token"))
+        var reply = service.chat("risk status", "Bearer secret-token");
+        assertThat(reply.getMessage())
                 .isEqualTo("The recorded critical area needs official warnings to be followed.");
-        verify(modelNarrator).narrate("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL", "status");
+        assertThat(reply.isNarrated()).isTrue();
+        assertThat(reply.isNarrationUnavailable()).isFalse();
+        verify(modelNarrator).narrate("risk | district=Colombo | zone=Kelani flood plain | recorded=CRITICAL", "risk status");
     }
 
     @Test
     void greetingsAndAcknowledgementsStayLocal() {
-        assertThat(service.chat("Hi", null)).isEqualTo(
+        assertThat(service.chat("Hi", null).getMessage()).isEqualTo(
                 "Hello! Welcome to DRRAS. I'm here to help you with disaster information, risk assessments, shelters and safety guidance. What would you like to know?");
-        assertThat(service.chat("Hello", "Bearer secret-token")).isEqualTo(
+        assertThat(service.chat("Hello", "Bearer secret-token").getMessage()).isEqualTo(
                 "Hello! Welcome to DRRAS. I'm here to help you with disaster information, risk assessments, shelters and safety guidance. What would you like to know?");
-        assertThat(service.chat("Thank you", null)).isEqualTo(
+        assertThat(service.chat("Thank you", null).getMessage()).isEqualTo(
                 "You're welcome! Feel free to ask if you need any more information.");
+        assertThat(service.chat("Hi", null).isNarrationUnavailable()).isFalse();
 
         verify(decisionSupportService, never()).publicGuidance(anyString());
         verify(modelNarrator, never()).configured();
@@ -89,10 +99,21 @@ class AIChatServiceImplTest {
 
     @Test
     void unclearMessagesAskWhatIsNeededWithoutGroq() {
-        assertThat(service.chat("Help", null)).isEqualTo(
+        assertThat(service.chat("Help", null).getMessage()).isEqualTo(
                 "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.");
-        assertThat(service.chat("I need help", null)).isEqualTo(
+        assertThat(service.chat("I need help", null).getMessage()).isEqualTo(
                 "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.");
+
+        verify(decisionSupportService, never()).publicGuidance(anyString());
+        verify(modelNarrator, never()).narrate(anyString(), anyString());
+    }
+
+    @Test
+    void generalQuestionsStayLocalWithoutRiskRecords() {
+        assertThat(service.chat("What is DRRAS?", null).getMessage()).isEqualTo(
+                "I can help with recorded disaster risks, districts, shelters, and safety precautions. Ask about a place, a risk level, a shelter, or what to do in an emergency.");
+        assertThat(service.chat("How does this chatbot work?", null).getMessage())
+                .doesNotContain("DISASTER RISK SUMMARY", "Recorded risk areas");
 
         verify(decisionSupportService, never()).publicGuidance(anyString());
         verify(modelNarrator, never()).narrate(anyString(), anyString());
@@ -105,7 +126,7 @@ class AIChatServiceImplTest {
         when(modelNarrator.narrate(anyString(), eq("Flood in Galle")))
                 .thenReturn("Galle has a recorded flood risk that residents should follow official warnings for.");
 
-        assertThat(service.chat("Flood in Galle", null))
+        assertThat(service.chat("Flood in Galle", null).getMessage())
                 .isEqualTo("Galle has a recorded flood risk that residents should follow official warnings for.");
         verify(decisionSupportService).publicGuidance("Flood in Galle");
         verify(modelNarrator).narrate(guidance().getFactBrief(), "Flood in Galle");
@@ -119,7 +140,7 @@ class AIChatServiceImplTest {
         when(modelNarrator.narrate(anyString(), eq("What precautions should people take during flooding?")))
                 .thenReturn("During flooding, move to higher ground and follow official warnings.");
 
-        assertThat(service.chat("What precautions should people take during flooding?", null))
+        assertThat(service.chat("What precautions should people take during flooding?", null).getMessage())
                 .isEqualTo("During flooding, move to higher ground and follow official warnings.");
         verify(modelNarrator).narrate(anyString(), eq("What precautions should people take during flooding?"));
     }

@@ -294,7 +294,12 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
 
     @Override
     public AssistantAnswerDTO assist(String message) {
-        if (!StaffAccess.isStaff()) {
+        AssistantQuestion question = AssistantQuestion.parse(message);
+        String conversational = AIChatServiceImpl.conversationalReply(question);
+        if (conversational != null) {
+            return conversationalAnswer(conversational);
+        }
+        if (!StaffAccess.isStaff() || !question.asksOperationalSupport()) {
             return fromPublic(publicGuidance(message));
         }
         List<RiskAssessmentDTO> riskRows = risks(null, null);
@@ -724,6 +729,15 @@ public class DecisionSupportServiceImpl implements DecisionSupportService {
         } catch (IllegalArgumentException | ResourceNotFoundException exception) {
             return UNSPECIFIED;
         }
+    }
+
+    private static AssistantAnswerDTO conversationalAnswer(String reply) {
+        AssistantAnswerDTO answer = new AssistantAnswerDTO();
+        answer.setAnswer(reply);
+        answer.setDataUsed(List.of());
+        answer.setInsufficientData(true);
+        answer.setNarratedByModel(false);
+        return answer;
     }
 
     private static AssistantAnswerDTO fromPublic(PublicGuidanceDTO guidance) {

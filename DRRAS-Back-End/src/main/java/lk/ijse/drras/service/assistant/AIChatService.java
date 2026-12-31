@@ -1,6 +1,8 @@
 package lk.ijse.drras.service.assistant;
 
+import lk.ijse.drras.dto.assistant.AIChatResponseDTO;
+
 public interface AIChatService {
 
-    String chat(String message, String authorizationHeader);
+    AIChatResponseDTO chat(String message, String authorizationHeader);
 }

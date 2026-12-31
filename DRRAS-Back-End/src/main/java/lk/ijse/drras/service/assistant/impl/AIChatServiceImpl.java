@@ -1,5 +1,6 @@
 package lk.ijse.drras.service.assistant.impl;
 
+import lk.ijse.drras.dto.assistant.AIChatResponseDTO;
 import lk.ijse.drras.dto.assistant.PublicGuidanceDTO;
 import lk.ijse.drras.service.assistant.AIChatService;
 import lk.ijse.drras.service.assistant.DecisionSupportService;
@@ -19,15 +20,17 @@ public class AIChatServiceImpl implements AIChatService {
             "I'm happy to help! Could you describe what information or assistance you need? You can ask about disaster risks, affected areas, shelters or safety precautions.";
     static final String ACKNOWLEDGEMENT_REPLY =
             "You're welcome! Feel free to ask if you need any more information.";
+    static final String GENERAL_REPLY =
+            "I can help with recorded disaster risks, districts, shelters, and safety precautions. Ask about a place, a risk level, a shelter, or what to do in an emergency.";
 
     private final DecisionSupportService decisionSupportService;
     private final ModelNarrator modelNarrator;
 
     @Override
-    public String chat(String message, String authorizationHeader) {
+    public AIChatResponseDTO chat(String message, String authorizationHeader) {
         String conversational = conversationalReply(AssistantQuestion.parse(message));
         if (conversational != null) {
-            return conversational;
+            return new AIChatResponseDTO(conversational, false, false);
         }
         PublicGuidanceDTO guidance = decisionSupportService.publicGuidance(message);
         String explanation = guidance == null || guidance.getFallbackExplanation() == null
@@ -35,13 +38,13 @@ public class AIChatServiceImpl implements AIChatService {
                 ? FALLBACK
                 : guidance.getFallbackExplanation();
         if (!modelNarrator.configured()) {
-            return explanation;
+            return new AIChatResponseDTO(explanation, false, true);
         }
         String narrated = modelNarrator.narrate(guidance.getFactBrief(), message);
         if (narrated == null || narrated.isBlank() || same(narrated, guidance.getRecordedAnswer())) {
-            return explanation;
+            return new AIChatResponseDTO(explanation, false, true);
         }
-        return narrated.trim();
+        return new AIChatResponseDTO(narrated.trim(), true, false);
     }
 
     static String conversationalReply(AssistantQuestion question) {
@@ -52,6 +55,7 @@ public class AIChatServiceImpl implements AIChatService {
             case GREETING -> GREETING_REPLY;
             case ACKNOWLEDGEMENT -> ACKNOWLEDGEMENT_REPLY;
             case CLARIFY -> CLARIFY_REPLY;
+            case GENERAL -> GENERAL_REPLY;
             default -> null;
         };
     }

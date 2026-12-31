@@ -8,4 +8,6 @@ import lombok.Getter;
 public class AIChatResponseDTO {
 
     private String message;
+    private boolean narrated;
+    private boolean narrationUnavailable;
 }

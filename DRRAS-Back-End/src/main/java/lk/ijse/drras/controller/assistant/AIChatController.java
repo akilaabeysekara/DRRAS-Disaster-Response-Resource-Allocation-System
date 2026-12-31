@@ -31,15 +31,11 @@ public class AIChatController {
     ) {
 
 
-        String response =
+        return ResponseEntity.ok(
                 aiChatService.chat(
                         request.getMessage(),
                         authorizationHeader
-                );
-
-
-        return ResponseEntity.ok(
-                new AIChatResponseDTO(response)
+                )
         );
     }
 }
