@@ -113,7 +113,22 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 export type AssistantReply = {
   text: string;
   operational?: string;
+  narrationUnavailable?: boolean;
 };
+
+export const RECORDED_MODE_ADVICE =
+  "Narrated mode is not available. Switch to Recorded mode to read verified DRRAS records.";
+
+export function withRecordedModeAdvice(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return RECORDED_MODE_ADVICE;
+  }
+  if (trimmed.includes("Switch to Recorded mode")) {
+    return trimmed;
+  }
+  return `${trimmed}\n\n${RECORDED_MODE_ADVICE}`;
+}
 
 const RECORDED_EMPTY = "Recorded decision-support data is not available. No record was changed.";
 const NARRATED_EMPTY = "A narrated explanation is not available. No DRRAS record was changed.";
@@ -127,8 +142,22 @@ export function operationalText(payload: { answer?: string; dataUsed?: string[] 
   return text || undefined;
 }
 
+export function conversationalAssistantMessage(message: string): boolean {
+  const lower = message.trim().replace(/\s+/g, " ").toLowerCase();
+  if (!lower) {
+    return true;
+  }
+  if (/^(hi|hello|hey|thanks|thank you|good (morning|afternoon|evening))\b[.! ]*$/.test(lower)) {
+    return true;
+  }
+  if (/^(thanks|thank you|thankyou)( so much| a lot| very much)?[.! ]*$/.test(lower)) {
+    return true;
+  }
+  return /^(help|help me|please help|can you help|could you help|i need help|i need some help|need help|assistance|i need assistance)[.!? ]*$/.test(lower);
+}
+
 async function operationalAnswer(message: string): Promise<string | undefined> {
-  if (!readSession()?.token) {
+  if (!readSession()?.token || conversationalAssistantMessage(message)) {
     return undefined;
   }
   try {
@@ -158,14 +187,19 @@ export async function askAssistant(message: string): Promise<AssistantReply> {
 
 export async function askNarratedAssistant(message: string): Promise<AssistantReply> {
   const [data, operational] = await Promise.all([
-    api<{ message?: string }>("/api/v1/ai/chat", {
+    api<{ message?: string; narrated?: boolean; narrationUnavailable?: boolean }>("/api/v1/ai/chat", {
       method: "POST",
       body: JSON.stringify({ message }),
     }),
     operationalAnswer(message),
   ]);
+  const text = data.message?.trim() || NARRATED_EMPTY;
+  const narrationUnavailable = data.narrationUnavailable === true
+    || text === NARRATED_EMPTY
+    || text.includes("narrated explanation is not available");
   return {
-    text: data.message?.trim() || NARRATED_EMPTY,
+    text: narrationUnavailable ? withRecordedModeAdvice(text) : text,
     operational,
+    narrationUnavailable,
   };
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MODE_COPY } from "../src/components/chatbot/ChatBot";
-import { askAssistant, askNarratedAssistant, operationalText } from "../src/lib/api";
+import { askAssistant, askNarratedAssistant, conversationalAssistantMessage, operationalText, RECORDED_MODE_ADVICE, withRecordedModeAdvice } from "../src/lib/api";
 
 const storage = new Map<string, string>();
 
@@ -56,6 +56,25 @@ describe("assistant access", () => {
 
     expect(reply.text).not.toContain("DISASTER RISK SUMMARY");
     expect(reply.text).toContain("official warnings");
+    expect(reply.narrationUnavailable).toBe(false);
+  });
+
+  it("advises Recorded mode when narrated replies are unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      expect(String(url)).toContain("/api/v1/ai/chat");
+      return json({
+        message: "A narrated explanation is not available. No DRRAS record was changed.",
+        narrated: false,
+        narrationUnavailable: true,
+      });
+    }));
+
+    const reply = await askNarratedAssistant("Explain the situation in Colombo");
+
+    expect(reply.narrationUnavailable).toBe(true);
+    expect(reply.text).toContain("narrated explanation is not available");
+    expect(reply.text).toContain(RECORDED_MODE_ADVICE);
+    expect(withRecordedModeAdvice("The DRRAS API is not reachable.")).toContain("Switch to Recorded mode");
   });
 
   it("shows operational text only when the backend returns staff sources", async () => {
@@ -115,6 +134,53 @@ describe("assistant access", () => {
   it("does not treat a public payload as operational", () => {
     expect(operationalText({ answer: "Colombo is CRITICAL", dataUsed: ["risks"] })).toBeUndefined();
     expect(operationalText({ answer: "Requests", dataUsed: ["priorities"] })).toBe("Requests");
+  });
+
+  it("does not request operational support for a greeting", async () => {
+    storage.set("drras.session", JSON.stringify({
+      token: "officer-token",
+      role: "OFFICER",
+      username: "officer",
+      email: "officer@drras.test",
+    }));
+    const fetchMock = vi.fn(async (url: string) => {
+      expect(String(url)).toContain("/api/v1/chat/message");
+      return json({ response: "Hello! Welcome to DRRAS." });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const reply = await askAssistant("Hi");
+
+    expect(conversationalAssistantMessage("Hi")).toBe(true);
+    expect(reply.text).toBe("Hello! Welcome to DRRAS.");
+    expect(reply.operational).toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a general narrated reply free of operational support", async () => {
+    storage.set("drras.session", JSON.stringify({
+      token: "officer-token",
+      role: "OFFICER",
+      username: "officer",
+      email: "officer@drras.test",
+    }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (String(url).includes("/api/v1/ai/chat")) {
+        return json({ message: "I can help with recorded disaster risks, districts, shelters, and safety precautions." });
+      }
+      return json({
+        data: {
+          answer: "I can help with recorded disaster risks, districts, shelters, and safety precautions.",
+          dataUsed: [],
+        },
+      });
+    }));
+
+    const reply = await askNarratedAssistant("What is DRRAS?");
+
+    expect(reply.text).toContain("recorded disaster risks");
+    expect(reply.text).not.toContain("Recorded risk areas");
+    expect(reply.operational).toBeUndefined();
   });
 });
 

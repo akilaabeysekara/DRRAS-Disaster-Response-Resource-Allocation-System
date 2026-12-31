@@ -17,17 +17,24 @@ function Dashboard() {
 
   return (
     <PageLayout className="gap-6">
-      {staff && <ErrorBoundary><RoleDesk /></ErrorBoundary>}
-      {staff && <ErrorBoundary><OperationsSummary /></ErrorBoundary>}
-
       <section className="grid gap-6 xl:grid-cols-12">
         <div className="xl:col-span-3"><ErrorBoundary><WeatherCard /></ErrorBoundary></div>
         <div className="min-h-[380px] xl:col-span-6 xl:min-h-[560px]"><ErrorBoundary><SituationMapCard /></ErrorBoundary></div>
         <div className="xl:col-span-3"><ErrorBoundary><RecentAlertsCard /></ErrorBoundary></div>
-        <div className={staff ? "xl:col-span-3" : "xl:col-span-6"}><ErrorBoundary><DisasterLocationsCard /></ErrorBoundary></div>
-        {staff && <div className="xl:col-span-3"><ErrorBoundary><RescueUpdatesCard /></ErrorBoundary></div>}
-        <div className="xl:col-span-6"><ErrorBoundary><ShelterSnapshot /></ErrorBoundary></div>
+        {!staff && <div className="xl:col-span-6"><ErrorBoundary><DisasterLocationsCard /></ErrorBoundary></div>}
+        {!staff && <div className="xl:col-span-6"><ErrorBoundary><ShelterSnapshot /></ErrorBoundary></div>}
       </section>
+
+      {staff && <ErrorBoundary><RoleDesk /></ErrorBoundary>}
+      {staff && <ErrorBoundary><OperationsSummary /></ErrorBoundary>}
+
+      {staff && (
+        <section className="grid gap-6 xl:grid-cols-12">
+          <div className="xl:col-span-3"><ErrorBoundary><DisasterLocationsCard /></ErrorBoundary></div>
+          <div className="xl:col-span-3"><ErrorBoundary><RescueUpdatesCard /></ErrorBoundary></div>
+          <div className="xl:col-span-6"><ErrorBoundary><ShelterSnapshot /></ErrorBoundary></div>
+        </section>
+      )}
     </PageLayout>
   );
 }

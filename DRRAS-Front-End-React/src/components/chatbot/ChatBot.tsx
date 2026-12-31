@@ -13,7 +13,8 @@ import {
   Send,
 } from "lucide-react";
 
-import { askAssistant, askNarratedAssistant } from "../../lib/api";
+import { askAssistant, askNarratedAssistant, withRecordedModeAdvice } from "../../lib/api";
+import { ChatMarkdown } from "./ChatMarkdown";
 
 interface Message {
   id: number;
@@ -42,7 +43,7 @@ const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const [input, setInput] = useState("");
-  const [mode, setMode] = useState<"recorded" | "narrated">("recorded");
+  const [mode, setMode] = useState<"recorded" | "narrated">("narrated");
 
   const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -103,15 +104,16 @@ const ChatBot = () => {
         )));
       })
       .catch((reason: unknown) => {
+        const failure = reason instanceof Error
+          ? reason.message
+          : "The decision-support service did not answer. Nothing was changed.";
         setMessages((previousMessages) => previousMessages.map((message) => (
           message.id === pendingId
             ? {
                 ...message,
                 pending: false,
                 error: true,
-                text: reason instanceof Error
-                  ? reason.message
-                  : "The decision-support service did not answer. Nothing was changed.",
+                text: mode === "narrated" ? withRecordedModeAdvice(failure) : failure,
               }
             : message
         )));
@@ -417,13 +419,17 @@ const ChatBot = () => {
                       {MODE_COPY[message.mode].label}
                     </p>
                   )}
-                  <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  {message.sender === "bot" ? (
+                    <ChatMarkdown text={message.text} />
+                  ) : (
+                    <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                  )}
                   {message.operational && (
                     <div className="mt-3 border-t border-slate-600 pt-3">
                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
                         Operational decision support
                       </p>
-                      <p className="whitespace-pre-wrap break-words">{message.operational}</p>
+                      <ChatMarkdown text={message.operational} />
                     </div>
                   )}
                 </div>
@@ -451,7 +457,7 @@ const ChatBot = () => {
             "
           >
             <div className="mb-2 flex gap-1.5" role="group" aria-label="Response mode">
-              {(["recorded", "narrated"] as const).map((option) => (
+              {(["narrated", "recorded"] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -560,7 +566,10 @@ const ChatBot = () => {
             {/* Footer Text */}
 
             <p className="mt-2 text-center text-[10px] leading-4 text-slate-500">
-              {MODE_COPY[mode].description} Advisory only. Recommendations do not change DRRAS records.
+              {MODE_COPY[mode].description}
+            </p>
+            <p className="mt-1 text-center text-[10px] leading-4 text-slate-500">
+              Advisory only. Recommendations do not change DRRAS records.
             </p>
           </div>
         </div>
