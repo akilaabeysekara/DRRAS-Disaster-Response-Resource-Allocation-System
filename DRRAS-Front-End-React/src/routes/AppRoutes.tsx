@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom
 import { RequireAccess } from "../components/auth/RequireAccess";
 import Footer from "../components/layout_set/Footer";
 import Navbar from "../components/layout_set/Navbar";
+import ScrollToTop from "../components/layout_set/ScrollToTop";
 import AlertHost from "../components/ui/AlertHost";
 import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 import { AuthProvider } from "../context/AuthContext";
@@ -31,8 +32,8 @@ function AppShell() {
     <div className="flex min-h-dvh w-full flex-1 flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Navbar />
       <AlertHost />
-      <div className="flex w-full flex-1 flex-col">
-        <ErrorBoundary fallback={<main className="flex flex-1 items-center px-4 py-16 sm:px-6"><div className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">This page could not be displayed</h1><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Reload the page. If the problem continues, the DRRAS API may be unavailable.</p></div></main>}>
+      <div className="flex w-full min-w-0 flex-1 flex-col">
+        <ErrorBoundary fallback={<main className="flex min-h-[calc(100dvh-4rem)] flex-1 items-center px-3 py-16"><div className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"><h1 className="text-2xl font-semibold text-slate-900 dark:text-white">This page could not be displayed</h1><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Reload the page. If the problem continues, the DRRAS API may be unavailable.</p></div></main>}>
           <Outlet />
         </ErrorBoundary>
       </div>
@@ -45,6 +46,7 @@ function AppRoutes() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ScrollToTop />
         <Routes>
           <Route element={<AppShell />}>
           <Route element={<DashboardLayout />}>

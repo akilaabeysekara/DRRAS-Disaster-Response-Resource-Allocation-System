@@ -1,12 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ActionRow, actionSlotClass, buttonClass, EnumSelect, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { buttonClass, EnumSelect, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, TableActionButton, TableActions } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import {
   label,
   membershipReason,
   membershipRole,
   nextRescueStatus,
-  nextShelterStatus,
   requestPersonRole,
   residencyClass,
   residencyContext,
@@ -268,20 +267,20 @@ export default function StaffTools({
     });
   }
 
-  async function advanceMission(status: string) {
+  async function advanceMission(row: Mission, status: string) {
     await feedback.run(async () => {
-      const current = await api<Mission>(`/api/v1/rescue-missions/${missionId}`);
-      await api(`/api/v1/rescue-missions/${missionId}`, {
+      await api(`/api/v1/rescue-missions/${row.id}`, {
         method: "PUT",
         body: JSON.stringify({
           status,
-          notes: current.notes,
-          rescueTeamId: current.rescueTeamId,
-          victimRequestId: current.victimRequestId,
+          notes: row.notes,
+          rescueTeamId: row.rescueTeamId,
+          victimRequestId: row.victimRequestId,
         }),
       });
       onRefresh();
       setMissions(await api<Mission[]>("/api/v1/rescue-missions"));
+      setMissionId(row.id);
       return `Mission is now ${label(status)}.`;
     });
   }
@@ -295,18 +294,14 @@ export default function StaffTools({
     });
   }
 
-  async function changeShelter(status: string) {
+  async function checkOut(id = residentId) {
+    if (!id) {
+      return;
+    }
+    setResidentId(id);
     await feedback.run(async () => {
-      await api(`/api/v1/shelters/${shelterId}/status`, { method: "POST", body: JSON.stringify({ status }) });
-      onRefresh();
-      return `Shelter is now ${label(status)}.`;
-    });
-  }
-
-  async function checkOut() {
-    await feedback.run(async () => {
-      await api(`/api/v1/shelter-residents/${residentId}/check-out`, { method: "POST" });
-      setStayEvents(await api<StayEvent[]>(`/api/v1/shelter-residents/${residentId}/events`));
+      await api(`/api/v1/shelter-residents/${id}/check-out`, { method: "POST" });
+      setStayEvents(await api<StayEvent[]>(`/api/v1/shelter-residents/${id}/events`));
       return "Stay checked out. Occupancy is updated by the server.";
     });
   }
@@ -327,7 +322,7 @@ export default function StaffTools({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Feedback message={feedback.message} error={feedback.error} />
       {tab === "people" && (
         <Panel title="Identity, residency, and households">
@@ -398,13 +393,25 @@ export default function StaffTools({
             <EnumSelect value={closeReason} values={membershipReason} onChange={setCloseReason} />
           </Field>
           {members && (
-            <div className="space-y-2">
-              {members.map((row) => (
-                <ActionRow key={row.id} label={label(row.role)} detail={row.leftAt ? `${row.personId} · closed ${label(row.reason)}` : row.personId}>
-                  {!row.leftAt && <button type="button" className={quietButtonClass} onClick={() => closeMember(row.id)}>Close membership</button>}
-                </ActionRow>
-              ))}
-            </div>
+            <RecordList
+              rows={members.map((row) => ({
+                id: row.id,
+                title: label(row.role),
+                detail: row.personId,
+                columns: [
+                  { label: "Role", value: label(row.role) },
+                  { label: "Person", value: row.personId },
+                  { label: "Status", value: row.leftAt ? "Closed" : "Active" },
+                  { label: "Reason", value: label(row.reason) },
+                  { label: "Left", value: when(row.leftAt) },
+                ],
+                actions: !row.leftAt ? (
+                  <TableActions>
+                    <TableActionButton action="Close membership" onClick={() => closeMember(row.id)} />
+                  </TableActions>
+                ) : undefined,
+              }))}
+            />
           )}
           <form onSubmit={verifyHousehold} className="grid gap-3 md:grid-cols-3">
             <Field label="Composition status">
@@ -430,23 +437,37 @@ export default function StaffTools({
             </Field>
             <button className={buttonClass} type="submit">Available teams</button>
           </form>
-          {teams && <RecordList rows={teams.map((team) => ({ id: team.id, title: team.teamName, detail: team.id }))} />}
+          {teams && <RecordList rows={teams.map((team) => ({ id: team.id, title: team.teamName, detail: team.id, columns: [{ label: "Team", value: team.teamName }, { label: "Id", value: team.id }] }))} />}
           {teams && teams.length === 0 && <p className="text-sm text-slate-500">No team is available for that request.</p>}
           <button type="button" className={quietButtonClass} onClick={loadMissions}>Load missions</button>
           {missions && (
-            <Field label="Mission">
-              <select className={inputClass} value={missionId} onChange={(event) => setMissionId(event.target.value)}>
-                <option value="">Select</option>
-                {urgentFirst(missions).map((mission) => <option key={mission.id} value={mission.id}>{label(mission.status)} · {mission.id.slice(0, 8)}</option>)}
-              </select>
-            </Field>
-          )}
-          {missionId && (
-            <div className="flex flex-wrap items-center gap-2">
-              {(nextRescueStatus[missions?.find((mission) => mission.id === missionId)?.status ?? ""] ?? []).map((status) => (
-                <button key={status} type="button" className={`${buttonClass} ${actionSlotClass}`} onClick={() => advanceMission(status)}>{label(status)}</button>
-              ))}
-            </div>
+            <RecordList
+              selectedId={missionId}
+              onSelect={setMissionId}
+              rows={missions.map((row) => {
+                const next = nextRescueStatus[row.status] ?? [];
+                return {
+                  id: row.id,
+                  title: label(row.status),
+                  detail: row.id,
+                  columns: [
+                    { label: "Status", value: label(row.status) },
+                    { label: "Team", value: row.rescueTeamId },
+                    { label: "Request", value: row.victimRequestId },
+                    { label: "Notes", value: row.notes || "-" },
+                    { label: "Id", value: row.id },
+                  ],
+                  actions: (
+                    <TableActions>
+                      {next.map((status) => (
+                        <TableActionButton key={status} action={status} onClick={() => advanceMission(row, status)} />
+                      ))}
+                      {next.length === 0 && <span className="text-xs text-slate-400">-</span>}
+                    </TableActions>
+                  ),
+                };
+              })}
+            />
           )}
           {missionNotes && <RecordList rows={missionNotes.map((row) => ({ id: row.id, title: row.message, detail: when(row.createdAt), columns: [{ label: "Update", value: row.message }, { label: "When", value: when(row.createdAt) }] }))} />}
           {missionNotes && missionNotes.length === 0 && <p className="text-sm text-slate-500">This mission has no field updates yet.</p>}
@@ -457,16 +478,32 @@ export default function StaffTools({
         <Panel title="Occupancy">
           <IdSelect label="Shelter" value={shelterId} onChange={setShelterId} required={false} options={shelters.map((shelter) => ({ id: shelter.id, label: `${shelter.name} · ${label(shelter.status)}` }))} />
           {shelterId && (
-            <div className="flex flex-wrap items-center gap-2">
-              {(nextShelterStatus[shelters.find((shelter) => shelter.id === shelterId)?.status ?? ""] ?? []).map((status) => (
-                <button key={status} type="button" className={`${buttonClass} ${actionSlotClass}`} onClick={() => changeShelter(status)}>{label(status)}</button>
-              ))}
-              <button type="button" className={`${quietButtonClass} ${actionSlotClass}`} onClick={loadResidents}>Active stays</button>
-            </div>
+            <button type="button" className={quietButtonClass} onClick={loadResidents}>Active stays</button>
           )}
-          {residents && <RecordList selectedId={residentId} onSelect={setResidentId} rows={residents.map((stay) => ({ id: stay.id, title: stay.name || "Stay", detail: `${stay.peopleCount} people`, columns: [{ label: "Name", value: stay.name || "-" }, { label: "People", value: String(stay.peopleCount) }, { label: "Status", value: label(stay.status || "CHECKED_IN") }] }))} />}
+          {residents && (
+            <RecordList
+              selectedId={residentId}
+              onSelect={setResidentId}
+              rows={residents.map((stay) => ({
+                id: stay.id,
+                title: stay.name || "Stay",
+                detail: `${stay.peopleCount} people`,
+                columns: [
+                  { label: "Name", value: stay.name || "-" },
+                  { label: "People", value: String(stay.peopleCount) },
+                  { label: "Status", value: label(stay.status || "CHECKED_IN") },
+                  { label: "Shelter", value: stay.shelterId },
+                  { label: "Id", value: stay.id },
+                ],
+                actions: (
+                  <TableActions>
+                    <TableActionButton action="Check out" onClick={() => checkOut(stay.id)} />
+                  </TableActions>
+                ),
+              }))}
+            />
+          )}
           {residents && residents.length === 0 && <p className="text-sm text-slate-500">No active stays match this shelter.</p>}
-          <button type="button" className={quietButtonClass} disabled={!residentId} onClick={checkOut}>Check out</button>
           <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
             <IdSelect label="Transfer to" value={transferShelterId} onChange={setTransferShelterId} required={false} options={shelters.map((shelter) => ({ id: shelter.id, label: shelter.name }))} />
             <button type="button" className={buttonClass} disabled={!residentId || !transferShelterId} onClick={transferStay}>Transfer</button>

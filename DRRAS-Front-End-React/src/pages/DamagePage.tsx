@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { rowsOf } from "../lib/records";
@@ -57,8 +58,7 @@ export default function DamagePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Feedback message={feedback.message} error={feedback.error} />
+    <PageLayout>
       {staff && (
         <SectionTabs
           label="Damage sections"
@@ -70,6 +70,7 @@ export default function DamagePage() {
           ]}
         />
       )}
+      <Feedback message={feedback.message} error={feedback.error} />
       {visible === "reports" && (
       <Panel title="Damage reports">
         <p className="text-sm text-slate-500">
@@ -104,6 +105,8 @@ export default function DamagePage() {
                 { label: "Description", value: row.description ?? "" },
                 { label: "Facilities", value: row.affectedFacilities ?? "" },
                 { label: "Cost", value: row.estimatedCost != null ? String(row.estimatedCost) : "" },
+                { label: "Disaster", value: row.disasterEventId },
+                { label: "Id", value: row.id },
               ],
             }))}
           />
@@ -133,6 +136,6 @@ export default function DamagePage() {
           </form>
         </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

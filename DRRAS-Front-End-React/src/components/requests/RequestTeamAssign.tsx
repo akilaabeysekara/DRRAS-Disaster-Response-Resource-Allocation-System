@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { actionSlotClass, AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, Panel, RecordList, TableActionButton, TableActions } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { label } from "../../lib/catalog";
 import { rowsOf } from "../../lib/records";
@@ -77,18 +77,15 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
     });
   }
 
-  async function advance(next: string) {
-    if (!mission) {
-      return;
-    }
+  async function advanceMission(row: Mission, next: string) {
     await feedback.run(async () => {
-      await api(`/api/v1/rescue-missions/${mission.id}`, {
+      await api(`/api/v1/rescue-missions/${row.id}`, {
         method: "PUT",
         body: JSON.stringify({
           status: next,
-          notes: mission.notes ?? "",
-          rescueTeamId: mission.rescueTeamId,
-          victimRequestId: mission.victimRequestId,
+          notes: row.notes ?? "",
+          rescueTeamId: row.rescueTeamId,
+          victimRequestId: row.victimRequestId,
         }),
       });
       missions.reload();
@@ -110,21 +107,35 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
         <RecordList
           selectedId={requestId}
           onSelect={(id) => { setRequestId(id); setTeamId(""); }}
-          rows={requests.map((row) => ({
-            id: row.id,
-            title: row.contactName || row.emergencyType,
-            detail: row.status,
-            columns: [
-              { label: "Name", value: row.contactName || "-" },
-              { label: "Phone", value: row.contactNumber || "-" },
-              { label: "Assistance", value: label(row.assistanceType) },
-              { label: "People", value: String(row.numberOfPeople) },
-              { label: "Condition", value: label(row.condition) },
-              { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
-              { label: "Status", value: label(row.status) },
-              { label: "District", value: row.district || "-" },
-            ],
-          }))}
+          rows={requests.map((row) => {
+            const rowMission = rowsOf(missions.data).find((item) => item.victimRequestId === row.id && activeMission(item.status));
+            return {
+              id: row.id,
+              title: row.contactName || row.emergencyType,
+              detail: row.status,
+              columns: [
+                { label: "Name", value: row.contactName || "-" },
+                { label: "Phone", value: row.contactNumber || "-" },
+                { label: "Emergency", value: label(row.emergencyType) },
+                { label: "Assistance", value: label(row.assistanceType) },
+                { label: "People", value: String(row.numberOfPeople) },
+                { label: "Condition", value: label(row.condition) },
+                { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
+                { label: "Status", value: label(row.status) },
+                { label: "District", value: row.district || "-" },
+                { label: "Province", value: row.province || "-" },
+                { label: "Description", value: row.description || "-" },
+                { label: "Id", value: row.id },
+              ],
+              actions: rowMission ? (
+                <TableActions>
+                  {rowMission.status === "PENDING" && <TableActionButton action="Start task" disabled={feedback.pending} onClick={() => { setRequestId(row.id); void advanceMission(rowMission, "IN_PROGRESS"); }} />}
+                  {rowMission.status === "IN_PROGRESS" && <TableActionButton action="Complete task" disabled={feedback.pending} onClick={() => { setRequestId(row.id); void advanceMission(rowMission, "COMPLETED"); }} />}
+                  <TableActionButton action="Release team" disabled={feedback.pending} onClick={() => { setRequestId(row.id); void advanceMission(rowMission, "FAILED"); }} />
+                </TableActions>
+              ) : undefined,
+            };
+          })}
         />
       </AsyncNotice>
       {request && (
@@ -158,12 +169,7 @@ export default function RequestTeamAssign({ requests, onChanged }: { requests: R
               { label: "Mission", value: mission.status },
             ]}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            {mission.status === "PENDING" && <button type="button" className={`${buttonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("IN_PROGRESS")}>Start task</button>}
-            {mission.status === "IN_PROGRESS" && <button type="button" className={`${buttonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("COMPLETED")}>Complete task</button>}
-            <button type="button" className={`${quietButtonClass} ${actionSlotClass}`} disabled={feedback.pending} onClick={() => advance("FAILED")}>Release team</button>
-          </div>
-          <p className="text-sm text-slate-500">This request already has a response team. Another team cannot be assigned until this mission is completed or failed.</p>
+          <p className="text-sm text-slate-500">This request already has a response team. Use the Action column to start, complete, or release the mission. Another team cannot be assigned until this mission is completed or failed.</p>
         </div>
       )}
       {request && !mission && openRequest(request.status) && (

@@ -1,17 +1,20 @@
-import { useEffect, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { PageLayout } from "../../layouts/PageLayout";
 import { dmcLines, emergencyContacts, fireContact } from "../../lib/emergencyContacts";
 
 function Page({ title, lede, children }: { title: string; lede: string; children: ReactNode }) {
   return (
-    <article className="mx-auto w-full max-w-3xl">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">DRRAS</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h1>
-        <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">{lede}</p>
-      </header>
-      <div className="mt-6 space-y-8 rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 sm:p-8">{children}</div>
-    </article>
+    <PageLayout>
+      <article className="mx-auto w-full max-w-3xl">
+        <header>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">DRRAS</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+          <p className="mt-3 text-base leading-7 text-slate-600 dark:text-slate-300">{lede}</p>
+        </header>
+        <div className="mt-6 space-y-8 rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 sm:p-8">{children}</div>
+      </article>
+    </PageLayout>
   );
 }
 
@@ -143,7 +146,7 @@ export function PrivacyPage() {
       </Section>
       <Section title="GPS and location">
         <p>
-          Device GPS is read only after the person presses “Use device GPS” on a request, or “Use my current location” on the weather card, and the browser allows it. Otherwise the person chooses a point on the map. A clicked point can be sent to the OpenStreetMap Nominatim service to suggest an address. Public shelter lists do not include latitude and longitude. The public map shows pins for disasters, zones, shelters, and weather, without names, phone numbers, or street addresses on those pins. Request locations stay on the staff map. Stock stays on the resources pages.
+          Device GPS is read when the dashboard weather card opens, or after the person presses “Use device GPS” on a request, and the browser allows it. Otherwise the person chooses a point on the map. A clicked point can be sent to the OpenStreetMap Nominatim service to suggest an address. Public shelter lists do not include latitude and longitude. The public map shows pins for disasters, zones, shelters, and weather, without names, phone numbers, or street addresses on those pins. Request locations stay on the staff map. Stock stays on the resources pages.
         </p>
       </Section>
       <Section title="How information is used">
@@ -252,18 +255,6 @@ export function TermsPage() {
 }
 
 export function HelpPage() {
-  const { hash } = useLocation();
-  useEffect(() => {
-    const id = hash.replace("#", "");
-    if (!id) {
-      return;
-    }
-    const frame = requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [hash]);
-
   return (
     <Page
       title="Help Center"
@@ -286,7 +277,7 @@ export function HelpPage() {
       </Section>
       <Section title="Share a GPS location" id="gps">
         <p>
-          On the request form, press “Use device GPS” and allow the browser prompt, or click the map. The weather card asks only after “Use my current location”. If the browser blocks location, allow Location for this site in the browser settings and turn on the phone’s location services. If Android says another app is drawing over the screen, close that floating app and press the button again. A refused or unavailable location leaves the form usable: choose the point on the map. A clicked point may be looked up through OpenStreetMap Nominatim for an address suggestion.
+          On the request form, press “Use device GPS” and allow the browser prompt, or click the map. The dashboard weather card asks for location when it opens, so it can show weather for the current place. If the browser blocks location, allow Location for this site in the browser settings and turn on the phone’s location services. If Android says another app is drawing over the screen, close that floating app and press the button again. A refused or unavailable location leaves the form usable: choose the point on the map. A clicked point may be looked up through OpenStreetMap Nominatim for an address suggestion.
         </p>
       </Section>
       <Section title="Find shelters" id="shelters">

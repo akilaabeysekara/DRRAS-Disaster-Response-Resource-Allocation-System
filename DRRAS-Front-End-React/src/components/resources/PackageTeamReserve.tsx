@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActionRow, AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { AsyncNotice, buttonClass, DetailCard, Feedback, Field, IdSelect, inputClass, Panel, RecordList, TableActionButton, TableActions } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { rowsOf } from "../../lib/records";
 import { useFeedback } from "../../lib/useFeedback";
@@ -169,20 +169,20 @@ export default function PackageTeamReserve() {
               { label: "Team", value: row.teamName || row.rescueTeamId },
               { label: "Organization", value: row.organization || "-" },
               { label: "Phone", value: row.phone || "-" },
+              { label: "Type", value: row.teamType || "-" },
               { label: "Package", value: row.packageName || row.aidPackageId },
               { label: "Count", value: String(row.packageCount) },
               { label: "Status", value: row.status },
+              { label: "Id", value: row.id },
             ],
+            actions: row.status === "ASSIGNED" ? (
+              <TableActions>
+                <TableActionButton action="Complete" disabled={feedback.pending} onClick={() => closeAssignment(row, "COMPLETED")} />
+                <TableActionButton action="Cancel" disabled={feedback.pending} onClick={() => closeAssignment(row, "CANCELLED")} />
+              </TableActions>
+            ) : undefined,
           }))}
         />
-        <div className="space-y-2">
-          {rowsOf(assignments.data).filter((row) => row.status === "ASSIGNED").map((row) => (
-            <ActionRow key={row.id} label={row.teamName || "Team"} detail={row.packageName || row.status}>
-              <button type="button" className={buttonClass} disabled={feedback.pending} aria-label={`Complete ${row.teamName || "team"}`} onClick={() => closeAssignment(row, "COMPLETED")}>Complete</button>
-              <button type="button" className={quietButtonClass} disabled={feedback.pending} aria-label={`Cancel ${row.teamName || "team"}`} onClick={() => closeAssignment(row, "CANCELLED")}>Cancel</button>
-            </ActionRow>
-          ))}
-        </div>
       </AsyncNotice>
     </Panel>
   );

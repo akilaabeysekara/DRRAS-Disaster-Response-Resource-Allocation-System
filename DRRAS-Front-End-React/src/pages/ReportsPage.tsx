@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
 import { rowsOf } from "../lib/records";
@@ -72,7 +73,7 @@ export default function ReportsPage() {
     : [];
 
   return (
-    <div className="space-y-6">
+    <PageLayout>
       <SectionTabs
         label="Report sections"
         value={tab}
@@ -119,6 +120,10 @@ export default function ReportsPage() {
               id: `delivered-${index}`,
               title: row.resourceName || "Resource",
               detail: String(row.quantity),
+              columns: [
+                { label: "Resource", value: row.resourceName || "Resource" },
+                { label: "Quantity", value: String(row.quantity) },
+              ],
             }))} />
             {(report.delivered ?? []).length === 0 && <p className="text-sm text-slate-500">No delivered quantities are recorded.</p>}
           </Field>
@@ -130,6 +135,10 @@ export default function ReportsPage() {
                   id: `written-${index}`,
                   title: row.resourceName || "Resource",
                   detail: String(row.quantity),
+                  columns: [
+                    { label: "Resource", value: row.resourceName || "Resource" },
+                    { label: "Quantity", value: String(row.quantity) },
+                  ],
                 }))} />
               )}
           </Field>
@@ -138,6 +147,6 @@ export default function ReportsPage() {
           )}
         </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

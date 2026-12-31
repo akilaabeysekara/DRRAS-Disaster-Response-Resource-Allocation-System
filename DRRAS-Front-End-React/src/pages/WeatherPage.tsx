@@ -1,11 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { when } from "../lib/catalog";
 import { districts, provinces } from "../lib/districts";
 import { isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useFeedback } from "../lib/useFeedback";
+import { useQuery } from "../lib/useQuery";
 
 type CityWeather = {
   city: string;
@@ -16,6 +20,18 @@ type CityWeather = {
   windSpeed: number;
   humidity: number;
   recordedAt: string;
+};
+
+type WeatherObservation = {
+  id: string;
+  temperature: number;
+  rainfall: number;
+  windSpeed: number;
+  humidity: number;
+  recordedAt: string;
+  address?: string;
+  district?: string;
+  province?: string;
 };
 
 const weatherTabs = ["observations", "record"] as const;
@@ -37,6 +53,9 @@ function compareCities(left: CityWeather, right: CityWeather): number {
 export default function WeatherPage() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
+  const [params] = useSearchParams();
+  const observationId = params.get("id") ?? "";
+  const observation = useQuery<WeatherObservation>(observationId ? `/api/v1/weather-data/${observationId}` : null);
   const [tab, setTab] = useSectionTab(weatherTabs, "observations");
   const visible = staff && tab === "record" ? "record" : "observations";
   const feedback = useFeedback();
@@ -125,8 +144,7 @@ export default function WeatherPage() {
   }, [citiesAttempt]);
 
   return (
-    <div className="space-y-6">
-      <Feedback message={feedback.message} error={feedback.error} />
+    <PageLayout>
       {staff && (
         <SectionTabs
           label="Weather sections"
@@ -137,6 +155,40 @@ export default function WeatherPage() {
             { id: "record", label: "Record" },
           ]}
         />
+      )}
+      <Feedback message={feedback.message} error={feedback.error} />
+      {visible === "observations" && observationId && (
+        <Panel title="Selected observation">
+          <AsyncNotice
+            loading={observation.loading}
+            error={observation.error}
+            empty={!observation.data}
+            emptyText="That weather observation is not recorded."
+            onRetry={observation.reload}
+          >
+            {observation.data && (
+              <RecordList
+                selectedId={observation.data.id}
+                rows={[{
+                  id: observation.data.id,
+                  title: observation.data.district || observation.data.address || "Weather observation",
+                  detail: observation.data.province || "",
+                  columns: [
+                    { label: "Address", value: observation.data.address || "-" },
+                    { label: "District", value: observation.data.district || "-" },
+                    { label: "Province", value: observation.data.province || "-" },
+                    { label: "Temperature", value: String(observation.data.temperature) },
+                    { label: "Rain", value: String(observation.data.rainfall) },
+                    { label: "Wind", value: String(observation.data.windSpeed) },
+                    { label: "Humidity", value: String(observation.data.humidity) },
+                    { label: "Recorded", value: when(observation.data.recordedAt) },
+                    { label: "Id", value: observation.data.id },
+                  ],
+                }]}
+              />
+            )}
+          </AsyncNotice>
+        </Panel>
       )}
       {visible === "observations" && (
       <Panel title="Weather observations">
@@ -158,10 +210,12 @@ export default function WeatherPage() {
               columns: [
                 { label: "Province", value: row.province },
                 { label: "District", value: row.district },
+                { label: "City", value: row.city },
                 { label: "Temperature", value: String(row.temperature) },
                 { label: "Rain", value: String(row.rainfall) },
                 { label: "Wind", value: String(row.windSpeed) },
                 { label: "Humidity", value: String(row.humidity) },
+                { label: "Recorded", value: row.recordedAt },
               ],
             }))}
           />
@@ -195,6 +249,6 @@ export default function WeatherPage() {
           </form>
         </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

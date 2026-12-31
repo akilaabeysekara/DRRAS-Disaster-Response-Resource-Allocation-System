@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import StockDesk from "../components/resources/StockDesk";
 import StockHolds from "../components/resources/StockHolds";
 import PackageTeamReserve from "../components/resources/PackageTeamReserve";
-import { ActionRow, AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, successTextClass, TableActionButton, TableActions } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
@@ -21,6 +23,8 @@ export default function Resources() {
   const { session } = useAuth();
   const staff = isStaff(session?.role);
   const [tab, setTab] = useSectionTab(resourceTabs, "catalogue");
+  const [params] = useSearchParams();
+  const focusedInventoryId = params.get("id") ?? "";
   const resources = useQuery<Resource[]>(staff ? "/api/v1/resources" : null);
   const inventory = useQuery<Inventory[]>(staff ? "/api/v1/inventory" : null);
   const [message, setMessage] = useState("");
@@ -103,14 +107,7 @@ export default function Resources() {
   }
 
   return (
-    <div className="space-y-6">
-      {(!staff || error || message) && (
-        <Panel title="Resources and inventory">
-          {!staff && <p className="text-sm text-slate-500">Inventory locations and quantities are visible to officers and administrators. The map shows the same locations.</p>}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {message && <p className="text-sm text-emerald-700">{message}</p>}
-        </Panel>
-      )}
+    <PageLayout>
       {staff && (
         <>
           <SectionTabs
@@ -125,6 +122,12 @@ export default function Resources() {
               { id: "movements", label: "Movements" },
             ]}
           />
+          {(error || message) && (
+            <Panel title="Resources and inventory">
+              {error && <p className="text-sm text-red-600">{error}</p>}
+              {message && <p className={successTextClass}>{message}</p>}
+            </Panel>
+          )}
           {tab === "catalogue" && (
           <Panel title="Catalogue">
             <form onSubmit={createResource} className="grid gap-3 md:grid-cols-4">
@@ -186,35 +189,35 @@ export default function Resources() {
             </form>
             <AsyncNotice loading={inventory.loading} error={inventory.error} empty={(inventory.data ?? []).length === 0} emptyText="No inventory rows are recorded.">
               <RecordList
+                selectedId={focusedInventoryId}
                 onSelect={(id) => {
                   const row = (inventory.data ?? []).find((item) => item.id === id);
                   if (row) {
                     setStockForm((current) => ({ ...current, resourceId: row.resourceId, quantity: String(row.quantityAvailable) }));
                   }
                 }}
-                rows={(inventory.data ?? []).map((row) => ({
-                  id: row.id,
-                  title: `${row.quantityFree ?? row.quantityAvailable} free`,
-                  detail: row.resourceId,
-                  columns: [
-                    { label: "Free", value: String(row.quantityFree ?? row.quantityAvailable) },
-                    { label: "Available", value: String(row.quantityAvailable) },
-                    { label: "Reserved", value: String(row.quantityReserved ?? 0) },
-                    { label: "Resource", value: row.resourceId },
-                    { label: "Id", value: row.id },
-                  ],
-                }))}
-              />
-              <div className="space-y-2">
-                {(inventory.data ?? []).map((row) => {
-                  const resourceName = (resources.data ?? []).find((item) => item.id === row.resourceId)?.name ?? row.id.slice(0, 8);
-                  return (
-                    <ActionRow key={row.id} label={resourceName} detail={`${row.quantityFree ?? row.quantityAvailable} free`}>
-                      <button type="button" className={buttonClass} aria-label={`Receive into ${row.id.slice(0, 8)}`} onClick={() => receive(row.id)}>Receive</button>
-                    </ActionRow>
-                  );
+                rows={(inventory.data ?? []).map((row) => {
+                  const resourceName = (resources.data ?? []).find((item) => item.id === row.resourceId)?.name ?? row.resourceId;
+                  return {
+                    id: row.id,
+                    title: `${row.quantityFree ?? row.quantityAvailable} free`,
+                    detail: row.resourceId,
+                    columns: [
+                      { label: "Resource", value: resourceName },
+                      { label: "Free", value: String(row.quantityFree ?? row.quantityAvailable) },
+                      { label: "Available", value: String(row.quantityAvailable) },
+                      { label: "Reserved", value: String(row.quantityReserved ?? 0) },
+                      { label: "Resource id", value: row.resourceId },
+                      { label: "Id", value: row.id },
+                    ],
+                    actions: (
+                      <TableActions>
+                        <TableActionButton action="Receive" onClick={() => receive(row.id)} />
+                      </TableActions>
+                    ),
+                  };
                 })}
-              </div>
+              />
             </AsyncNotice>
           </Panel>
           )}
@@ -227,6 +230,11 @@ export default function Resources() {
           </div>
         </>
       )}
-    </div>
+      {!staff && (
+        <Panel title="Resources and inventory">
+          <p className="text-sm text-slate-500">Inventory locations and quantities are visible to officers and administrators. The map shows the same locations.</p>
+        </Panel>
+      )}
+    </PageLayout>
   );
 }

@@ -21,17 +21,11 @@ type Weather = {
 
 function WeatherCard() {
   const stored = useQuery<Weather[]>("/api/v1/weather-data");
-  const [locating, setLocating] = useState(false);
+  const [locating, setLocating] = useState(true);
   const [live, setLive] = useState<Weather | null>(null);
   const [liveError, setLiveError] = useState("");
   const [locationNote, setLocationNote] = useState("");
   const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
 
   async function useCurrentLocation() {
     setLocating(true);
@@ -67,20 +61,27 @@ function WeatherCard() {
     }
   }
 
+  useEffect(() => {
+    mounted.current = true;
+    void useCurrentLocation();
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const fallback = [...rowsOf(stored.data)].sort((left, right) => right.recordedAt.localeCompare(left.recordedAt))[0];
-  const latest = live ?? fallback;
+  const latest = live ?? (locating ? undefined : fallback);
   const loading = !latest && (locating || stored.loading);
   const error = latest ? "" : liveError || stored.error;
   const place = latest ? placeLabel(latest) : "";
-  const locationKnown = Boolean(live) || Boolean(place);
-  const showLocationButton = !stored.loading && !locationKnown;
+  const showLocationButton = !live && !locating;
 
   return (
     <DashboardCard title="WEATHER DATA" icon={<CloudSun size={17} strokeWidth={2} />}>
       {showLocationButton && (
         <div className="mb-3 space-y-2">
           <button type="button" className={locationButtonClass} disabled={locating} onClick={useCurrentLocation}>
-            {locating ? "Finding location…" : "Use my current location"}
+            Use my current location
           </button>
           {locationNote && <p className="text-xs text-slate-500">{locationNote}</p>}
         </div>

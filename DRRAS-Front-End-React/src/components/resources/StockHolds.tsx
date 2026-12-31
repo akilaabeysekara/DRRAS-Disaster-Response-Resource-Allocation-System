@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ActionRow, buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList } from "../ui/FormBits";
+import { buttonClass, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, TableActionButton, TableActions } from "../ui/FormBits";
 import { api } from "../../lib/api";
 import { label } from "../../lib/catalog";
 import { districts } from "../../lib/districts";
@@ -132,14 +132,28 @@ export default function StockHolds({
       </form>
       {requests.error && <p className="text-sm text-red-600">{requests.error}</p>}
       {hold && (
-        <ActionRow label={`${hold.quantity} held`} detail={label(hold.status)}>
-          {hold.status === "ACTIVE" && (
-            <>
-              <button type="button" className={buttonClass} disabled={feedback.pending} onClick={allocate}>Allocate</button>
-              <button type="button" className={quietButtonClass} disabled={feedback.pending} onClick={cancel}>Cancel hold</button>
-            </>
-          )}
-        </ActionRow>
+        <RecordList
+          rows={[{
+            id: hold.id,
+            title: `${hold.quantity} held`,
+            detail: label(hold.status),
+            columns: [
+              { label: "Quantity", value: String(hold.quantity) },
+              { label: "Status", value: label(hold.status) },
+              { label: "Stock", value: hold.inventoryId },
+              { label: "Request", value: hold.victimRequestId },
+              { label: "Available", value: hold.quantityAvailable != null ? String(hold.quantityAvailable) : "-" },
+              { label: "Reserved", value: hold.quantityReserved != null ? String(hold.quantityReserved) : "-" },
+              { label: "Id", value: hold.id },
+            ],
+            actions: hold.status === "ACTIVE" ? (
+              <TableActions>
+                <TableActionButton action="Allocate" disabled={feedback.pending} onClick={allocate} />
+                <TableActionButton action="Cancel hold" disabled={feedback.pending} onClick={cancel} />
+              </TableActions>
+            ) : undefined,
+          }]}
+        />
       )}
       <form onSubmit={findNearby} className="grid gap-3 md:grid-cols-[16rem_auto] md:items-end">
         <Field label="District">

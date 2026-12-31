@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { buttonClass, Panel, quietButtonClass } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 
@@ -85,7 +86,7 @@ export default function DonationPaymentResult() {
         : "Payment status unavailable";
 
   return (
-    <div className="space-y-6">
+    <PageLayout className="gap-6">
       <Panel title={title}>
         <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
           This page shows the payment status stored by DRRAS.
@@ -129,6 +130,6 @@ export default function DonationPaymentResult() {
         )}
         <Link className={quietButtonClass} to="/donations">Back to donations</Link>
       </Panel>
-    </div>
+    </PageLayout>
   );
 }

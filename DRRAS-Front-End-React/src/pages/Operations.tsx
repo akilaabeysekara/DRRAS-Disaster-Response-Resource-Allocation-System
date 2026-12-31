@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import StaffTools from "../components/operations/StaffTools";
 import ZoneBoard from "../components/operations/ZoneBoard";
-import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, successTextClass, TableActionButton, TableActions } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
-import { disasterSeverity, householdType, label, teamType, vulnerabilityLevel, when } from "../lib/catalog";
+import { disasterSeverity, householdType, label, nextDisasterStatus, nextRescueStatus, nextShelterStatus, teamType, vulnerabilityLevel, when } from "../lib/catalog";
 import { isStaff } from "../lib/roles";
 import { districts, provinces } from "../lib/districts";
 import { useQuery } from "../lib/useQuery";
@@ -58,8 +59,13 @@ export default function Operations() {
   const [linkedPeople, setLinkedPeople] = useState<Person[]>([]);
   const [stay, setStay] = useState({ shelterId: "", victimRequestId: "", name: "", peopleCount: "1" });
   const [shelterHistoryId, setShelterHistoryId] = useState("");
+  const focusedId = params.get("id") ?? "";
+  const focusedZoneId = params.get("zone") ?? "";
+  const selectedDisasterId = editingDisasterId || (visibleTab === "disasters" ? focusedId : "");
+  const selectedShelterId = editingShelterId || (visibleTab === "shelters" ? focusedId : "");
+  const visibleShelterHistoryId = shelterHistoryId || (visibleTab === "shelters" ? focusedId : "");
   const shelterHistory = useQuery<{ id: string; eventType: string; message?: string; createdAt?: string }[]>(
-    shelterHistoryId ? `/api/v1/shelters/${shelterHistoryId}/events` : null,
+    visibleShelterHistoryId ? `/api/v1/shelters/${visibleShelterHistoryId}/events` : null,
   );
 
   useEffect(() => {
@@ -285,6 +291,50 @@ export default function Operations() {
     });
   }
 
+  async function advanceDisaster(row: Disaster, status: string) {
+    await run(async () => {
+      const current = await api<Disaster & { startTime: string; locationId: string; severity?: string }>(`/api/v1/disaster-events/${row.id}`);
+      await api(`/api/v1/disaster-events/${row.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          disasterType: current.disasterType,
+          description: current.description,
+          startTime: current.startTime,
+          severity: current.severity,
+          locationId: current.locationId,
+          status,
+        }),
+      });
+      setMessage(`${label(row.disasterType)} is now ${label(status)}.`);
+      disasters.reload();
+    });
+  }
+
+  async function advanceMission(row: Mission, status: string) {
+    await run(async () => {
+      await api(`/api/v1/rescue-missions/${row.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          status,
+          notes: row.notes ?? "",
+          rescueTeamId: row.rescueTeamId,
+          victimRequestId: row.victimRequestId,
+        }),
+      });
+      setMessage(`Mission is now ${label(status)}.`);
+      missions.reload();
+      teams.reload();
+    });
+  }
+
+  async function changeShelter(row: Shelter, status: string) {
+    await run(async () => {
+      await api(`/api/v1/shelters/${row.id}/status`, { method: "POST", body: JSON.stringify({ status }) });
+      setMessage(`Shelter is now ${label(status)}.`);
+      shelters.reload();
+    });
+  }
+
   async function addShelter(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -342,7 +392,7 @@ export default function Operations() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageLayout>
       <SectionTabs
         label="Situation sections"
         value={visibleTab}
@@ -357,32 +407,44 @@ export default function Operations() {
         }))}
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {message && <p className="text-sm text-emerald-700">{message}</p>}
+      {message && <p className={successTextClass}>{message}</p>}
 
       {visibleTab === "disasters" && (
         <>
         <Panel title="Disasters and affected areas">
           <AsyncNotice loading={disasters.loading} error={disasters.error} empty={(disasters.data ?? []).length === 0} emptyText="No disasters are registered.">
             <RecordList
-              selectedId={editingDisasterId}
+              selectedId={selectedDisasterId}
               onSelect={(id) => {
                 const row = (disasters.data ?? []).find((item) => item.id === id);
                 if (row) {
                   chooseDisaster(row);
                 }
               }}
-              rows={(disasters.data ?? []).map((row) => ({
-                id: row.id,
-                title: `${label(row.disasterType)} · ${label(row.status)}`,
-                detail: `${row.description} · ${row.id}`,
-                columns: [
-                  { label: "Name", value: label(row.disasterType) },
-                  { label: "Status", value: label(row.status) },
-                  { label: "Severity", value: label(row.severity) },
-                  { label: "Id", value: row.id },
-                  { label: "Description", value: row.description },
-                ],
-              }))}
+              rows={(disasters.data ?? []).map((row) => {
+                const next = nextDisasterStatus[row.status ?? ""] ?? [];
+                return {
+                  id: row.id,
+                  title: `${label(row.disasterType)} · ${label(row.status)}`,
+                  detail: `${row.description} · ${row.id}`,
+                  columns: [
+                    { label: "Name", value: label(row.disasterType) },
+                    { label: "Status", value: label(row.status) },
+                    { label: "Severity", value: label(row.severity) },
+                    { label: "Start", value: when(row.startTime) },
+                    { label: "Id", value: row.id },
+                    { label: "Description", value: row.description },
+                  ],
+                  actions: staff ? (
+                    <TableActions>
+                      {next.map((status) => (
+                        <TableActionButton key={status} action={status} onClick={() => advanceDisaster(row, status)} />
+                      ))}
+                      {next.length === 0 && <span className="text-xs text-slate-400">-</span>}
+                    </TableActions>
+                  ) : undefined,
+                };
+              })}
             />
           </AsyncNotice>
           {staff && (
@@ -454,7 +516,7 @@ export default function Operations() {
             </>
           )}
         </Panel>
-        <ZoneBoard staff={staff} disasters={disasters.data ?? []} onRefresh={disasters.reload} />
+        <ZoneBoard staff={staff} disasters={disasters.data ?? []} focusedId={focusedZoneId} onRefresh={disasters.reload} />
         </>
       )}
 
@@ -540,6 +602,9 @@ export default function Operations() {
                     columns: [
                       { label: "Name", value: row.teamName },
                       { label: "Type", value: label(row.teamType) },
+                      { label: "Organization", value: row.organization || "-" },
+                      { label: "Phone", value: row.phone || "-" },
+                      { label: "Capacity", value: row.capacity != null ? String(row.capacity) : "-" },
                       { label: "Status", value: row.available === false ? "Unavailable" : "Available" },
                       { label: "Id", value: row.id },
                     ],
@@ -562,16 +627,31 @@ export default function Operations() {
                       setMission({ rescueTeamId: row.rescueTeamId, victimRequestId: row.victimRequestId, notes: row.notes ?? "" });
                     }
                   }}
-                  rows={(missions.data ?? []).map((row) => ({
-                    id: row.id,
-                    title: label(row.status),
-                    detail: `Team ${row.rescueTeamId} · request ${row.victimRequestId}`,
-                    columns: [
-                      { label: "Status", value: label(row.status) },
-                      { label: "Team", value: row.rescueTeamId },
-                      { label: "Request", value: row.victimRequestId },
-                    ],
-                  }))}
+                  rows={(missions.data ?? []).map((row) => {
+                    const team = (teams.data ?? []).find((item) => item.id === row.rescueTeamId);
+                    const request = (requests.data ?? []).find((item) => item.id === row.victimRequestId);
+                    const next = nextRescueStatus[row.status] ?? [];
+                    return {
+                      id: row.id,
+                      title: label(row.status),
+                      detail: `Team ${row.rescueTeamId} · request ${row.victimRequestId}`,
+                      columns: [
+                        { label: "Status", value: label(row.status) },
+                        { label: "Team", value: team?.teamName || row.rescueTeamId },
+                        { label: "Request", value: request?.contactName || row.victimRequestId },
+                        { label: "Notes", value: row.notes || "-" },
+                        { label: "Id", value: row.id },
+                      ],
+                      actions: (
+                        <TableActions>
+                          {next.map((status) => (
+                            <TableActionButton key={status} action={status} onClick={() => advanceMission(row, status)} />
+                          ))}
+                          {next.length === 0 && <span className="text-xs text-slate-400">-</span>}
+                        </TableActions>
+                      ),
+                    };
+                  })}
                 />
               </AsyncNotice>
               <form onSubmit={addUpdate} className="grid gap-3 md:grid-cols-3">
@@ -589,26 +669,44 @@ export default function Operations() {
           <AvailableShelters />
           <AsyncNotice loading={shelters.loading} error={shelters.error} empty={(shelters.data ?? []).length === 0} emptyText="No shelters are registered.">
             <RecordList
-              selectedId={editingShelterId}
+              selectedId={selectedShelterId}
               onSelect={(id) => {
                 setShelterHistoryId(id);
+                setEditingShelterId(id);
                 const row = (shelters.data ?? []).find((item) => item.id === id);
                 if (row && staff) {
                   chooseShelter(row);
                 }
               }}
-              rows={(shelters.data ?? []).map((row) => ({
-                id: row.id,
-                title: `${row.name} · ${row.status ?? "status not set"}`,
-                detail: `Capacity ${row.capacity}`,
-                columns: [
-                  { label: "Name", value: row.name },
-                  { label: "Status", value: label(row.status) },
-                  { label: "Capacity", value: String(row.capacity) },
-                  { label: "Free", value: row.availableCapacity != null ? String(row.availableCapacity) : "-" },
-                  { label: "Id", value: row.id },
-                ],
-              }))}
+              rows={(shelters.data ?? []).map((row) => {
+                const next = nextShelterStatus[row.status ?? ""] ?? [];
+                return {
+                  id: row.id,
+                  title: `${row.name} · ${row.status ?? "status not set"}`,
+                  detail: `Capacity ${row.capacity}`,
+                  columns: [
+                    { label: "Name", value: row.name },
+                    { label: "Status", value: label(row.status) },
+                    { label: "Capacity", value: String(row.capacity) },
+                    { label: "Free", value: row.availableCapacity != null ? String(row.availableCapacity) : "-" },
+                    { label: "Contact", value: row.contactNumber || "-" },
+                    { label: "Facilities", value: row.facilities || "-" },
+                    { label: "Id", value: row.id },
+                  ],
+                  actions: staff ? (
+                    <TableActions>
+                      {next.map((status) => (
+                        <TableActionButton key={status} action={status} onClick={() => changeShelter(row, status)} />
+                      ))}
+                      <TableActionButton action="History" onClick={() => setShelterHistoryId(row.id)} />
+                    </TableActions>
+                  ) : (
+                    <TableActions>
+                      <TableActionButton action="History" onClick={() => setShelterHistoryId(row.id)} />
+                    </TableActions>
+                  ),
+                };
+              })}
             />
           </AsyncNotice>
           {staff && (
@@ -630,7 +728,7 @@ export default function Operations() {
               </form>
             </>
           )}
-          {shelterHistoryId && (
+          {visibleShelterHistoryId && (
             <>
               {shelterHistory.error && <p className="text-sm text-red-600">{shelterHistory.error}</p>}
               <RecordList rows={(shelterHistory.data ?? []).map((row) => ({
@@ -663,7 +761,7 @@ export default function Operations() {
           }}
         />
       )}
-    </div>
+    </PageLayout>
   );
 }
 
@@ -706,6 +804,15 @@ function AvailableShelters() {
             id: row.id,
             title: `${row.name} · ${row.status ?? "status not set"}`,
             detail: `${row.availableCapacity ?? "capacity not published"} free of ${row.capacity}`,
+            columns: [
+              { label: "Name", value: row.name },
+              { label: "Status", value: label(row.status) },
+              { label: "Capacity", value: String(row.capacity) },
+              { label: "Free", value: row.availableCapacity != null ? String(row.availableCapacity) : "-" },
+              { label: "Contact", value: row.contactNumber || "-" },
+              { label: "Facilities", value: row.facilities || "-" },
+              { label: "Id", value: row.id },
+            ],
           }))} />
         </div>
       )}

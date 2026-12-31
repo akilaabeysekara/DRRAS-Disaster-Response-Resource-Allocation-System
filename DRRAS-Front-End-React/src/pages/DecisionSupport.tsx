@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AsyncNotice, buttonClass, Field, IdSelect, inputClass, Panel, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
@@ -46,7 +47,21 @@ export default function DecisionSupport() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageLayout>
+      {staff && (
+        <SectionTabs
+          label="Decision sections"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: "risk", label: "Risk" },
+            { id: "priority", label: "Priority" },
+            { id: "shortages", label: "Shortages" },
+            { id: "allocation", label: "Allocation" },
+            { id: "assistant", label: "Assistant" },
+          ]}
+        />
+      )}
       <Panel title="Advisory decision support">
         <p className="text-sm text-slate-600 dark:text-slate-300">
           These results explain recorded DRRAS data. They do not register victims, reserve stock, change inventory, approve aid, or start a rescue. A signed-in officer confirms every operational step on the other screens.
@@ -73,18 +88,6 @@ export default function DecisionSupport() {
       </Panel>
       {staff && (
         <>
-          <SectionTabs
-            label="Decision sections"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { id: "risk", label: "Risk" },
-              { id: "priority", label: "Priority" },
-              { id: "shortages", label: "Shortages" },
-              { id: "allocation", label: "Allocation" },
-              { id: "assistant", label: "Assistant" },
-            ]}
-          />
           {tab === "risk" && (
           <Panel title="Disaster risk">
             <AsyncNotice loading={risks.loading} error={risks.error} empty={(risks.data ?? []).length === 0} emptyText="No zone risk assessments are available.">
@@ -96,6 +99,8 @@ export default function DecisionSupport() {
                   { label: "Zone", value: row.zoneName },
                   { label: "Risk", value: row.effectiveLevel },
                   { label: "Score", value: row.calculatedScore != null ? String(row.calculatedScore) : "-" },
+                  { label: "Weather", value: row.weatherNote || "-" },
+                  { label: "Zone id", value: row.zoneId },
                 ],
               }))} />
             </AsyncNotice>
@@ -116,6 +121,7 @@ export default function DecisionSupport() {
                     { label: "Condition", value: row.condition },
                     { label: "People", value: String(row.numberOfPeople) },
                     { label: "District", value: row.district || "-" },
+                    { label: "Score", value: row.severityScore != null ? String(row.severityScore) : "-" },
                     { label: "Id", value: row.victimRequestId },
                   ],
                 }))}
@@ -130,6 +136,13 @@ export default function DecisionSupport() {
                 id: `${row.resourceType}-${row.district ?? index}`,
                 title: `${row.resourceType} · ${row.district || "all districts"}`,
                 detail: `${row.freeQuantity} free · ${row.openRequestCount} open requests · ${row.comparison || "comparison recorded on the server"}`,
+                columns: [
+                  { label: "Resource", value: row.resourceType },
+                  { label: "District", value: row.district || "All districts" },
+                  { label: "Free", value: String(row.freeQuantity) },
+                  { label: "Open requests", value: String(row.openRequestCount) },
+                  { label: "Comparison", value: row.comparison || "Recorded on the server" },
+                ],
               }))} />
             </AsyncNotice>
           </Panel>
@@ -164,6 +177,13 @@ export default function DecisionSupport() {
                   id: `${row.kind}-${index}`,
                   title: `${row.kind} · ${row.label}`,
                   detail: `Distance ${row.distanceKm ?? "n/a"} km · suggested ${row.suggestedQuantity ?? "n/a"} · free beds ${row.freeBeds ?? "n/a"}`,
+                  columns: [
+                    { label: "Kind", value: row.kind },
+                    { label: "Name", value: row.label },
+                    { label: "Distance km", value: row.distanceKm != null ? String(row.distanceKm) : "-" },
+                    { label: "Suggested", value: row.suggestedQuantity != null ? String(row.suggestedQuantity) : "-" },
+                    { label: "Free beds", value: row.freeBeds != null ? String(row.freeBeds) : "-" },
+                  ],
                 }))} />
               </AsyncNotice>
             )}
@@ -200,6 +220,6 @@ export default function DecisionSupport() {
           )}
         </>
       )}
-    </div>
+    </PageLayout>
   );
 }

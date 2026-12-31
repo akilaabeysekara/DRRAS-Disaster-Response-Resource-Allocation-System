@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordList, SectionTabs, TableActionButton, TableActions, tableSelectClass } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { api } from "../lib/api";
+import { confirmDelete } from "../lib/confirm";
 import { PasswordInput } from "../components/ui/PasswordInput";
 import { PASSWORD_POLICY, passwordAccepted } from "../lib/passwordPolicy";
 import { rowsOf } from "../lib/records";
@@ -78,7 +80,7 @@ export default function UsersPage() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this account? This cannot be undone.")) {
+    if (!confirmDelete("account")) {
       return;
     }
     await feedback.run(async () => {
@@ -89,8 +91,7 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Feedback message={feedback.message} error={feedback.error} />
+    <PageLayout>
       <SectionTabs
         label="Account sections"
         value={tab}
@@ -100,6 +101,7 @@ export default function UsersPage() {
           { id: "create", label: "Create" },
         ]}
       />
+      <Feedback message={feedback.message} error={feedback.error} />
       {tab === "accounts" && (
       <Panel title="Accounts">
         <p className="text-sm text-slate-500">Only administrators can create officers, disable accounts, or delete users. Passwords are write-only.</p>
@@ -125,22 +127,19 @@ export default function UsersPage() {
                 { label: "Phone", value: user.phone },
                 { label: "Role", value: user.role },
                 { label: "Status", value: user.active === false ? "disabled" : "active" },
+                { label: "Id", value: user.id },
               ],
+              actions: (
+                <TableActions>
+                  <select className={tableSelectClass} value={user.role} aria-label={`Role for ${user.username}`} onChange={(event) => updateUser(user, { role: event.target.value as User["role"] })}>
+                    {roles.map((role) => <option key={role}>{role}</option>)}
+                  </select>
+                  <TableActionButton action={user.active === false ? "Enable" : "Disable"} onClick={() => updateUser(user, { active: user.active === false })} />
+                  <TableActionButton action="Delete" onClick={() => remove(user.id)} />
+                </TableActions>
+              ),
             }))}
           />
-          <div className="space-y-2">
-            {rows.map((user) => (
-              <ActionRow key={user.id} label={user.username} detail={user.email}>
-                <select className={inputClass} value={user.role} aria-label={`Role for ${user.username}`} onChange={(event) => updateUser(user, { role: event.target.value as User["role"] })}>
-                  {roles.map((role) => <option key={role}>{role}</option>)}
-                </select>
-                <button type="button" className={quietButtonClass} onClick={() => updateUser(user, { active: user.active === false })}>
-                  {user.active === false ? "Enable" : "Disable"}
-                </button>
-                <button type="button" className={dangerButtonClass} onClick={() => remove(user.id)}>Delete</button>
-              </ActionRow>
-            ))}
-          </div>
         </AsyncNotice>
       </Panel>
       )}
@@ -161,6 +160,6 @@ export default function UsersPage() {
         </form>
       </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

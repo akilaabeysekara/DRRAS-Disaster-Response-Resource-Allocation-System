@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Feedback, Field, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { AsyncNotice, buttonClass, Feedback, Field, inputClass, Panel, RecordList, SectionTabs, TableActionButton, TableActions, TableIconButton, textareaClass } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
+import { confirmDelete } from "../lib/confirm";
 import { rowsOf } from "../lib/records";
 import { urgentFirst } from "../lib/urgency";
 import { isAdmin, isStaff } from "../lib/roles";
@@ -66,7 +69,7 @@ export default function AlertsPage() {
   }
 
   async function remove(id: string) {
-    if (!window.confirm("Delete this alert? This cannot be undone.")) {
+    if (!confirmDelete("alert")) {
       return;
     }
     await feedback.run(async () => {
@@ -77,8 +80,7 @@ export default function AlertsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Feedback message={feedback.message} error={feedback.error} />
+    <PageLayout>
       {staff && (
         <SectionTabs
           label="Alert sections"
@@ -90,6 +92,7 @@ export default function AlertsPage() {
           ]}
         />
       )}
+      <Feedback message={feedback.message} error={feedback.error} />
       {visible === "alerts" && (
       <Panel title="Alerts">
         <p className="text-sm text-slate-500">Active warnings are public. Publishing and withdrawing them is an officer action. Deletion is limited to administrators.</p>
@@ -114,27 +117,23 @@ export default function AlertsPage() {
                 { label: "Severity", value: row.severity },
                 { label: "Active", value: row.active ? "Yes" : "No" },
                 { label: "Message", value: row.message },
+                { label: "Disaster", value: row.disasterEventId },
+                { label: "Id", value: row.id },
               ],
+              actions: staff ? (
+                <TableActions>
+                  <TableActionButton action={row.active ? "Withdraw" : "Republish"} onClick={() => setActive(row, !row.active)} />
+                  {admin && <TableActionButton action="Delete" onClick={() => remove(row.id)} />}
+                </TableActions>
+              ) : undefined,
             }))}
           />
-          {staff && (
-            <div className="space-y-2">
-              {rows.map((row) => (
-                <ActionRow key={row.id} label={row.title} detail={row.severity}>
-                  <button type="button" className={quietButtonClass} onClick={() => setActive(row, !row.active)}>
-                    {row.active ? "Withdraw" : "Republish"}
-                  </button>
-                  {admin && <button type="button" className={dangerButtonClass} onClick={() => remove(row.id)}>Delete</button>}
-                </ActionRow>
-              ))}
-            </div>
-          )}
         </AsyncNotice>
         {allRows.length > pageSize && (
           <div className="flex items-center gap-2 text-sm">
-            <button type="button" className={quietButtonClass} disabled={currentPage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Previous</button>
+            <TableIconButton label="Previous page" icon={ChevronLeft} disabled={currentPage === 0} onClick={() => setPage((value) => Math.max(0, value - 1))} />
             <span>Page {currentPage + 1} of {pageCount} · {allRows.length} alerts</span>
-            <button type="button" className={quietButtonClass} disabled={currentPage >= pageCount - 1} onClick={() => setPage((value) => value + 1)}>Next</button>
+            <TableIconButton label="Next page" icon={ChevronRight} disabled={currentPage >= pageCount - 1} onClick={() => setPage((value) => value + 1)} />
           </div>
         )}
       </Panel>
@@ -161,6 +160,6 @@ export default function AlertsPage() {
           </form>
         </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

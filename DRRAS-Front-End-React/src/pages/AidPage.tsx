@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import HandoverDesk, { type HeldStock } from "../components/aid/HandoverDesk";
 import { AsyncNotice, buttonClass, DetailCard, EnumSelect, Feedback, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { api } from "../lib/api";
 import { aidPackageType, label } from "../lib/catalog";
 import { rowsOf } from "../lib/records";
@@ -80,8 +81,7 @@ export default function AidPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <Feedback message={feedback.message} error={feedback.error} />
+    <PageLayout>
       <SectionTabs
         label="Aid sections"
         value={tab}
@@ -93,6 +93,7 @@ export default function AidPage() {
           { id: "accountability", label: "Accountability" },
         ]}
       />
+      <Feedback message={feedback.message} error={feedback.error} />
       {tab === "packages" && (
       <Panel title="Aid packages">
         <p className="text-sm text-slate-500">Packages describe what a distribution will try to reserve. Creating a package does not move stock.</p>
@@ -202,6 +203,7 @@ export default function AidPage() {
                   { label: "Resource", value: row.resourceName || resource?.name || row.resourceId },
                   { label: "Unit", value: row.resourceUnit || resource?.unit || "-" },
                   { label: "Quantity", value: String(row.quantity) },
+                  { label: "Id", value: row.id },
                 ],
               };
             })}
@@ -265,6 +267,7 @@ export default function AidPage() {
               { label: "Event", value: label(event.eventType) },
               { label: "Acknowledgement", value: label(event.acknowledgement) },
               { label: "Detail", value: event.message || "-" },
+              { label: "When", value: event.createdAt || "-" },
             ],
           }))} />
         )}
@@ -284,6 +287,6 @@ export default function AidPage() {
         {events && events.length === 0 && <p className="text-sm text-slate-500">No history is recorded for this distribution.</p>}
       </Panel>
       )}
-    </div>
+    </PageLayout>
   );
 }

@@ -17,7 +17,7 @@ function DashboardLayout() {
     <div className="flex flex-1 flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {onDashboard && (
         <div className="sticky top-16 z-40 shrink-0 border-b border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950">
-          <div className="mx-auto flex min-h-11 max-w-screen-2xl items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-3 py-2">
             <AlertTriangle size={18} strokeWidth={2.2} className="shrink-0 text-red-600 dark:text-red-300" aria-hidden="true" />
             <ErrorBoundary fallback={<p className="min-w-0 flex-1 text-sm leading-5 text-red-800 dark:text-red-100">Active disaster warnings could not be loaded.</p>}>
               <DisasterWarningBanner />
@@ -35,8 +35,8 @@ function DashboardLayout() {
         </div>
       )}
 
-      <main className={onMap ? "flex w-full flex-1 flex-col p-0" : onDashboard ? "flex w-full flex-1 flex-col px-4 pt-[1mm] pb-6 sm:px-6 lg:px-8 lg:pb-8" : "flex w-full flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8"}>
-        <div className={onMap ? "flex w-full flex-1 flex-col" : "mx-auto flex w-full max-w-screen-2xl flex-1 flex-col"}>
+      <main className={onMap ? "flex w-full flex-1 flex-col p-0" : onDashboard ? "flex w-full flex-1 flex-col px-3 pt-[1mm] pb-6" : "drras-page-main"}>
+        <div className="flex w-full min-w-0 flex-1 flex-col">
           <Outlet />
         </div>
       </main>

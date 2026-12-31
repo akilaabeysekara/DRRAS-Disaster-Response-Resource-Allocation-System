@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import CardCheckout from "../components/donations/CardCheckout";
 import DonationDesk from "../components/donations/DonationDesk";
-import { ActionRow, AsyncNotice, buttonClass, dangerButtonClass, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, successTextClass, TableActionButton, TableActions } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { useAnnounce } from "../lib/alerts";
 import { api } from "../lib/api";
+import { confirmDelete } from "../lib/confirm";
 import { isAdmin, isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
 import { useQuery } from "../lib/useQuery";
@@ -17,7 +19,8 @@ type RequestChoice = { id: string; emergencyType: string; status: string; contac
 type PersonChoice = { id: string; name?: string; phone?: string };
 type Distribution = { id: string; status: string; packageCount: number; victimRequestId: string; aidPackageId: string };
 
-const donationTabs = ["records", "distribution", "verify", "items", "payments"] as const;
+const donationTabs = ["records", "donors", "distribution", "verify", "items", "payments"] as const;
+const emptyDonorForm = { name: "", email: "", phone: "" };
 
 export default function Donations() {
   const { session } = useAuth();
@@ -35,6 +38,8 @@ export default function Donations() {
   const [profileLoading, setProfileLoading] = useState(publicAccount);
   useAnnounce(error, message);
   const [goodsDonorId, setGoodsDonorId] = useState("");
+  const [editingDonorId, setEditingDonorId] = useState("");
+  const [donorForm, setDonorForm] = useState(emptyDonorForm);
   const [aid, setAid] = useState({ aidPackageId: "", victimRequestId: "", packageCount: "1", householdId: "", personId: "" });
   const [requestPeople, setRequestPeople] = useState<PersonChoice[]>([]);
 
@@ -101,6 +106,54 @@ export default function Donations() {
     }
   }
 
+  async function loadDonor(id: string) {
+    await run(async () => {
+      const donor = await api<Donor>(`/api/v1/donors/${id}`);
+      setEditingDonorId(donor.id);
+      setDonorForm({ name: donor.name, email: donor.email, phone: donor.phone });
+      setMessage(`Donor ${donor.name} loaded.`);
+    });
+  }
+
+  async function saveDonor(event: FormEvent) {
+    event.preventDefault();
+    await run(async () => {
+      if (editingDonorId) {
+        const updated = await api<Donor>(`/api/v1/donors/${editingDonorId}`, {
+          method: "PUT",
+          body: JSON.stringify(donorForm),
+        });
+        setDonorForm({ name: updated.name, email: updated.email, phone: updated.phone });
+        donors.reload();
+        setMessage(`Donor ${updated.name} is updated.`);
+        return;
+      }
+      const created = await api<Donor>("/api/v1/donors", {
+        method: "POST",
+        body: JSON.stringify(donorForm),
+      });
+      setEditingDonorId("");
+      setDonorForm(emptyDonorForm);
+      donors.reload();
+      setMessage(`Donor ${created.name} is registered.`);
+    });
+  }
+
+  async function deleteDonor(id: string, name: string) {
+    if (!confirmDelete(`donor ${name}`)) {
+      return;
+    }
+    await run(async () => {
+      await api(`/api/v1/donors/${id}`, { method: "DELETE" });
+      if (editingDonorId === id) {
+        setEditingDonorId("");
+        setDonorForm(emptyDonorForm);
+      }
+      donors.reload();
+      setMessage(`Donor ${name} is deleted.`);
+    });
+  }
+
   async function recordGoods(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -147,7 +200,7 @@ export default function Donations() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageLayout>
       {!session && (
         <Panel title="Donations">
           <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -163,7 +216,7 @@ export default function Donations() {
       {publicAccount && (
         <Panel title="Donations">
           {error && <p className="text-sm text-red-600">{error}</p>}
-          {message && <p className="text-sm text-emerald-700">{message}</p>}
+          {message && <p className={successTextClass}>{message}</p>}
           {profileLoading && <p className="text-sm text-slate-500">Loading your donation account…</p>}
           {!profileLoading && profile && (
             <>
@@ -178,20 +231,21 @@ export default function Donations() {
 
       {staff && (
         <>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {message && <p className="text-sm text-emerald-700">{message}</p>}
         <SectionTabs
           label="Donation sections"
           value={tab}
           onChange={setTab}
           tabs={[
             { id: "records", label: "Records" },
+            { id: "donors", label: "Donors" },
             { id: "distribution", label: "Distribution" },
             { id: "verify", label: "Verify" },
             { id: "items", label: "Items" },
             { id: "payments", label: "Payments" },
           ]}
         />
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        {message && <p className={successTextClass}>{message}</p>}
         {tab === "records" && (
         <Panel title="Donation records">
           <form onSubmit={recordGoods} className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
@@ -231,10 +285,49 @@ export default function Donations() {
                     { label: "Type", value: row.type },
                     { label: "Status", value: row.status ?? "recorded" },
                     { label: "Donor", value: donor?.name ?? row.donorId },
+                    { label: "Email", value: donor?.email || "-" },
+                    { label: "Phone", value: donor?.phone || "-" },
                     { label: "Id", value: row.id },
                   ],
                 };
               })}
+            />
+          </AsyncNotice>
+        </Panel>
+        )}
+
+        {tab === "donors" && (
+        <Panel title="Registered donors">
+          <form onSubmit={saveDonor} className="grid gap-3 md:grid-cols-2">
+            <Field label="Name"><input className={inputClass} value={donorForm.name} required maxLength={100} onChange={(event) => setDonorForm({ ...donorForm, name: event.target.value })} /></Field>
+            <Field label="Email"><input className={inputClass} type="email" value={donorForm.email} required onChange={(event) => setDonorForm({ ...donorForm, email: event.target.value })} /></Field>
+            <Field label="Phone"><input className={inputClass} value={donorForm.phone} required pattern="\+?[0-9]{10}" placeholder="0771234567" onChange={(event) => setDonorForm({ ...donorForm, phone: event.target.value })} /></Field>
+            {editingDonorId && <Field label="Id"><input className={inputClass} value={editingDonorId} readOnly /></Field>}
+            <div className="flex flex-wrap items-end gap-2">
+              <button className={buttonClass} type="submit">{editingDonorId ? "Update donor" : "Create donor"}</button>
+              <button type="button" className={quietButtonClass} onClick={() => { setEditingDonorId(""); setDonorForm(emptyDonorForm); }}>Clear</button>
+            </div>
+          </form>
+          <AsyncNotice loading={donors.loading} error={donors.error} empty={(donors.data ?? []).length === 0} emptyText="No donors are recorded.">
+            <RecordList
+              selectedId={editingDonorId}
+              onSelect={loadDonor}
+              rows={(donors.data ?? []).map((donor) => ({
+                id: donor.id,
+                title: donor.name,
+                detail: donor.email,
+                columns: [
+                  { label: "Name", value: donor.name },
+                  { label: "Email", value: donor.email },
+                  { label: "Phone", value: donor.phone || "-" },
+                  { label: "Id", value: donor.id },
+                ],
+                actions: isAdmin(session?.role) ? (
+                  <TableActions>
+                    <TableActionButton action="Delete" onClick={() => deleteDonor(donor.id, donor.name)} />
+                  </TableActions>
+                ) : undefined,
+              }))}
             />
           </AsyncNotice>
         </Panel>
@@ -272,20 +365,19 @@ export default function Donations() {
                   { label: "Status", value: row.status },
                   { label: "Packages", value: String(row.packageCount) },
                   { label: "Request", value: row.victimRequestId },
+                  { label: "Package", value: row.aidPackageId },
                   { label: "Id", value: row.id },
                 ],
+                actions: (
+                  <TableActions>
+                    <TableActionButton action="Dispatch" onClick={() => act(row.id, "dispatch")} />
+                    <TableActionButton action="Deliver" onClick={() => act(row.id, "deliver")} />
+                    <TableActionButton action="Confirm" onClick={() => act(row.id, "confirm")} />
+                    <TableActionButton action="Cancel" onClick={() => act(row.id, "cancel")} />
+                  </TableActions>
+                ),
               }))}
             />
-            <div className="space-y-2">
-              {(distributions.data ?? []).map((row) => (
-                <ActionRow key={row.id} label={`${row.status} · ${row.packageCount} packages`} detail={row.id}>
-                  <button type="button" className={buttonClass} onClick={() => act(row.id, "dispatch")}>Dispatch</button>
-                  <button type="button" className={buttonClass} onClick={() => act(row.id, "deliver")}>Deliver</button>
-                  <button type="button" className={buttonClass} onClick={() => act(row.id, "confirm")}>Confirm handover</button>
-                  <button type="button" className={dangerButtonClass} onClick={() => act(row.id, "cancel")}>Cancel</button>
-                </ActionRow>
-              ))}
-            </div>
           </AsyncNotice>
         </Panel>
         )}
@@ -293,6 +385,7 @@ export default function Donations() {
         <div className={tab === "verify" || tab === "items" || tab === "payments" ? undefined : "hidden"}>
           <DonationDesk
             donations={donations.data ?? []}
+            donors={donors.data ?? []}
             admin={isAdmin(session?.role)}
             onChanged={donations.reload}
             section={tab === "items" || tab === "payments" ? tab : "verify"}
@@ -300,6 +393,6 @@ export default function Donations() {
         </div>
         </>
       )}
-    </div>
+    </PageLayout>
   );
 }

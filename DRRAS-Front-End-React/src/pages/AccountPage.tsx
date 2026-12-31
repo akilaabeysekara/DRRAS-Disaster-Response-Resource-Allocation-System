@@ -1,23 +1,24 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { buttonClass, Panel } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { isAdmin, isStaff } from "../lib/roles";
 
 export default function AccountPage() {
   const { session, logout } = useAuth();
   if (!session) {
     return (
-      <div>
+      <PageLayout>
         <Panel title="Account">
           <p className="text-sm text-slate-500">Sign in to see the role stored for this browser session.</p>
           <Link className={buttonClass} to="/login">Sign in</Link>
         </Panel>
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <PageLayout className="gap-6">
       <Panel title="This session">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div><dt className="text-slate-500">Username</dt><dd className="font-medium">{session.username}</dd></div>
@@ -50,6 +51,6 @@ export default function AccountPage() {
           Sign out
         </button>
       </Panel>
-    </div>
+    </PageLayout>
   );
 }
