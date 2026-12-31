@@ -1,34 +1,38 @@
 import { Link } from "react-router-dom";
 import { MapPinned } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import LeafletMap, { type MapMarker } from "../map/LeafletMap";
-import { legendItems, mapLayerStyle, sriLankaBoundsQuery, type MapLayerId } from "../map/mapLayers";
+import {
+  dashboardMapLayers,
+  layerIsEnabled,
+  legendItems,
+  mapLayerStyle,
+  sriLankaBoundsQuery,
+} from "../map/mapLayers";
 import { useAnnounce } from "../../lib/alerts";
 import { rowsOf } from "../../lib/records";
+import { useMapLayers } from "../../lib/useMapLayers";
 import { useQuery } from "../../lib/useQuery";
 
 type DisasterMarker = { id: string; disasterType: string; status: string; latitude: number; longitude: number };
+type VictimMarker = { id: string; latitude: number; longitude: number; emergencyType: string; priorityLevel?: string; status: string; numberOfPeople: number };
 type ZoneMarker = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
-type ShelterMarker = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number; district?: string };
+type ShelterMarker = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number; district?: string; province?: string };
 type WeatherMarker = { id: string; latitude: number; longitude: number; temperature: number; rainfall: number; windSpeed: number };
 
-const homeLayers = ["disasters", "zones", "shelters", "weather"] as const;
-
 function SituationMapCard() {
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({
-    disasters: true,
-    zones: true,
-    shelters: true,
-    weather: true,
-  });
-  const disasters = useQuery<DisasterMarker[]>(enabled.disasters ? `/api/v1/geo-map/disasters${sriLankaBoundsQuery}` : null);
-  const zones = useQuery<ZoneMarker[]>(enabled.zones ? `/api/v1/geo-map/zones${sriLankaBoundsQuery}` : null);
-  const shelters = useQuery<ShelterMarker[]>(enabled.shelters ? `/api/v1/geo-map/shelters${sriLankaBoundsQuery}` : null);
-  const weather = useQuery<WeatherMarker[]>(enabled.weather ? `/api/v1/geo-map/weather${sriLankaBoundsQuery}` : null);
+  const { enabled, visibleLayers, toggleLayer, role } = useMapLayers(dashboardMapLayers);
+  const disasters = useQuery<DisasterMarker[]>(layerIsEnabled(enabled, "disasters", role) ? `/api/v1/geo-map/disasters${sriLankaBoundsQuery}` : null);
+  const victims = useQuery<VictimMarker[]>(layerIsEnabled(enabled, "victims", role) ? `/api/v1/geo-map/victims${sriLankaBoundsQuery}` : null);
+  const zones = useQuery<ZoneMarker[]>(layerIsEnabled(enabled, "zones", role) ? `/api/v1/geo-map/zones${sriLankaBoundsQuery}` : null);
+  const shelters = useQuery<ShelterMarker[]>(layerIsEnabled(enabled, "shelters", role) ? `/api/v1/geo-map/shelters${sriLankaBoundsQuery}` : null);
+  const weather = useQuery<WeatherMarker[]>(layerIsEnabled(enabled, "weather", role) ? `/api/v1/geo-map/weather${sriLankaBoundsQuery}` : null);
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
     rowsOf(disasters.data).forEach((item) => next.push({
       id: `disaster-${item.id}`,
+      entityType: "disaster",
+      entityId: item.id,
       latitude: item.latitude,
       longitude: item.longitude,
       color: mapLayerStyle.disasters.color,
@@ -37,8 +41,22 @@ function SituationMapCard() {
       title: `${item.disasterType} disaster`,
       detail: `Status ${item.status}. This pin is the disaster event.`,
     }));
+    rowsOf(victims.data).forEach((item) => next.push({
+      id: `victim-${item.id}`,
+      entityType: "victim",
+      entityId: item.id,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      color: mapLayerStyle.victims.color,
+      kind: "Request",
+      label: `Request ${item.emergencyType} · ${item.status} · ${item.priorityLevel ?? "unscored"} · ${item.numberOfPeople} people`,
+      title: `${item.emergencyType} request`,
+      detail: `Open request, currently ${item.status}. Priority ${item.priorityLevel ?? "not set"}. ${item.numberOfPeople} people need help at this point.`,
+    }));
     rowsOf(zones.data).forEach((item) => next.push({
       id: `zone-${item.id}`,
+      entityType: "zone",
+      entityId: item.id,
       latitude: item.latitude,
       longitude: item.longitude,
       color: mapLayerStyle.zones.color,
@@ -50,8 +68,12 @@ function SituationMapCard() {
     }));
     rowsOf(shelters.data).forEach((item) => next.push({
       id: `shelter-${item.id}`,
+      entityType: "shelter",
+      entityId: item.id,
       latitude: item.latitude,
       longitude: item.longitude,
+      district: item.district,
+      province: item.province,
       color: mapLayerStyle.shelters.color,
       kind: "Shelter",
       label: `Shelter ${item.status} · ${item.availableBeds ?? 0} beds free${item.district ? ` · ${item.district}` : ""}`,
@@ -60,6 +82,8 @@ function SituationMapCard() {
     }));
     rowsOf(weather.data).forEach((item) => next.push({
       id: `weather-${item.id}`,
+      entityType: "weather",
+      entityId: item.id,
       latitude: item.latitude,
       longitude: item.longitude,
       color: mapLayerStyle.weather.color,
@@ -69,10 +93,10 @@ function SituationMapCard() {
       detail: `${item.temperature}°C, rainfall ${item.rainfall}, wind ${item.windSpeed}.`,
     }));
     return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
-  }, [disasters.data, zones.data, shelters.data, weather.data]);
+  }, [disasters.data, victims.data, zones.data, shelters.data, weather.data]);
 
-  const loading = disasters.loading || zones.loading || shelters.loading || weather.loading;
-  const error = disasters.error || zones.error || shelters.error || weather.error;
+  const loading = disasters.loading || victims.loading || zones.loading || shelters.loading || weather.loading;
+  const error = disasters.error || victims.error || zones.error || shelters.error || weather.error;
   useAnnounce(error);
 
   const status = error
@@ -80,7 +104,7 @@ function SituationMapCard() {
     : loading
       ? "Loading map layers…"
       : markers.length === 0
-        ? "No ongoing disasters, zones, shelters, or weather observations are located."
+        ? "No ongoing disasters or request locations match the selected layers."
         : "";
 
   return (
@@ -100,8 +124,8 @@ function SituationMapCard() {
         <LeafletMap
           markers={markers}
           className="absolute inset-0 h-full min-h-[320px] xl:min-h-[480px]"
-          legend={legendItems(homeLayers, enabled)}
-          onToggleLayer={(id) => setEnabled((current) => ({ ...current, [id]: !current[id as MapLayerId] }))}
+          legend={legendItems(visibleLayers, enabled)}
+          onToggleLayer={toggleLayer}
           status={status}
           compactLegend
         />

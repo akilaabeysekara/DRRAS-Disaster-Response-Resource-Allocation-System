@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import LeafletMap, { type MapMarker } from "../components/map/LeafletMap";
-import { legendItems, mapLayerStyle, sriLankaBoundsQuery, type MapLayerId } from "../components/map/mapLayers";
+import { layerIsEnabled, legendItems, mapLayerStyle, requestMapLayers, sriLankaBoundsQuery } from "../components/map/mapLayers";
 import RequestTools from "../components/requests/RequestTools";
 import RequestTeamAssign from "../components/requests/RequestTeamAssign";
-import { ActionRow, AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, textareaClass } from "../components/ui/FormBits";
+import { AsyncNotice, buttonClass, EnumSelect, Field, IdSelect, inputClass, Panel, quietButtonClass, RecordList, SectionTabs, successTextClass, TableActionButton, TableActions, textareaClass } from "../components/ui/FormBits";
+import { PageLayout } from "../layouts/PageLayout";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../lib/api";
 import { assistanceType, emergencyType, label, locationAccuracy, nextRequestStatus, victimCondition } from "../lib/catalog";
 import { useAnnounce } from "../lib/alerts";
 import { isAdmin, isStaff } from "../lib/roles";
 import { useSectionTab } from "../lib/sectionTab";
+import { useMapLayers } from "../lib/useMapLayers";
 import { useQuery } from "../lib/useQuery";
 import { districts, placeFromPoint, provinces } from "../lib/districts";
 import { readCurrentDeviceLocation } from "../lib/deviceLocation";
@@ -50,6 +53,8 @@ export default function VictimRequest() {
       ? ["register", "queue", "team", "tools"]
       : ["register", "queue"];
   const [tab, setTab] = useSectionTab(requestTabs, admin ? "queue" : "register");
+  const [params] = useSearchParams();
+  const focusedRequestId = params.get("id") ?? "";
   const disasters = useQuery<Disaster[]>("/api/v1/disaster-events/active");
   const requests = useQuery<RequestRow[]>(staff ? "/api/v1/victim-requests" : null);
   const [notice, setNotice] = useState("");
@@ -74,6 +79,8 @@ export default function VictimRequest() {
   });
   const [editingRequestId, setEditingRequestId] = useState("");
   useAnnounce(error || disasters.error, notice.startsWith("Reading ") ? "" : notice);
+
+  const selectedRequestId = editingRequestId || (tab === "queue" ? focusedRequestId : "");
 
   const addressRequest = useRef(0);
   const mounted = useRef(true);
@@ -238,7 +245,7 @@ export default function VictimRequest() {
   }
 
   return (
-    <div className={`space-y-6${tab === "register" && !session ? " [&>:first-child]:mb-[1mm]" : ""}`}>
+    <PageLayout>
       <SectionTabs
         label="Request sections"
         value={tab}
@@ -249,16 +256,16 @@ export default function VictimRequest() {
         }))}
         />
       {tab === "register" && !session && (
-        <p className="mb-[1mm] text-sm text-red-600 dark:text-red-400">
+        <p className="text-sm text-red-600 dark:text-red-400">
           Request Help works with a sign-in or without one. Send your name, phone number, and location now.
         </p>
       )}
       {error && <p className="text-sm text-red-600">{error}</p>}
-      {notice && <p className="text-sm text-emerald-700">{notice}</p>}
+      {notice && <p className={successTextClass}>{notice}</p>}
       {tab === "register" && !admin && (
       <Panel title="Request help">
         <p className="text-sm text-slate-500">
-          <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          <span className="rounded bg-sky-100 px-1.5 py-0.5 font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300">
             Choose device GPS or click the map.
           </span>{" "}
           Request Help works with a sign-in or without one. Send an exact point, a name, and a phone number.
@@ -381,7 +388,7 @@ export default function VictimRequest() {
             emptyText="No victim requests are recorded."
           >
             <RecordList
-              selectedId={editingRequestId}
+              selectedId={selectedRequestId}
               onSelect={(id) => {
                 const row = (requests.data ?? []).find((item) => item.id === id);
                 if (!row) {
@@ -410,46 +417,44 @@ export default function VictimRequest() {
                 }
                 setNotice(`${row.contactName || label(row.emergencyType)} loaded.`);
               }}
-              rows={(requests.data ?? []).map((row) => ({
-                id: row.id,
-                title: `${row.contactName || label(row.emergencyType)} · ${label(row.status)}`,
-                detail: `${row.numberOfPeople} people · ${label(row.condition)}`,
-                columns: [
-                  { label: "Name", value: row.contactName || "-" },
-                  { label: "Emergency", value: label(row.emergencyType) },
-                  { label: "Assistance", value: label(row.assistanceType) },
-                  { label: "Condition", value: label(row.condition) },
-                  { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
-                  { label: "Status", value: label(row.status) },
-                  { label: "People", value: String(row.numberOfPeople) },
-                  { label: "District", value: row.district || "-" },
-                ],
-              }))}
+              rows={(requests.data ?? []).map((row) => {
+                const next = nextRequestStatus[row.status] ?? [];
+                return {
+                  id: row.id,
+                  title: `${row.contactName || label(row.emergencyType)} · ${label(row.status)}`,
+                  detail: `${row.numberOfPeople} people · ${label(row.condition)}`,
+                  columns: [
+                    { label: "Name", value: row.contactName || "-" },
+                    { label: "Phone", value: row.contactNumber || "-" },
+                    { label: "Emergency", value: label(row.emergencyType) },
+                    { label: "Assistance", value: label(row.assistanceType) },
+                    { label: "Condition", value: label(row.condition) },
+                    { label: "Priority", value: row.priorityLevel ? label(row.priorityLevel) : "Unscored" },
+                    { label: "Status", value: label(row.status) },
+                    { label: "People", value: String(row.numberOfPeople) },
+                    { label: "District", value: row.district || "-" },
+                    { label: "Province", value: row.province || "-" },
+                    { label: "Description", value: row.description || "-" },
+                    { label: "Id", value: row.id },
+                  ],
+                  actions: (
+                    <TableActions>
+                      {next.map((status) => (
+                        <TableActionButton key={status} action={status} disabled={pending} onClick={() => updateStatus(row, status)} />
+                      ))}
+                      {next.length === 0 && <span className="text-xs text-slate-400">-</span>}
+                    </TableActions>
+                  ),
+                };
+              })}
             />
-            {(() => {
-              const row = (requests.data ?? []).find((item) => item.id === editingRequestId);
-              if (!row) {
-                return <p className="text-sm text-slate-500">Select a request, then move it to the next status.</p>;
-              }
-              const next = nextRequestStatus[row.status] ?? [];
-              return (
-                <ActionRow label={row.contactName || label(row.emergencyType)} detail={label(row.status)}>
-                  {next.map((status) => (
-                    <button key={status} type="button" className={buttonClass} disabled={pending} onClick={() => updateStatus(row, status)}>
-                      {label(status)}
-                    </button>
-                  ))}
-                  {next.length === 0 && <span className="text-sm text-slate-500">This request has no further status change.</span>}
-                </ActionRow>
-              );
-            })()}
           </AsyncNotice>
         )}
       </Panel>
       )}
       {tab === "team" && staff && <RequestTeamAssign requests={requests.data ?? []} onChanged={requests.reload} />}
       {tab === "tools" && staff && <RequestTools />}
-    </div>
+    </PageLayout>
   );
 }
 
@@ -457,29 +462,42 @@ function openRequest(status: string): boolean {
   return status === "PENDING" || status === "ASSIGNED" || status === "IN_PROGRESS";
 }
 
+type DisasterPin = { id: string; disasterType: string; status: string; latitude: number; longitude: number };
 type ZonePin = { id: string; zoneName: string; latitude: number; longitude: number; boundaryGeoJson?: string; effectiveRiskLevel?: string };
 type ShelterPin = { id: string; latitude: number; longitude: number; status: string; availableBeds?: number };
 
 function RequestMap({ requests }: { requests: RequestRow[] }) {
-  const requestLayers = ["victims", "zones", "shelters"] as const;
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({
-    victims: true,
-    zones: true,
-    shelters: true,
-  });
-  const zones = useQuery<ZonePin[]>(enabled.zones ? `/api/v1/geo-map/zones${sriLankaBoundsQuery}` : null);
-  const shelters = useQuery<ShelterPin[]>(enabled.shelters ? `/api/v1/geo-map/shelters${sriLankaBoundsQuery}` : null);
+  const { enabled, visibleLayers, toggleLayer, role } = useMapLayers(requestMapLayers);
+  const disasters = useQuery<DisasterPin[]>(layerIsEnabled(enabled, "disasters", role) ? `/api/v1/geo-map/disasters${sriLankaBoundsQuery}` : null);
+  const zones = useQuery<ZonePin[]>(layerIsEnabled(enabled, "zones", role) ? `/api/v1/geo-map/zones${sriLankaBoundsQuery}` : null);
+  const shelters = useQuery<ShelterPin[]>(layerIsEnabled(enabled, "shelters", role) ? `/api/v1/geo-map/shelters${sriLankaBoundsQuery}` : null);
   const markers = useMemo<MapMarker[]>(() => {
     const next: MapMarker[] = [];
-    if (enabled.victims) {
+    (disasters.data ?? []).forEach((item) => next.push({
+      id: `disaster-${item.id}`,
+      entityType: "disaster",
+      entityId: item.id,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      color: mapLayerStyle.disasters.color,
+      kind: "Disaster",
+      label: `${item.disasterType} · ${item.status}`,
+      title: `${item.disasterType} disaster`,
+      detail: `Status ${item.status}. This pin is the disaster event.`,
+    }));
+    if (layerIsEnabled(enabled, "victims", role)) {
       requests.forEach((request) => {
         if (request.latitude == null || request.longitude == null || !openRequest(request.status)) {
           return;
         }
         next.push({
           id: `request-${request.id}`,
+          entityType: "victim",
+          entityId: request.id,
           latitude: request.latitude,
           longitude: request.longitude,
+          district: request.district,
+          province: request.province,
           color: mapLayerStyle.victims.color,
           kind: "Request",
           label: `${request.emergencyType} · ${request.status} · ${request.priorityLevel ?? "unscored"} · ${request.numberOfPeople} people`,
@@ -490,6 +508,8 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
     }
     (zones.data ?? []).forEach((zone) => next.push({
       id: `zone-${zone.id}`,
+      entityType: "zone",
+      entityId: zone.id,
       latitude: zone.latitude,
       longitude: zone.longitude,
       color: mapLayerStyle.zones.color,
@@ -501,6 +521,8 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
     }));
     (shelters.data ?? []).forEach((shelter) => next.push({
       id: `shelter-${shelter.id}`,
+      entityType: "shelter",
+      entityId: shelter.id,
       latitude: shelter.latitude,
       longitude: shelter.longitude,
       color: mapLayerStyle.shelters.color,
@@ -510,16 +532,16 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
       detail: `${shelter.status}. ${shelter.availableBeds ?? 0} beds are still free.`,
     }));
     return next.filter((marker) => Number.isFinite(marker.latitude) && Number.isFinite(marker.longitude));
-  }, [requests, zones.data, shelters.data, enabled.victims]);
-  const error = zones.error || shelters.error;
+  }, [requests, disasters.data, zones.data, shelters.data, enabled, role]);
+  const error = disasters.error || zones.error || shelters.error;
   useAnnounce(error);
-  const loading = zones.loading || shelters.loading;
+  const loading = disasters.loading || zones.loading || shelters.loading;
   const status = error
     ? error
     : loading
       ? "Loading map layers…"
       : markers.length === 0
-        ? "No open requests, zones, or shelters are located."
+        ? "No ongoing disasters or open requests match the selected layers."
         : "";
 
   return (
@@ -528,8 +550,8 @@ function RequestMap({ requests }: { requests: RequestRow[] }) {
       <LeafletMap
         markers={markers}
         className="h-full"
-        legend={legendItems(requestLayers, enabled)}
-        onToggleLayer={(id) => setEnabled((current) => ({ ...current, [id]: !current[id as MapLayerId] }))}
+        legend={legendItems(visibleLayers, enabled)}
+        onToggleLayer={toggleLayer}
         status={status}
       />
     </section>
